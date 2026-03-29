@@ -1,5 +1,4 @@
 import os
-import json
 from flask import Flask, request, jsonify, send_from_directory, session
 from supabase import create_client
 from functools import wraps
@@ -9,7 +8,7 @@ app.secret_key = os.environ.get('SECRET_KEY', 'licitando-secret-2026')
 
 SUPA_URL = os.environ.get('SUPABASE_URL')
 SUPA_KEY = os.environ.get('SUPABASE_KEY')
-PANEL_USER = os.environ.get('PANEL_USER', 'admin')
+PANEL_USER = os.environ.get('PANEL_USER', 'young')
 PANEL_PASS = os.environ.get('PANEL_PASS', 'licitando2026')
 
 def get_db():
@@ -25,16 +24,17 @@ def require_auth(f):
 
 @app.route('/')
 def index():
+    if not session.get('logged_in'):
+        return send_from_directory('static', 'login.html')
     return send_from_directory('static', 'panel.html')
 
-# ✅ NUEVO ENDPOINT PARA TEST
 @app.route('/ping')
 def ping():
     return "ok"
 
 @app.route('/api/login', methods=['POST'])
 def login():
-    data = request.json
+    data = request.json or {}
     if data.get('user') == PANEL_USER and data.get('pass') == PANEL_PASS:
         session['logged_in'] = True
         return jsonify({'ok': True})
@@ -74,14 +74,14 @@ def get_stats():
     }
     for l in lics:
         try:
-            fs = datetime.fromisoformat(l['fecha_scraping'].replace('Z',''))
+            fs = datetime.fromisoformat(l['fecha_scraping'].replace('Z', ''))
             if fs >= hoy:
                 stats['nuevas_hoy'] += 1
         except:
             pass
         if l.get('cierre'):
             try:
-                c = datetime.fromisoformat(l['cierre'].replace('Z',''))
+                c = datetime.fromisoformat(l['cierre'].replace('Z', ''))
                 if ahora < c <= manana:
                     stats['cierran_pronto'] += 1
             except:
