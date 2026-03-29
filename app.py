@@ -25,7 +25,7 @@ def require_auth(f):
 
 @app.route('/')
 def index():
-    return send_from_directory('static', 'index.html')
+    return send_from_directory('static', 'panel.html')
 
 @app.route('/api/login', methods=['POST'])
 def login():
