@@ -7,95 +7,62 @@
 
 <style>
 body{background:#080a10;color:white;font-family:sans-serif;margin:0}
-#panel{padding:20px}
-button{padding:0.5rem;background:#3b82f6;border:none;border-radius:6px;color:white;cursor:pointer}
-table{width:100%;border-collapse:collapse;margin-top:10px}
-th,td{border:1px solid #283048;padding:0.5rem;text-align:left}
-th{background:#141720}
+
+/* PANEL */
+#panel{
+  display:block; /* ahora siempre visible */
+  padding:20px
+}
+input{
+  padding:0.5rem;border-radius:6px;border:1px solid #283048;
+  background:#0e1018;color:white
+}
+button{
+  padding:0.5rem;background:#3b82f6;border:none;
+  border-radius:6px;color:white;cursor:pointer
+}
 </style>
 </head>
 
 <body>
 
+<!-- PANEL -->
 <div id="panel">
   <h2>Panel Licitando</h2>
-
-  <div id="stats">Cargando estadísticas...</div>
+  <div id="data">Cargando...</div>
   <button onclick="cargarTodo()">Actualizar</button>
-
-  <h3>Licitaciones</h3>
-  <table id="licitaciones-table">
-    <thead>
-      <tr>
-        <th>ID</th>
-        <th>Nombre</th>
-        <th>Fecha</th>
-        <th>Estado</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr><td colspan="4">Cargando licitaciones...</td></tr>
-    </tbody>
-  </table>
 </div>
 
 <script>
-/* API Helper */
+
+let allLics=[];
+
+/* API */
 async function api(url){
   try{
-    const res = await fetch(url);
-    return await res.json();
+    const r = await fetch(url);
+    return await r.json();
   }catch(e){
-    console.error("Error en API:", e);
+    console.error(e);
     return null;
   }
 }
 
-/* Cargar estadísticas */
-async function cargarStats(){
+/* CARGAR DATOS */
+async function cargarTodo(){
   const stats = await api('/api/stats');
   if(!stats)return;
 
-  document.getElementById('stats').innerText =
+  document.getElementById('data').innerText =
     "Total: " + stats.total +
     " | Relevantes: " + stats.relevantes +
     " | Hoy: " + stats.nuevas_hoy;
 }
 
-/* Cargar licitaciones */
-async function cargarLicitaciones(){
-  const lics = await api('/api/licitaciones');
-  if(!lics)return;
-
-  const tbody = document.querySelector('#licitaciones-table tbody');
-  tbody.innerHTML = ''; // limpiar tabla
-
-  if(lics.length === 0){
-    tbody.innerHTML = '<tr><td colspan="4">No hay licitaciones</td></tr>';
-    return;
-  }
-
-  lics.forEach(lic => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>${lic.id || '-'}</td>
-      <td>${lic.nombre || '-'}</td>
-      <td>${lic.fecha || '-'}</td>
-      <td>${lic.estado || '-'}</td>
-    `;
-    tbody.appendChild(tr);
-  });
-}
-
-/* Cargar todo */
-async function cargarTodo(){
-  cargarStats();
-  cargarLicitaciones();
-}
-
-/* Auto refresh cada 5 minutos */
-setInterval(cargarTodo, 5*60*1000);
+/* AUTO REFRESH */
+setInterval(cargarTodo,5*60*1000);
 cargarTodo();
+
 </script>
 
 </body>
