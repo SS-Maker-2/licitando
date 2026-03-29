@@ -172,7 +172,25 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
 <script>
 let allLics=[];let filtro='todas';
 
-async function api(url){const r=await fetch(url);if(r.status===401){location.href='/';return null;}return r.json();}
+async function api(url){
+  try {
+    const r = await fetch(url);
+
+    if (r.status === 401) {
+      console.log("No autorizado");
+      toast("Debes iniciar sesión", "red");
+      return null; // ❗ NO recargar
+    }
+
+    return await r.json();
+
+  } catch (e) {
+    console.error("Error API:", e);
+    toast("Error de conexión", "red");
+    return null;
+  }
+}
+
 
 async function cargarTodo(){
   document.getElementById('last-update').textContent='Actualizando...';
