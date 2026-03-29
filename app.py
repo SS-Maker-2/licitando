@@ -27,6 +27,11 @@ def require_auth(f):
 def index():
     return send_from_directory('static', 'panel.html')
 
+# ✅ NUEVO ENDPOINT PARA TEST
+@app.route('/ping')
+def ping():
+    return "ok"
+
 @app.route('/api/login', methods=['POST'])
 def login():
     data = request.json
