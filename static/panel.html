@@ -7,129 +7,97 @@
 
 <style>
 body{background:#080a10;color:white;font-family:sans-serif;margin:0}
-
-/* LOGIN */
-#login-screen{
-position:fixed;inset:0;background:#080a10;
-display:flex;align-items:center;justify-content:center;z-index:9999
-}
-.login-box{
-background:#141720;padding:2rem;border-radius:10px;width:280px;
-display:flex;flex-direction:column;gap:0.6rem
-}
-input{
-padding:0.5rem;border-radius:6px;border:1px solid #283048;
-background:#0e1018;color:white
-}
-button{
-padding:0.5rem;background:#3b82f6;border:none;
-border-radius:6px;color:white;cursor:pointer
-}
+#panel{padding:20px}
+button{padding:0.5rem;background:#3b82f6;border:none;border-radius:6px;color:white;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border:1px solid #283048;padding:0.5rem;text-align:left}
+th{background:#141720}
 </style>
 </head>
 
 <body>
 
-<!-- LOGIN -->
-<div id="login-screen">
-  <div class="login-box">
-    <div style="font-weight:700;font-size:1.1rem">Iniciar sesión</div>
-    <input id="user" placeholder="Usuario">
-    <input id="pass" type="password" placeholder="Contraseña">
-    <button onclick="login()">Entrar</button>
-  </div>
-</div>
-
-<!-- PANEL SIMPLE -->
-<div id="panel" style="display:none;padding:20px">
+<div id="panel">
   <h2>Panel Licitando</h2>
-  <div id="data">Cargando...</div>
+
+  <div id="stats">Cargando estadísticas...</div>
   <button onclick="cargarTodo()">Actualizar</button>
+
+  <h3>Licitaciones</h3>
+  <table id="licitaciones-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nombre</th>
+        <th>Fecha</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td colspan="4">Cargando licitaciones...</td></tr>
+    </tbody>
+  </table>
 </div>
 
 <script>
-
-let allLics=[];
-
-/* API */
+/* API Helper */
 async function api(url){
   try{
-    const r = await fetch(url);
-
-    if(r.status===401){
-      document.getElementById('login-screen').style.display='flex';
-      document.getElementById('panel').style.display='none';
-      return null;
-    }
-
-    return await r.json();
-
+    const res = await fetch(url);
+    return await res.json();
   }catch(e){
-    console.error(e);
+    console.error("Error en API:", e);
     return null;
   }
 }
 
-/* LOGIN */
-async function login(){
-  const user=document.getElementById('user').value;
-  const pass=document.getElementById('pass').value;
-
-  try{
-    const res=await fetch('/api/login',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({username:user,password:pass})
-    });
-
-    if(res.ok){
-      document.getElementById('login-screen').style.display='none';
-      document.getElementById('panel').style.display='block';
-      cargarTodo();
-    }else{
-      alert("Credenciales incorrectas");
-    }
-
-  }catch(e){
-    alert("Error conexión");
-  }
-}
-
-/* CHECK LOGIN */
-async function checkLogin(){
-  try{
-    const res=await fetch('/api/stats');
-
-    if(res.ok){
-      document.getElementById('login-screen').style.display='none';
-      document.getElementById('panel').style.display='block';
-      cargarTodo();
-    }else{
-      document.getElementById('login-screen').style.display='flex';
-      document.getElementById('panel').style.display='none';
-    }
-
-  }catch{
-    document.getElementById('login-screen').style.display='flex';
-  }
-}
-
-/* CARGAR DATOS */
-async function cargarTodo(){
+/* Cargar estadísticas */
+async function cargarStats(){
   const stats = await api('/api/stats');
   if(!stats)return;
 
-  document.getElementById('data').innerText =
+  document.getElementById('stats').innerText =
     "Total: " + stats.total +
     " | Relevantes: " + stats.relevantes +
     " | Hoy: " + stats.nuevas_hoy;
 }
 
-/* AUTO */
-setInterval(cargarTodo,5*60*1000);
-checkLogin();
+/* Cargar licitaciones */
+async function cargarLicitaciones(){
+  const lics = await api('/api/licitaciones');
+  if(!lics)return;
 
+  const tbody = document.querySelector('#licitaciones-table tbody');
+  tbody.innerHTML = ''; // limpiar tabla
+
+  if(lics.length === 0){
+    tbody.innerHTML = '<tr><td colspan="4">No hay licitaciones</td></tr>';
+    return;
+  }
+
+  lics.forEach(lic => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${lic.id || '-'}</td>
+      <td>${lic.nombre || '-'}</td>
+      <td>${lic.fecha || '-'}</td>
+      <td>${lic.estado || '-'}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+/* Cargar todo */
+async function cargarTodo(){
+  cargarStats();
+  cargarLicitaciones();
+}
+
+/* Auto refresh cada 5 minutos */
+setInterval(cargarTodo, 5*60*1000);
+cargarTodo();
 </script>
 
 </body>
 </html>
+
