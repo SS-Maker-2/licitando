@@ -102,6 +102,15 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
 </style>
 </head>
 <body>
+  <div id="login-screen" style="position:fixed;inset:0;background:#080a10;display:flex;align-items:center;justify-content:center;z-index:9999">
+  <div style="background:#141720;padding:2rem;border-radius:10px;width:280px;display:flex;flex-direction:column;gap:0.6rem">
+    <div style="font-weight:700;font-size:1.1rem">Iniciar sesión</div>
+    <input id="user" placeholder="Usuario" style="padding:0.5rem;border-radius:6px;border:1px solid #283048;background:#0e1018;color:white">
+    <input id="pass" type="password" placeholder="Contraseña" style="padding:0.5rem;border-radius:6px;border:1px solid #283048;background:#0e1018;color:white">
+    <button onclick="login()" style="padding:0.5rem;background:#3b82f6;border:none;border-radius:6px;color:white;cursor:pointer">Entrar</button>
+  </div>
+</div>
+  
 <nav class="sidebar">
   <div class="brand"><div class="brand-logo">L</div><div><div class="brand-name">Lici<span>tando</span></div><div class="brand-status"><span class="pulse"></span> Sistema activo</div></div></div>
   <div class="nav-sec">Principal</div>
