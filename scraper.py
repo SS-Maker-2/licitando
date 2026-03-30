@@ -14,6 +14,15 @@ CHILE_TZ = timezone(timedelta(hours=-3))
 API_TICKET = "B079F996-F069-4956-9758-6B7D3A75DA48"
 API_BASE = "https://api.mercadopublico.cl/servicios/v1/publico/licitaciones.json"
 
+PALABRAS_CLAVE = [
+    "señaletica","señalética","señalizacion","señalización",
+    "letrero","letreros","rotulo","rótulo","rotulos","rótulos",
+    "vinilo","vinilos","cartel","carteles","banner","banners",
+    "placa","placas","totem","tótem","directorio","directorios",
+    "señal vial","señales viales","demarcacion","demarcación",
+    "valla","vallas","cono","conos","pare","señal de transito"
+]
+
 def hora_chile():
     return datetime.now(CHILE_TZ)
 
@@ -38,36 +47,35 @@ def get_intervalo_dinamico():
     else:
         return 60 * 60
 
+def es_relevante_rapido(nombre):
+    """Filtro rápido por nombre antes de pedir detalle"""
+    nombre_lower = nombre.lower()
+    for palabra in PALABRAS_CLAVE:
+        if palabra in nombre_lower:
+            return True
+    return False
+
 def get_licitaciones_api():
-    """Obtiene licitaciones publicadas desde la API oficial de ChileCompra"""
+    """Obtiene todas las licitaciones desde la API oficial"""
     try:
-        params = {
-            'ticket': API_TICKET,
-            'estado': 'publicada',
-        }
+        params = {'ticket': API_TICKET}
         response = requests.get(API_BASE, params=params, timeout=30)
         response.raise_for_status()
         data = response.json()
-
         if data.get('Codigo') == 404:
             logger.error("API: Recurso no encontrado")
             return []
-
         listado = data.get('Listado', [])
         logger.info(f"API: {len(listado)} licitaciones obtenidas")
         return listado
-
     except Exception as e:
         logger.error(f"Error consultando API: {e}")
         return []
 
 def get_detalle_licitacion(codigo):
-    """Obtiene el detalle completo de una licitación por código"""
+    """Obtiene el detalle completo de una licitación"""
     try:
-        params = {
-            'ticket': API_TICKET,
-            'codigo': codigo,
-        }
+        params = {'ticket': API_TICKET, 'codigo': codigo}
         response = requests.get(API_BASE, params=params, timeout=30)
         response.raise_for_status()
         data = response.json()
@@ -76,34 +84,23 @@ def get_detalle_licitacion(codigo):
             return listado[0]
         return None
     except Exception as e:
-        logger.error(f"Error obteniendo detalle {codigo}: {e}")
+        logger.error(f"Error detalle {codigo}: {e}")
         return None
 
 def parsear_licitacion(item, detalle=None):
-    """Convierte el formato de la API al formato de nuestra DB"""
+    """Convierte formato API a formato DB"""
     d = detalle or item
     comprador = d.get('Comprador', {})
     fechas = d.get('Fechas', {})
     adj = d.get('Adjudicacion')
 
-    # Monto
     monto_raw = d.get('MontoEstimado')
-    if monto_raw:
-        monto = f"${int(monto_raw):,.0f}".replace(",", ".")
-    else:
-        monto = "No especificado"
+    monto = f"${int(monto_raw):,.0f}".replace(",", ".") if monto_raw else "No especificado"
 
-    # Fecha cierre
     cierre = fechas.get('FechaCierre') or item.get('FechaCierre', '')
-
-    # Link
     codigo = item.get('CodigoExterno', '')
     link = f"https://www.mercadopublico.cl/Procurement/Modules/RFB/DetailsAcquisition.aspx?qs={codigo}"
 
-    # Región
-    region = comprador.get('RegionUnidad', '')
-
-    # Ganador si está adjudicado
     ganador = None
     precio_ganador = None
     if adj:
@@ -119,8 +116,8 @@ def parsear_licitacion(item, detalle=None):
         'cierre': cierre,
         'monto': monto,
         'link': link,
-        'region': region,
-        'tipo': d.get('Tipo', 'L1'),
+        'region': comprador.get('RegionUnidad', ''),
+        'tipo': d.get('Tipo', ''),
         'fecha_scraping': hora_chile().isoformat(),
         'alerta_enviada': False,
         'es_relevante': False,
@@ -132,33 +129,40 @@ def parsear_licitacion(item, detalle=None):
 def procesar_licitaciones(listado, config, db):
     nuevas = 0
     alertas_enviadas = 0
+    relevantes_encontradas = 0
 
     for item in listado:
         codigo = item.get('CodigoExterno', '')
         if not codigo:
             continue
 
+        # Filtro rápido por nombre antes de consultar detalle
+        nombre = item.get('Nombre', '')
+        es_rel = es_relevante_rapido(nombre)
+
         if db.existe_licitacion(codigo):
             continue
 
-        # Obtener detalle completo para licitaciones nuevas
-        detalle = get_detalle_licitacion(codigo)
-        time.sleep(0.3)  # Respetar rate limit API
+        # Si es relevante obtenemos detalle completo, si no guardamos básico
+        detalle = None
+        if es_rel:
+            detalle = get_detalle_licitacion(codigo)
+            time.sleep(0.3)
+            relevantes_encontradas += 1
+            logger.info(f"Relevante encontrada: {nombre[:60]}")
 
         lic = parsear_licitacion(item, detalle)
+        lic['es_relevante'] = es_rel
         db.guardar_licitacion(lic)
         nuevas += 1
 
-        if licitacion_es_relevante(lic, config):
-            logger.info(f"Relevante: {lic['nombre'][:60]}")
-            lic['es_relevante'] = True
-            if config.get('twilio_sid') and config.get('mi_whatsapp'):
-                exito = enviar_alerta_whatsapp(lic, config)
-                if exito:
-                    alertas_enviadas += 1
-                    db.marcar_alerta_enviada(codigo)
+        if es_rel and config.get('twilio_sid') and config.get('mi_whatsapp'):
+            exito = enviar_alerta_whatsapp(lic, config)
+            if exito:
+                alertas_enviadas += 1
+                db.marcar_alerta_enviada(codigo)
 
-    logger.info(f"Ciclo: {len(listado)} obtenidas, {nuevas} nuevas, {alertas_enviadas} alertas")
+    logger.info(f"Ciclo: {len(listado)} revisadas, {nuevas} nuevas, {relevantes_encontradas} relevantes, {alertas_enviadas} alertas")
     return nuevas
 
 def run_monitor():
@@ -168,7 +172,7 @@ def run_monitor():
     db = Database(config.get('supabase_url'), config.get('supabase_key'))
     logger.info("Licitando API iniciado")
     logger.info(f"Hora Chile: {hora_chile().strftime('%H:%M')} — Horario activo: 08:00-20:00 L-V")
-    logger.info(f"Palabras clave: {config.get('palabras_clave', [])}")
+    logger.info(f"Palabras clave activas: {len(PALABRAS_CLAVE)}")
 
     while True:
         try:
