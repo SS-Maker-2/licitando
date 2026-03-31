@@ -99,6 +99,13 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
 .tdot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
 .tmsg{font-size:0.75rem}
 ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem}
+.det-row{display:flex;justify-content:space-between;padding:0.55rem 0;border-bottom:1px solid var(--border);font-size:0.78rem}
+.det-row:last-child{border:none}
+.det-label{color:var(--text2)}
+.det-val{font-family:var(--mono);font-size:0.72rem;text-align:right;max-width:60%}
+.btn.g{background:rgba(16,185,129,0.1);border-color:rgba(16,185,129,0.3);color:var(--green)}
+
 </style>
 </head>
 <body>
@@ -147,6 +154,57 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
           <button class="btn" onclick="setF('agil',this)" id="f-agil">Compra Ágil</button>
         </div>
         <div class="ll" id="lista-lics"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+
+    <div class="sec" id="s-detalle">
+      <div style="display:flex;align-items:center;gap:0.75rem">
+        <button class="btn" onclick="volverDetalle()">← Volver</button>
+        <span class="tag agil" id="det-tag-tipo">Ágil</span>
+        <span class="tag pa">🔴 ALTA</span>
+      </div>
+      <div class="g2">
+        <div style="display:flex;flex-direction:column;gap:0.75rem">
+          <div class="card">
+            <div class="ch"><div><div class="ct" id="det-nombre">—</div><div class="cs" id="det-org">—</div></div></div>
+            <div style="padding:1rem 1.3rem">
+              <div class="det-row"><span class="det-label">Monto</span><span class="det-val" style="color:var(--green);font-weight:600" id="det-monto">—</span></div>
+              <div class="det-row"><span class="det-label">Cierre</span><span class="det-val" id="det-cierre">—</span></div>
+              <div class="det-row"><span class="det-label">Región</span><span class="det-val" id="det-region">—</span></div>
+              <div class="det-row"><span class="det-label">Código</span><span class="det-val" id="det-codigo">—</span></div>
+              <div class="det-row"><span class="det-label">Detectada</span><span class="det-val" id="det-fecha">—</span></div>
+              <div class="det-row"><span class="det-label">Ganador</span><span class="det-val" id="det-ganador">—</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="ch"><div class="ct">Acciones</div></div>
+            <div style="padding:1rem 1.3rem;display:flex;flex-direction:column;gap:0.6rem">
+              <a id="det-link" href="#" target="_blank" class="btn p" style="text-align:center;text-decoration:none">🔗 Ver en Mercado Público</a>
+              <button class="btn g" onclick="toast('Próximamente','blue')">🤖 Analizar con IA</button>
+              <button class="btn" onclick="toast('Próximamente','blue')">📄 Generar presupuesto</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="ch"><div class="ct">Mi seguimiento</div></div>
+          <div style="padding:1rem 1.3rem;display:flex;flex-direction:column;gap:0.75rem">
+            <div>
+              <div style="font-size:0.7rem;color:var(--text2);margin-bottom:0.4rem">Estado</div>
+              <select id="det-estado" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:0.38rem 0.6rem;color:var(--text);font-family:var(--body);font-size:0.76rem;outline:none">
+                <option value="">Sin revisar</option>
+                <option value="revisando">Revisando bases</option>
+                <option value="postulado">Postulado</option>
+                <option value="adjudicado">Adjudicado ✓</option>
+                <option value="no_adj">No adjudicado</option>
+              </select>
+            </div>
+            <div>
+              <div style="font-size:0.7rem;color:var(--text2);margin-bottom:0.4rem">Notas</div>
+              <textarea id="det-notas" placeholder="Agrega notas..." style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:0.5rem 0.7rem;color:var(--text);font-family:var(--body);font-size:0.76rem;outline:none;resize:vertical;min-height:100px"></textarea>
+            </div>
+            <button class="btn p" onclick="guardarDetalle()" style="width:100%">💾 Guardar</button>
+          </div>
+        </div>
       </div>
     </div>
     <div class="sec" id="s-nuevas">
@@ -201,7 +259,7 @@ function lic(l){
   const tc=(l.tipo||'').includes('agil')?'agil':'lp';const tl=(l.tipo||'').includes('agil')?'Ágil':'LP';
   const al=l.alerta_enviada?'<span class="tag post">● Alerta ✓</span>':'';
   let cs='',cc='';if(l.cierre){const d=(new Date(l.cierre)-new Date())/(1000*60*60*24);cs=new Date(l.cierre).toLocaleDateString('es-CL');cc=d<1?'u':d<3?'p':'';}
-  return '<div class="li"><div class="prio '+pc+'"></div><div><div class="lc">'+(l.codigo||'—')+'</div><div class="ln">'+(l.nombre||'Sin nombre')+'</div><div class="lo">🏛 '+(l.organismo||'—')+'</div><div class="ltags"><span class="tag '+tc+'">'+tl+'</span>'+pt+al+'</div><div class="lacts"><a href="'+(l.link||'#')+'" target="_blank" class="ab p">Ver en portal →</a></div></div><div class="lr"><div class="lm">'+(l.monto||'N/E')+'</div><div class="lcl '+cc+'">'+cs+'</div></div></div>';
+  return '<div class="li" onclick="abrirDetalle(\''+l.codigo+'\')" style="cursor:pointer"><div class="prio '+pc+'"></div><div><div class="lc">'+(l.codigo||'—')+'</div><div class="ln">'+(l.nombre||'Sin nombre')+'</div><div class="lo">🏛 '+(l.organismo||'—')+'</div><div class="ltags"><span class="tag '+tc+'">'+tl+'</span>'+pt+al+'</div><div class="lacts"><a href="'+(l.link||'#')+'" target="_blank" class="ab p">Ver en portal →</a></div></div><div class="lr"><div class="lm">'+(l.monto||'N/E')+'</div><div class="lcl '+cc+'">'+cs+'</div></div></div>';
 }
 function empty(txt){return '<div class="empty"><div style="font-size:2rem;opacity:0.3">◎</div><div style="font-family:var(--mono);font-size:0.75rem;color:var(--text3)">'+txt+'</div></div>';}
 function renderDash(lics){document.getElementById('dash-lics').innerHTML=lics.length?lics.map(lic).join(''):empty('El scraper aún no ha detectado licitaciones');}
@@ -210,11 +268,48 @@ function renderNuevas(){const hoy=new Date();hoy.setHours(0,0,0,0);const lics=al
 function renderCierres(){const ahora=new Date();const lics=allLics.filter(l=>l.cierre&&new Date(l.cierre)>ahora).sort((a,b)=>new Date(a.cierre)-new Date(b.cierre)).slice(0,15);if(!lics.length){document.getElementById('lista-cierres').innerHTML=empty('Sin licitaciones próximas a cerrar');return;}document.getElementById('lista-cierres').innerHTML=lics.map(l=>{const d=Math.ceil((new Date(l.cierre)-ahora)/(1000*60*60*24));const c=d<=1?'u':d<=3?'p':'n';const lb=d<=0?'HOY':d+'d';return '<div class="ci"><div class="cd '+c+'">'+lb+'</div><div style="flex:1;min-width:0"><div style="font-size:0.78rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(l.nombre||'Sin nombre')+'</div><div style="font-size:0.65rem;color:var(--text2);margin-top:1px">'+(l.organismo||'—')+'</div><div style="font-family:var(--mono);font-size:0.65rem;color:var(--green);margin-top:2px">'+(l.monto||'N/E')+'</div></div><a href="'+(l.link||'#')+'" target="_blank" class="btn p" style="font-size:0.68rem;text-decoration:none">Ver →</a></div>';}).join('');}
 function renderAlertas(){const lics=allLics.filter(l=>l.alerta_enviada);document.getElementById('lista-alertas').innerHTML=lics.length?lics.map(l=>'<div style="padding:0.85rem 1.3rem;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:0.7rem"><div style="width:30px;height:30px;border-radius:7px;background:rgba(16,185,129,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0">✅</div><div><div style="font-size:0.78rem;font-weight:500">'+(l.nombre||'Sin nombre')+'<span style="font-size:0.58rem;padding:0.1rem 0.38rem;border-radius:4px;background:rgba(37,211,102,0.1);color:#25d366;margin-left:0.4rem">📱 WhatsApp</span></div><div style="font-size:0.65rem;color:var(--text2);margin-top:2px;font-family:var(--mono)">'+new Date(l.fecha_scraping).toLocaleString('es-CL')+' · '+(l.organismo||'—')+'</div></div></div>').join(''):empty('Aún no se han enviado alertas');}
 function setF(f,el){filtro=f;['todas','rel','agil'].forEach(x=>{const b=document.getElementById('f-'+x);if(b)b.className='btn';});el.className='btn p';renderLics();}
-const T={dashboard:['Dashboard','Datos en tiempo real'],licitaciones:['Licitaciones','Todas las detectadas por el scraper'],nuevas:['Nuevas hoy','Últimas 24 horas'],cierres:['Próximos cierres','Ordenados por urgencia'],alertas:['Alertas WhatsApp','Historial de mensajes'],estado:['Estado sistema','Conexiones y estadísticas']};
+const T={dashboard:['Dashboard','Datos en tiempo real'],detalle:['Detalle licitación','Información completa'],licitaciones:['Licitaciones','Todas las detectadas por el scraper'],nuevas:['Nuevas hoy','Últimas 24 horas'],cierres:['Próximos cierres','Ordenados por urgencia'],alertas:['Alertas WhatsApp','Historial de mensajes'],estado:['Estado sistema','Conexiones y estadísticas']};
 function ir(sec,btn){document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));const s=document.getElementById('s-'+sec);if(s)s.classList.add('active');if(btn)btn.classList.add('active');if(T[sec]){document.getElementById('PT').innerHTML='<div class="pt">'+T[sec][0]+'</div><div class="ps">'+T[sec][1]+'</div>';}}
 async function logout(){await fetch('/api/logout',{method:'POST'});location.href='/';}
 const C={green:'var(--green)',blue:'var(--blue)',orange:'var(--orange)',red:'var(--red)'};
 function toast(msg,color){color=color||'green';const w=document.getElementById('TW');const t=document.createElement('div');t.className='toast';t.innerHTML='<div class="tdot" style="background:'+C[color]+'"></div><div class="tmsg">'+msg+'</div>';w.appendChild(t);setTimeout(function(){t.remove();},3200);}
+
+var _secAnterior='licitaciones';
+function abrirDetalle(codigo){
+  var l=allLics.find(function(x){return x.codigo===codigo;});
+  if(!l)return;
+  var activa=document.querySelector('.sec.active');
+  if(activa&&activa.id!=='s-detalle')_secAnterior=activa.id.replace('s-','');
+  document.getElementById('det-nombre').textContent=l.nombre||'Sin nombre';
+  document.getElementById('det-org').textContent=l.organismo||'—';
+  document.getElementById('det-monto').textContent=l.monto||'N/E';
+  document.getElementById('det-region').textContent=l.region||'—';
+  document.getElementById('det-codigo').textContent=l.codigo||'—';
+  document.getElementById('det-fecha').textContent=new Date(l.fecha_scraping).toLocaleString('es-CL');
+  document.getElementById('det-ganador').textContent=l.ganador||'Sin adjudicar';
+  document.getElementById('det-link').href=l.link||'#';
+  var cEl=document.getElementById('det-cierre');
+  if(l.cierre){
+    var d=(new Date(l.cierre)-new Date())/(1000*60*60*24);
+    cEl.textContent=new Date(l.cierre).toLocaleString('es-CL',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+(d<1?' ⚠️':d<3?' ('+Math.ceil(d)+'d)':'');
+    cEl.style.color=d<1?'var(--red)':d<3?'var(--orange)':'var(--text)';
+  } else { cEl.textContent='—'; }
+  var estado=localStorage.getItem('e_'+l.codigo)||'';
+  var notas=localStorage.getItem('n_'+l.codigo)||'';
+  document.getElementById('det-estado').value=estado;
+  document.getElementById('det-notas').value=notas;
+  ir('detalle',null);
+}
+function volverDetalle(){
+  var niIndex={licitaciones:1,nuevas:2,cierres:3,alertas:4}[_secAnterior]||1;
+  ir(_secAnterior,document.querySelectorAll('.ni')[niIndex]);
+}
+function guardarDetalle(){
+  var codigo=document.getElementById('det-codigo').textContent;
+  localStorage.setItem('e_'+codigo,document.getElementById('det-estado').value);
+  localStorage.setItem('n_'+codigo,document.getElementById('det-notas').value);
+  toast('Guardado ✓','green');
+}
 setInterval(cargarTodo,5*60*1000);
 cargarTodo();
 </script>
