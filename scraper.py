@@ -11,16 +11,12 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger(__name__)
 
 CHILE_TZ = timezone(timedelta(hours=-3))
-API_TICKET = "B079F996-F069-4956-9758-6B7D3A75DA48"
-API_BASE = "https://api.mercadopublico.cl/servicios/v1/publico/licitaciones.json"
+API_BASE = "https://api.buscador.mercadopublico.cl/compra-agil"
 
 PALABRAS_CLAVE = [
-    "señaletica","señalética","señalizacion","señalización",
-    "letrero","letreros","rotulo","rótulo","rotulos","rótulos",
-    "vinilo","vinilos","cartel","carteles","banner","banners",
-    "placa","placas","totem","tótem","directorio","directorios",
-    "señal vial","señales viales","demarcacion","demarcación",
-    "valla","vallas","cono","conos","pare","señal de transito"
+    "señaletica", "señalética",
+    "letrero", "letreros",
+    "señalizacion", "señalización",
 ]
 
 def hora_chile():
@@ -47,122 +43,109 @@ def get_intervalo_dinamico():
     else:
         return 60 * 60
 
-def es_relevante_rapido(nombre):
-    """Filtro rápido por nombre antes de pedir detalle"""
-    nombre_lower = nombre.lower()
-    for palabra in PALABRAS_CLAVE:
-        if palabra in nombre_lower:
-            return True
-    return False
-
-def get_licitaciones_api():
-    """Obtiene todas las licitaciones desde la API oficial"""
+def get_compras_agiles():
+    """Obtiene Compras Ágiles publicadas hoy desde el buscador oficial"""
     try:
-        params = {'ticket': API_TICKET}
-        response = requests.get(API_BASE, params=params, timeout=30)
-        response.raise_for_status()
-        data = response.json()
-        if data.get('Codigo') == 404:
-            logger.error("API: Recurso no encontrado")
-            return []
-        listado = data.get('Listado', [])
-        logger.info(f"API: {len(listado)} licitaciones obtenidas")
-        return listado
+        ahora = hora_chile()
+        # Buscar desde hace 2 días para no perder nada
+        date_from = (ahora - timedelta(days=2)).strftime('%Y-%m-%d')
+        date_to = ahora.strftime('%Y-%m-%d')
+
+        todas = []
+        for palabra in PALABRAS_CLAVE:
+            try:
+                params = {
+                    'date_from': date_from,
+                    'date_to': date_to,
+                    'keywords': palabra,
+                    'order_by': 'recent',
+                    'status': '2',  # Solo publicadas
+                    'page_number': 1,
+                }
+                headers = {
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0',
+                    'Accept': 'application/json',
+                    'Referer': 'https://buscador.mercadopublico.cl/',
+                }
+                response = requests.get(API_BASE, params=params, headers=headers, timeout=30)
+                response.raise_for_status()
+                data = response.json()
+                resultados = data.get('payload', {}).get('resultados', [])
+                todas.extend(resultados)
+                logger.info(f"Keyword '{palabra}': {len(resultados)} resultados")
+                time.sleep(0.5)
+            except Exception as e:
+                logger.error(f"Error buscando '{palabra}': {e}")
+                continue
+
+        # Deduplicar por código
+        vistos = set()
+        unicas = []
+        for r in todas:
+            codigo = r.get('codigo', '')
+            if codigo and codigo not in vistos:
+                vistos.add(codigo)
+                unicas.append(r)
+
+        logger.info(f"Total Compras Ágiles únicas: {len(unicas)}")
+        return unicas
+
     except Exception as e:
-        logger.error(f"Error consultando API: {e}")
+        logger.error(f"Error consultando buscador: {e}")
         return []
 
-def get_detalle_licitacion(codigo):
-    """Obtiene el detalle completo de una licitación"""
-    try:
-        params = {'ticket': API_TICKET, 'codigo': codigo}
-        response = requests.get(API_BASE, params=params, timeout=30)
-        response.raise_for_status()
-        data = response.json()
-        listado = data.get('Listado', [])
-        if listado:
-            return listado[0]
-        return None
-    except Exception as e:
-        logger.error(f"Error detalle {codigo}: {e}")
-        return None
+def parsear_compra_agil(item):
+    """Convierte el formato del buscador al formato de nuestra DB"""
+    codigo = item.get('codigo', '')
+    monto = item.get('monto_disponible', 0)
+    if monto:
+        monto_str = f"${int(monto):,.0f}".replace(",", ".")
+    else:
+        monto_str = "No especificado"
 
-def parsear_licitacion(item, detalle=None):
-    """Convierte formato API a formato DB"""
-    d = detalle or item
-    comprador = d.get('Comprador', {})
-    fechas = d.get('Fechas', {})
-    adj = d.get('Adjudicacion')
-
-    monto_raw = d.get('MontoEstimado')
-    monto = f"${int(monto_raw):,.0f}".replace(",", ".") if monto_raw else "No especificado"
-
-    cierre = fechas.get('FechaCierre') or item.get('FechaCierre', '')
-    codigo = item.get('CodigoExterno', '')
     link = f"https://www.mercadopublico.cl/Procurement/Modules/RFB/DetailsAcquisition.aspx?qs={codigo}"
-
-    ganador = None
-    precio_ganador = None
-    if adj:
-        oferentes = adj.get('Oferentes', [])
-        if oferentes:
-            ganador = oferentes[0].get('NombreProveedor', '')
-            precio_ganador = str(oferentes[0].get('MontoTotal', ''))
 
     return {
         'codigo': codigo,
-        'nombre': d.get('Nombre', item.get('Nombre', ''))[:500],
-        'organismo': comprador.get('NombreOrganismo', '')[:200],
-        'cierre': cierre,
-        'monto': monto,
+        'nombre': item.get('nombre', '')[:500],
+        'organismo': item.get('organismo', '')[:200],
+        'cierre': item.get('fecha_cierre', ''),
+        'monto': monto_str,
         'link': link,
-        'region': comprador.get('RegionUnidad', ''),
-        'tipo': d.get('Tipo', ''),
+        'region': item.get('region', ''),
+        'tipo': 'compra_agil',
         'fecha_scraping': hora_chile().isoformat(),
         'alerta_enviada': False,
-        'es_relevante': False,
-        'prioridad': 'media',
-        'ganador': ganador,
-        'precio_ganador': precio_ganador,
+        'es_relevante': True,
+        'prioridad': 'alta',
+        'ganador': None,
+        'precio_ganador': None,
     }
 
 def procesar_licitaciones(listado, config, db):
     nuevas = 0
     alertas_enviadas = 0
-    relevantes_encontradas = 0
 
     for item in listado:
-        codigo = item.get('CodigoExterno', '')
+        codigo = item.get('codigo', '')
         if not codigo:
             continue
-
-        # Filtro rápido por nombre antes de consultar detalle
-        nombre = item.get('Nombre', '')
-        es_rel = es_relevante_rapido(nombre)
 
         if db.existe_licitacion(codigo):
             continue
 
-        # Si es relevante obtenemos detalle completo, si no guardamos básico
-        detalle = None
-        if es_rel:
-            detalle = get_detalle_licitacion(codigo)
-            time.sleep(0.3)
-            relevantes_encontradas += 1
-            logger.info(f"Relevante encontrada: {nombre[:60]}")
-
-        lic = parsear_licitacion(item, detalle)
-        lic['es_relevante'] = es_rel
+        lic = parsear_compra_agil(item)
         db.guardar_licitacion(lic)
         nuevas += 1
+        logger.info(f"Nueva Compra Ágil: {lic['nombre'][:60]}")
 
-        if es_rel and config.get('twilio_sid') and config.get('mi_whatsapp'):
+        if config.get('twilio_sid') and config.get('mi_whatsapp'):
             exito = enviar_alerta_whatsapp(lic, config)
             if exito:
                 alertas_enviadas += 1
                 db.marcar_alerta_enviada(codigo)
 
-    logger.info(f"Ciclo: {len(listado)} revisadas, {nuevas} nuevas, {relevantes_encontradas} relevantes, {alertas_enviadas} alertas")
+    logger.info(f"Ciclo: {len(listado)} revisadas, {nuevas} nuevas, {alertas_enviadas} alertas")
     return nuevas
 
 def run_monitor():
@@ -170,21 +153,21 @@ def run_monitor():
         config = json.load(f)
 
     db = Database(config.get('supabase_url'), config.get('supabase_key'))
-    logger.info("Licitando API iniciado")
-    logger.info(f"Hora Chile: {hora_chile().strftime('%H:%M')} — Horario activo: 08:00-20:00 L-V")
-    logger.info(f"Palabras clave activas: {len(PALABRAS_CLAVE)}")
+    logger.info("Licitando iniciado — Buscador Compra Ágil")
+    logger.info(f"Hora Chile: {hora_chile().strftime('%H:%M')} — Horario: 08:00-20:00 L-V")
+    logger.info(f"Palabras clave: {PALABRAS_CLAVE}")
 
     while True:
         try:
             ahora = hora_chile()
             logger.info(f"Hora Chile: {ahora.strftime('%H:%M')} — Activo: {es_horario_activo()}")
             if es_horario_activo():
-                logger.info("Consultando API ChileCompra...")
-                listado = get_licitaciones_api()
+                logger.info("Consultando Compras Ágiles...")
+                listado = get_compras_agiles()
                 if listado:
                     procesar_licitaciones(listado, config, db)
                 else:
-                    logger.warning("API no devolvio licitaciones")
+                    logger.warning("Sin resultados en este ciclo")
                 intervalo = get_intervalo_dinamico()
                 logger.info(f"Proxima revision en {intervalo//60} minutos")
             else:
