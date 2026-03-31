@@ -63,9 +63,18 @@ def get_compras_agiles():
                     'page_number': 1,
                 }
                 headers = {
-                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0',
-                    'Accept': 'application/json',
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36',
+                    'Accept': 'application/json, text/plain, */*',
+                    'Accept-Language': 'es-US,es-419;q=0.9,es;q=0.8',
+                    'Origin': 'https://buscador.mercadopublico.cl',
                     'Referer': 'https://buscador.mercadopublico.cl/',
+                    'sec-ch-ua': '"Chromium";v="146", "Not-A.Brand";v="24", "Google Chrome";v="146"',
+                    'sec-ch-ua-mobile': '?0',
+                    'sec-ch-ua-platform': '"Windows"',
+                    'sec-fetch-dest': 'empty',
+                    'sec-fetch-mode': 'cors',
+                    'sec-fetch-site': 'same-site',
+                    'x-api-key': 'e93089e4-437c-4723-b343-4fa20045e3bc',
                 }
                 response = requests.get(API_BASE, params=params, headers=headers, timeout=30)
                 response.raise_for_status()
