@@ -99,6 +99,49 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
 .tdot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
 .tmsg{font-size:0.75rem}
 ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.cot-modal{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:300;display:flex;align-items:flex-start;justify-content:center;padding:1rem;overflow-y:auto}
+.cot-box{background:#fff;border-radius:12px;width:100%;max-width:900px;margin:auto;color:#1a1a1a;font-family:'Epilogue',sans-serif}
+.cot-head{padding:1.2rem 1.5rem;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:12px 12px 0 0}
+.cot-head-title{font-size:0.75rem;color:#6b7280;font-weight:500}
+.cot-head-name{font-size:1.1rem;font-weight:700;color:#111}
+.cot-head-org{font-size:0.78rem;color:#6b7280;margin-top:2px}
+.cot-body{padding:1.5rem}
+.cot-section{margin-bottom:1.5rem}
+.cot-section-title{font-size:1rem;font-weight:700;margin-bottom:0.3rem;color:#111}
+.cot-section-sub{font-size:0.75rem;color:#6b7280;margin-bottom:0.85rem}
+.cot-field{margin-bottom:1rem}
+.cot-label{font-size:0.78rem;font-weight:600;color:#374151;margin-bottom:0.3rem;display:block}
+.cot-badge{font-size:0.65rem;padding:0.1rem 0.4rem;border-radius:4px;margin-left:0.4rem;font-weight:600}
+.cot-badge.obl{background:#fee2e2;color:#dc2626}
+.cot-badge.opt{background:#e0f2fe;color:#0369a1}
+.cot-input{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:0.55rem 0.8rem;font-size:0.82rem;outline:none;font-family:inherit;color:#111;background:#fff}
+.cot-input:focus{border-color:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,0.1)}
+.cot-textarea{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:0.55rem 0.8rem;font-size:0.82rem;outline:none;font-family:inherit;color:#111;resize:vertical;min-height:70px}
+.cot-textarea:focus{border-color:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,0.1)}
+.cot-row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;gap:1rem;margin-bottom:1rem}
+.cot-row-2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+.cot-item-card{border:1px solid #e5e7eb;border-radius:8px;padding:1rem;margin-bottom:0.75rem;background:#f9fafb}
+.cot-item-header{display:flex;align-items:flex-start;gap:0.5rem;margin-bottom:0.75rem}
+.cot-item-code{font-size:0.68rem;color:#6b7280;font-family:monospace}
+.cot-item-cant{font-size:0.68rem;color:#6b7280}
+.cot-item-name{font-size:0.82rem;font-weight:500;color:#111;flex:1}
+.cot-item-fields{display:grid;grid-template-columns:1fr 2fr 1fr;gap:0.75rem}
+.cot-price-input{border:1px solid #d1d5db;border-radius:6px;padding:0.45rem 0.65rem;font-size:0.82rem;width:100%;outline:none;font-family:monospace}
+.cot-price-input:focus{border-color:#dc2626}
+.cot-price-prefix{display:flex;align-items:center;gap:0.3rem}
+.cot-price-sym{color:#6b7280;font-size:0.82rem;padding-left:0.4rem}
+.cot-totals{border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;margin-top:1rem}
+.cot-total-row{display:flex;justify-content:space-between;align-items:center;padding:0.65rem 1rem;border-bottom:1px solid #e5e7eb;font-size:0.85rem}
+.cot-total-row:last-child{border:none;background:#111;color:#fff;font-weight:700;font-size:0.95rem}
+.cot-total-row.sub{background:#f9fafb}
+.cot-docs{border:2px dashed #d1d5db;border-radius:8px;padding:2rem;text-align:center;color:#6b7280;font-size:0.82rem;cursor:pointer;transition:all 0.15s}
+.cot-docs:hover{border-color:#dc2626;color:#dc2626}
+.cot-footer{padding:1rem 1.5rem;border-top:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:0 0 12px 12px}
+.btn-postular{background:#dc2626;color:#fff;border:none;border-radius:8px;padding:0.65rem 1.5rem;font-size:0.88rem;font-weight:700;cursor:pointer;font-family:inherit}
+.btn-postular:hover{background:#b91c1c}
+.btn-guardar-cot{background:#fff;border:1px solid #d1d5db;border-radius:8px;padding:0.65rem 1.2rem;font-size:0.82rem;cursor:pointer;font-family:inherit;color:#374151}
+.cot-autosave{font-size:0.72rem;color:#6b7280}
+
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem}
 .det-row{display:flex;justify-content:space-between;align-items:flex-start;padding:0.55rem 0;border-bottom:1px solid var(--border);font-size:0.78rem;gap:0.5rem}
 .det-row:last-child{border:none}
@@ -223,6 +266,7 @@ select.fil-sel{background:var(--bg3);border:1px solid var(--border2);border-radi
             <div class="ch"><div class="ct">⚡ Acciones</div></div>
             <div style="padding:1rem 1.3rem;display:flex;flex-direction:column;gap:0.55rem">
               <a id="d-link" href="#" target="_blank" class="btn p" style="text-align:center;text-decoration:none;display:block">🔗 Ver en Mercado Público</a>
+              <button class="btn" onclick="abrirCotizacionDesdeDetalle()" style="background:rgba(220,38,38,0.1);border-color:rgba(220,38,38,0.3);color:#ef4444;font-weight:600">+ Preparar cotización</button>
               <button class="btn g" onclick="abrirIA()">🤖 Analizar con IA</button>
               <button class="btn" onclick="toast('Próximamente','blue')">📄 Generar presupuesto</button>
             </div>
@@ -488,8 +532,258 @@ async function guardarKW(){
     else toast('Error guardando','red');
   }catch(e){toast('Error','red');}
 }
+
+var _cotItems = [];
+var _cotDocs = [];
+
+function abrirCotizacion(lic, items) {
+  _licNow = lic;
+  _cotItems = items || [];
+  // Header
+  document.getElementById('cot-id').textContent = 'ID ' + lic.codigo + ' · Ágil 1°';
+  document.getElementById('cot-nombre').textContent = lic.nombre;
+  document.getElementById('cot-org').textContent = lic.organismo;
+  document.getElementById('cot-fcierre').value = lic.cierre ? new Date(lic.cierre).toLocaleDateString('es-CL') : '—';
+  // Default vigencia: 30 días
+  var fv = new Date(); fv.setDate(fv.getDate()+30);
+  document.getElementById('cot-fvigencia').value = fv.toISOString().split('T')[0];
+  var fl = new Date(); fl.setDate(fl.getDate()+7);
+  document.getElementById('cot-flimite').value = fl.toISOString().split('T')[0];
+  // Cargar borrador guardado
+  var borrador = localStorage.getItem('cot_'+lic.codigo);
+  if(borrador) {
+    var b = JSON.parse(borrador);
+    document.getElementById('cot-nombre-cot').value = b.nombre_cot||'';
+    document.getElementById('cot-detalle').value = b.detalle||'';
+    document.getElementById('cot-responsable').value = b.responsable||'Young';
+    document.getElementById('cot-cotizador').value = b.cotizador||'Young';
+  }
+  // Render items
+  renderCotItems();
+  document.getElementById('cot-docs-list').innerHTML = '';
+  _cotDocs = [];
+  document.getElementById('modal-cot').style.display = 'flex';
+}
+
+function cerrarCot() {
+  document.getElementById('modal-cot').style.display = 'none';
+}
+
+function renderCotItems() {
+  if (!_cotItems.length) {
+    document.getElementById('cot-items-list').innerHTML = '<div style="color:#6b7280;font-size:0.82rem;padding:1rem;text-align:center">Sin items disponibles — ingresa tu precio total en despacho</div>';
+    return;
+  }
+  document.getElementById('cot-items-list').innerHTML = _cotItems.map(function(it, i) {
+    var saved = localStorage.getItem('cot_item_'+(_licNow?_licNow.codigo:'')+'_'+i);
+    var savedData = saved ? JSON.parse(saved) : {};
+    return '<div class="cot-item-card">' +
+      '<div class="cot-item-header">' +
+        '<div style="flex:1">' +
+          '<div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.25rem">' +
+            (it.codigo?'<span class="cot-item-code">Cód.: '+it.codigo+'</span>':'') +
+            '<span class="cot-item-cant">Cant.: '+it.cantidad+'</span>' +
+          '</div>' +
+          '<div class="cot-item-name">'+(it.nombre||'')+' '+it.descripcion+'</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="cot-item-fields">' +
+        '<div>' +
+          '<label style="font-size:0.72rem;color:#374151;font-weight:600;display:block;margin-bottom:0.25rem">Valor unitario</label>' +
+          '<div class="cot-price-prefix">' +
+            '<span class="cot-price-sym">$</span>' +
+            '<input class="cot-price-input" type="number" id="cot-precio-'+i+'" value="'+(savedData.precio||0)+'" oninput="calcTotales()" placeholder="0" style="flex:1">' +
+          '</div>' +
+        '</div>' +
+        '<div>' +
+          '<label style="font-size:0.72rem;color:#374151;font-weight:600;display:block;margin-bottom:0.25rem">Especificaciones de proveedor <span style="font-size:0.62rem;color:#0369a1;background:#e0f2fe;padding:0.1rem 0.3rem;border-radius:3px">Opcional</span></label>' +
+          '<textarea class="cot-textarea" id="cot-spec-'+i+'" style="min-height:50px" placeholder="Ingresa las especificaciones de proveedor">'+(savedData.spec||'')+'</textarea>' +
+        '</div>' +
+        '<div>' +
+          '<label style="font-size:0.72rem;color:#374151;font-weight:600;display:block;margin-bottom:0.25rem">Comentarios</label>' +
+          '<textarea class="cot-textarea" id="cot-com-'+i+'" style="min-height:50px" placeholder="...">'+(savedData.com||'')+'</textarea>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+  calcTotales();
+}
+
+function calcTotales() {
+  var neto = 0;
+  _cotItems.forEach(function(it, i) {
+    var precio = parseFloat(document.getElementById('cot-precio-'+i)?.value||0)||0;
+    var cant = parseFloat(it.cantidad)||1;
+    neto += precio * cant;
+  });
+  var despacho = parseFloat(document.getElementById('cot-despacho')?.value||0)||0;
+  neto += despacho;
+  var iva = Math.round(neto * 0.19);
+  var total = neto + iva;
+  var fmt = function(n){return '$ '+n.toLocaleString('es-CL');};
+  document.getElementById('cot-neto').textContent = fmt(neto);
+  document.getElementById('cot-iva').textContent = fmt(iva);
+  document.getElementById('cot-total').textContent = fmt(total);
+}
+
+function guardarCot() {
+  if (!_licNow) return;
+  var data = {
+    nombre_cot: document.getElementById('cot-nombre-cot').value,
+    detalle: document.getElementById('cot-detalle').value,
+    responsable: document.getElementById('cot-responsable').value,
+    cotizador: document.getElementById('cot-cotizador').value,
+  };
+  localStorage.setItem('cot_'+_licNow.codigo, JSON.stringify(data));
+  // Guardar items
+  _cotItems.forEach(function(it, i) {
+    var itemData = {
+      precio: document.getElementById('cot-precio-'+i)?.value||0,
+      spec: document.getElementById('cot-spec-'+i)?.value||'',
+      com: document.getElementById('cot-com-'+i)?.value||''
+    };
+    localStorage.setItem('cot_item_'+_licNow.codigo+'_'+i, JSON.stringify(itemData));
+  });
+  toast('Borrador guardado ✓', 'green');
+}
+
+function irAPostular() {
+  guardarCot();
+  if (_licNow && _licNow.link) {
+    window.open(_licNow.link, '_blank');
+    toast('Abriendo Mercado Público...', 'blue');
+  }
+}
+
+function agregarDocs(input) {
+  var files = Array.from(input.files);
+  _cotDocs = _cotDocs.concat(files);
+  var list = document.getElementById('cot-docs-list');
+  list.innerHTML = _cotDocs.map(function(f, i) {
+    return '<div style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid #e5e7eb">' +
+      '<span>📄</span>' +
+      '<span style="flex:1;font-size:0.78rem">'+f.name+'</span>' +
+      '<button onclick="_cotDocs.splice('+i+',1);agregarDocs({files:[]})" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:0.82rem">✕</button>' +
+    '</div>';
+  }).join('');
+}
+
+function abrirCotizacionDesdeDetalle() {
+  if (!_licNow) return;
+  var items = [];
+  var itemEls = document.querySelectorAll('#d-items .item-card');
+  // Try to get items from already loaded detail
+  itemEls.forEach(function(el) {
+    var nameEl = el.querySelector('div:last-child');
+    var metaEl = el.querySelector('div:first-child');
+    if (nameEl) items.push({
+      descripcion: nameEl.textContent,
+      nombre: '',
+      cantidad: 1,
+      unidad: '',
+      codigo: ''
+    });
+  });
+  // If no items loaded yet, fetch them
+  if (!items.length) {
+    fetch('/api/detalle/'+_licNow.codigo)
+      .then(function(r){return r.json();})
+      .then(function(d){abrirCotizacion(_licNow, d.items||[]);})
+      .catch(function(){abrirCotizacion(_licNow, []);});
+  } else {
+    abrirCotizacion(_licNow, items);
+  }
+}
 setInterval(cargarTodo,5*60*1000);cargarKW();
 cargarTodo();
 </script>
+
+<!-- MODAL COTIZACIÓN -->
+<div class="cot-modal" id="modal-cot" style="display:none">
+  <div class="cot-box">
+    <div class="cot-head">
+      <div>
+        <div class="cot-head-title" id="cot-id">—</div>
+        <div class="cot-head-name" id="cot-nombre">—</div>
+        <div class="cot-head-org" id="cot-org">—</div>
+      </div>
+      <button onclick="cerrarCot()" style="background:none;border:1px solid #e5e7eb;border-radius:6px;padding:0.3rem 0.7rem;cursor:pointer;font-size:0.82rem;color:#374151">✕ Cerrar</button>
+    </div>
+    <div class="cot-body">
+      <!-- Info general -->
+      <div class="cot-section">
+        <div class="cot-section-title">Información general</div>
+        <div class="cot-section-sub">En esta sección puedes completar información general de tu postulación.</div>
+        <div class="cot-field">
+          <label class="cot-label">Nombre Cotización <span class="cot-badge opt">Opcional</span></label>
+          <input class="cot-input" id="cot-nombre-cot" placeholder="Escribe un nombre para tu cotización">
+        </div>
+        <div class="cot-field">
+          <label class="cot-label">Detalle de cotización <span class="cot-badge obl">Obligatorio</span></label>
+          <textarea class="cot-textarea" id="cot-detalle" placeholder="Ingresa información breve que describa y complemente tu cotización"></textarea>
+        </div>
+        <div class="cot-row">
+          <div class="cot-field" style="margin:0">
+            <label class="cot-label">Responsable</label>
+            <input class="cot-input" id="cot-responsable" value="Young">
+          </div>
+          <div class="cot-field" style="margin:0">
+            <label class="cot-label">Cotizador</label>
+            <input class="cot-input" id="cot-cotizador" value="Young">
+          </div>
+          <div class="cot-field" style="margin:0">
+            <label class="cot-label">Fecha vigencia <span class="cot-badge obl">Obligatorio</span></label>
+            <input class="cot-input" type="date" id="cot-fvigencia">
+          </div>
+          <div class="cot-field" style="margin:0">
+            <label class="cot-label">Fecha límite</label>
+            <input class="cot-input" type="date" id="cot-flimite">
+          </div>
+          <div class="cot-field" style="margin:0">
+            <label class="cot-label">Fecha de cierre</label>
+            <input class="cot-input" id="cot-fcierre" readonly style="background:#f3f4f6;color:#6b7280">
+          </div>
+        </div>
+      </div>
+      <!-- Items -->
+      <div class="cot-section">
+        <div class="cot-section-title">Items</div>
+        <div class="cot-section-sub">En esta sección puedes completar la información de precios por cada item al cual deseas postular.</div>
+        <div id="cot-items-list"></div>
+        <div class="cot-field">
+          <label class="cot-label">Valor de despacho</label>
+          <div class="cot-price-prefix">
+            <span class="cot-price-sym">$</span>
+            <input class="cot-price-input" type="number" id="cot-despacho" value="0" oninput="calcTotales()" style="flex:1">
+          </div>
+        </div>
+        <div class="cot-totals">
+          <div class="cot-total-row sub"><span>Total neto</span><span id="cot-neto">$ 0</span></div>
+          <div class="cot-total-row sub"><span>IVA (19%)</span><span id="cot-iva">$ 0</span></div>
+          <div class="cot-total-row"><span>TOTAL</span><span id="cot-total">$ 0</span></div>
+        </div>
+      </div>
+      <!-- Documentos -->
+      <div class="cot-section">
+        <div class="cot-section-title">Documentos <span class="cot-badge opt" style="font-size:0.7rem">Opcional</span></div>
+        <div class="cot-section-sub">Puedes subir archivos que especifiquen tu cotización.</div>
+        <div class="cot-docs" onclick="document.getElementById('cot-file-input').click()">
+          <div style="font-size:1.5rem;margin-bottom:0.5rem">⊕</div>
+          <div>Arrastra y suelta un archivo</div>
+          <div>o <span style="color:#dc2626;text-decoration:underline">cárgalo desde tus archivos</span></div>
+        </div>
+        <input type="file" id="cot-file-input" style="display:none" multiple onchange="agregarDocs(this)">
+        <div id="cot-docs-list" style="margin-top:0.75rem"></div>
+      </div>
+    </div>
+    <div class="cot-footer">
+      <div class="cot-autosave">💾 Guardado automáticamente en el navegador</div>
+      <div style="display:flex;gap:0.75rem;align-items:center">
+        <button class="btn-guardar-cot" onclick="guardarCot()">Guardar borrador</button>
+        <button class="btn-postular" onclick="irAPostular()">+ Postular en Mercado Público</button>
+      </div>
+    </div>
+  </div>
+</div>
 </body>
 </html>
