@@ -105,18 +105,20 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
 .det-label{color:var(--text2);flex-shrink:0}
 .det-val{font-family:var(--mono);font-size:0.72rem;text-align:right}
 .btn.g{background:rgba(16,185,129,0.1);border-color:rgba(16,185,129,0.3);color:var(--green)}
-.btn.r{background:rgba(239,68,68,0.1);border-color:rgba(239,68,46,0.3);color:var(--red)}
-.item-card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:0.8rem 1rem;margin-bottom:0.5rem}
+.item-card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:0.75rem 1rem;margin-bottom:0.5rem}
 .item-card:last-child{margin-bottom:0}
-.adj-item{display:flex;align-items:center;justify-content:space-between;padding:0.6rem 0;border-bottom:1px solid var(--border);gap:0.5rem}
-.adj-item:last-child{border:none}
-.adj-name{font-size:0.75rem;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.adj-btns{display:flex;gap:0.3rem;flex-shrink:0}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;display:flex;align-items:center;justify-content:center;padding:1rem}
-.modal-box{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;width:100%;max-width:700px;max-height:90vh;overflow-y:auto}
+.adj-row{display:flex;align-items:center;gap:0.5rem;padding:0.55rem 0;border-bottom:1px solid var(--border)}
+.adj-row:last-child{border:none}
+.adj-name{font-size:0.74rem;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:200;display:flex;align-items:center;justify-content:center;padding:1rem}
+.modal-box{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;width:100%;max-width:680px;max-height:90vh;overflow-y:auto}
 .modal-head{padding:1rem 1.3rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
 .modal-body{padding:1.3rem}
-.ia-msg{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:0.85rem 1rem;font-size:0.8rem;line-height:1.6;white-space:pre-wrap}
+.ia-out{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:0.85rem 1rem;font-size:0.79rem;line-height:1.65;white-space:pre-wrap;min-height:80px}
+.kw-tag{display:inline-flex;align-items:center;gap:0.3rem;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:0.2rem 0.5rem;font-size:0.72rem;font-family:var(--mono);margin:0.2rem}
+.kw-tag button{background:none;border:none;color:var(--red);cursor:pointer;font-size:0.8rem;padding:0;line-height:1}
+input.kw-input{background:var(--bg3);border:1px solid var(--border2);border-radius:7px;padding:0.38rem 0.7rem;color:var(--text);font-family:var(--body);font-size:0.78rem;outline:none;width:100%}
+select.fil-sel{background:var(--bg3);border:1px solid var(--border2);border-radius:7px;padding:0.38rem 0.6rem;color:var(--text);font-family:var(--body);font-size:0.76rem;outline:none}
 
 </style>
 </head>
@@ -130,6 +132,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
   <button class="ni" onclick="ir('cierres',this)"><span class="ni-icon">⏰</span> Próximos cierres <span class="nb orange" id="nb-cierres">—</span></button>
   <div class="nav-sec">Gestión</div>
   <button class="ni" onclick="ir('alertas',this)"><span class="ni-icon">📱</span> Alertas enviadas <span class="nb green" id="nb-alertas">—</span></button>
+  <button class="ni" onclick="ir('keywords',this)"><span class="ni-icon">🔑</span> Keywords</button>
   <div class="nav-sec">Sistema</div>
   <button class="ni" onclick="ir('estado',this)"><span class="ni-icon">⚙</span> Estado sistema</button>
   <div class="sf"><div class="uc" onclick="logout()"><div class="ua">Y</div><div><div style="font-size:0.78rem;font-weight:600">Young</div><div style="font-size:0.6rem;color:var(--text2)">Cerrar sesión</div></div></div></div>
@@ -164,6 +167,12 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
           <button class="btn p" onclick="setF('todas',this)" id="f-todas">Todas</button>
           <button class="btn" onclick="setF('relevantes',this)" id="f-rel">Relevantes</button>
           <button class="btn" onclick="setF('agil',this)" id="f-agil">Compra Ágil</button>
+          <select class="fil-sel" id="f-dia" onchange="renderLics()">
+            <option value="">Todos los días</option>
+            <option value="0">Hoy</option>
+            <option value="1">Ayer</option>
+            <option value="7">Últimos 7 días</option>
+          </select>
         </div>
         <div class="ll" id="lista-lics"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div>
       </div>
@@ -171,62 +180,51 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
 
     <!-- DETALLE -->
     <div class="sec" id="s-detalle">
-      <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap">
         <button class="btn" onclick="volverDetalle()">← Volver</button>
-        <span id="det-tag-tipo" class="tag agil">Ágil</span>
-        <span id="det-tag-prio" class="tag pa">🔴 ALTA</span>
-        <span id="det-tag-alerta" class="tag post" style="display:none">● Alerta ✓</span>
+        <span id="dtag-tipo" class="tag agil">Ágil</span>
+        <span id="dtag-prio" class="tag pa">🔴 ALTA</span>
+        <span id="dtag-alerta" class="tag post" style="display:none">● Alerta ✓</span>
       </div>
       <div class="g2">
-        <!-- Columna izquierda -->
         <div style="display:flex;flex-direction:column;gap:0.75rem">
-          <!-- Info principal -->
           <div class="card">
-            <div class="ch"><div><div class="ct" id="det-nombre" style="line-height:1.4">—</div><div class="cs" id="det-codigo-org">—</div></div></div>
+            <div class="ch"><div><div class="ct" id="d-nombre" style="line-height:1.4">—</div><div class="cs" id="d-org">—</div></div></div>
             <div style="padding:1rem 1.3rem">
-              <div class="det-row"><span class="det-label">Monto</span><span class="det-val" style="color:var(--green);font-weight:700;font-size:0.9rem" id="det-monto">—</span></div>
-              <div class="det-row"><span class="det-label">Cierre</span><span class="det-val" id="det-cierre">—</span></div>
-              <div class="det-row"><span class="det-label">Región</span><span class="det-val" id="det-region">—</span></div>
-              <div class="det-row"><span class="det-label">Tipo</span><span class="det-val" id="det-tipo">—</span></div>
-              <div class="det-row"><span class="det-label">Detectada</span><span class="det-val" id="det-fecha">—</span></div>
+              <div class="det-row"><span class="det-label">Monto</span><span class="det-val" style="color:var(--green);font-weight:700;font-size:0.9rem" id="d-monto">—</span></div>
+              <div class="det-row"><span class="det-label">Cierre</span><span class="det-val" id="d-cierre">—</span></div>
+              <div class="det-row"><span class="det-label">Región</span><span class="det-val" id="d-region">—</span></div>
+              <div class="det-row"><span class="det-label">Tipo</span><span class="det-val" id="d-tipo">—</span></div>
+              <div class="det-row"><span class="det-label">Detectada</span><span class="det-val" id="d-fecha">—</span></div>
             </div>
           </div>
-          <!-- Descripción -->
           <div class="card">
             <div class="ch"><div class="ct">📋 Descripción</div></div>
-            <div style="padding:1rem 1.3rem">
-              <div id="det-desc" style="font-size:0.78rem;line-height:1.6;color:var(--text2)">Cargando...</div>
-            </div>
+            <div style="padding:1rem 1.3rem"><div id="d-desc" style="font-size:0.78rem;line-height:1.6;color:var(--text2)">Cargando...</div></div>
           </div>
-          <!-- Items -->
-          <div class="card" id="det-items-card">
-            <div class="ch"><div><div class="ct">📦 Items</div><div class="cs" id="det-items-count">—</div></div></div>
-            <div style="padding:1rem 1.3rem" id="det-items-list"><div class="spinner"></div></div>
+          <div class="card">
+            <div class="ch"><div><div class="ct">📦 Items</div><div class="cs" id="d-items-n">—</div></div></div>
+            <div style="padding:1rem 1.3rem" id="d-items"><div class="spinner"></div></div>
           </div>
         </div>
-        <!-- Columna derecha -->
         <div style="display:flex;flex-direction:column;gap:0.75rem">
-          <!-- Acciones -->
           <div class="card">
             <div class="ch"><div class="ct">⚡ Acciones</div></div>
-            <div style="padding:1rem 1.3rem;display:flex;flex-direction:column;gap:0.6rem">
-              <a id="det-link" href="#" target="_blank" class="btn p" style="text-align:center;text-decoration:none;display:block">🔗 Ver en Mercado Público</a>
-              <button class="btn g" onclick="analizarIA()" id="btn-ia">🤖 Analizar con IA</button>
-              <button class="btn" onclick="toast('Próximamente: generar presupuesto PDF','blue')">📄 Generar presupuesto</button>
+            <div style="padding:1rem 1.3rem;display:flex;flex-direction:column;gap:0.55rem">
+              <a id="d-link" href="#" target="_blank" class="btn p" style="text-align:center;text-decoration:none;display:block">🔗 Ver en Mercado Público</a>
+              <button class="btn g" onclick="abrirIA()">🤖 Analizar con IA</button>
+              <button class="btn" onclick="toast('Próximamente','blue')">📄 Generar presupuesto</button>
             </div>
           </div>
-          <!-- Adjuntos -->
           <div class="card">
-            <div class="ch"><div><div class="ct">📎 Adjuntos</div><div class="cs" id="det-adj-count">—</div></div></div>
-            <div style="padding:0.5rem 1.3rem" id="det-adj-list"><div style="padding:1rem 0;text-align:center"><div class="spinner"></div></div></div>
+            <div class="ch"><div><div class="ct">📎 Adjuntos</div><div class="cs" id="d-adj-n">—</div></div></div>
+            <div style="padding:0.5rem 1.3rem" id="d-adj"><div style="padding:1rem 0;text-align:center"><div class="spinner"></div></div></div>
           </div>
-          <!-- Seguimiento -->
           <div class="card">
-            <div class="ch"><div class="ct">📊 Mi seguimiento</div></div>
-            <div style="padding:1rem 1.3rem;display:flex;flex-direction:column;gap:0.7rem">
-              <div>
-                <div style="font-size:0.7rem;color:var(--text2);margin-bottom:0.4rem">Estado</div>
-                <select id="det-estado" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:0.4rem 0.6rem;color:var(--text);font-family:var(--body);font-size:0.76rem;outline:none">
+            <div class="ch"><div class="ct">📊 Seguimiento</div></div>
+            <div style="padding:1rem 1.3rem;display:flex;flex-direction:column;gap:0.65rem">
+              <div><div style="font-size:0.7rem;color:var(--text2);margin-bottom:0.35rem">Estado</div>
+                <select id="d-estado" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:0.38rem 0.6rem;color:var(--text);font-family:var(--body);font-size:0.76rem;outline:none">
                   <option value="">Sin revisar</option>
                   <option value="revisando">Revisando bases</option>
                   <option value="postulado">✅ Postulado</option>
@@ -234,12 +232,35 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
                   <option value="no_adj">❌ No adjudicado</option>
                 </select>
               </div>
-              <div>
-                <div style="font-size:0.7rem;color:var(--text2);margin-bottom:0.4rem">Notas</div>
-                <textarea id="det-notas" placeholder="Agrega notas, precio a ofertar, contacto..." style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:0.5rem 0.7rem;color:var(--text);font-family:var(--body);font-size:0.76rem;outline:none;resize:vertical;min-height:90px"></textarea>
+              <div><div style="font-size:0.7rem;color:var(--text2);margin-bottom:0.35rem">Notas</div>
+                <textarea id="d-notas" placeholder="Precio a ofertar, contacto, observaciones..." style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:0.5rem 0.7rem;color:var(--text);font-family:var(--body);font-size:0.76rem;outline:none;resize:vertical;min-height:90px"></textarea>
               </div>
-              <button class="btn p" onclick="guardarDetalle()" style="width:100%">💾 Guardar seguimiento</button>
+              <button class="btn p" onclick="guardarDet()" style="width:100%">💾 Guardar</button>
             </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- KEYWORDS -->
+    <div class="sec" id="s-keywords">
+      <div class="card">
+        <div class="ch"><div><div class="ct">🔑 Palabras clave</div><div class="cs">El scraper busca licitaciones que contengan estas palabras</div></div><button class="btn p" onclick="guardarKW()">💾 Guardar cambios</button></div>
+        <div style="padding:1.2rem 1.3rem">
+          <div style="font-size:0.72rem;color:var(--text2);margin-bottom:0.5rem">Palabras a INCLUIR (activan alerta)</div>
+          <div id="kw-incluir" style="margin-bottom:0.75rem"></div>
+          <div style="display:flex;gap:0.5rem">
+            <input class="kw-input" id="kw-nueva" placeholder="Nueva palabra clave..." onkeydown="if(event.key==='Enter')addKW()">
+            <button class="btn p" onclick="addKW()">+ Agregar</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch"><div><div class="ct">🚫 Palabras excluidas</div><div class="cs">Licitaciones con estas palabras son ignoradas</div></div></div>
+        <div style="padding:1.2rem 1.3rem">
+          <div id="kw-excluir" style="margin-bottom:0.75rem"></div>
+          <div style="display:flex;gap:0.5rem">
+            <input class="kw-input" id="kw-exc-nueva" placeholder="Nueva palabra a excluir..." onkeydown="if(event.key==='Enter')addKWExc()">
+            <button class="btn r" onclick="addKWExc()" style="background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3);color:var(--red)">+ Excluir</button>
           </div>
         </div>
       </div>
@@ -248,16 +269,16 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
     <div class="modal" id="modal-ia" style="display:none" onclick="if(event.target===this)cerrarIA()">
       <div class="modal-box">
         <div class="modal-head">
-          <div><div class="ct">🤖 Análisis IA</div><div class="cs" id="ia-titulo">—</div></div>
+          <div><div class="ct">🤖 Análisis con IA</div><div class="cs" id="ia-sub" style="max-width:400px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</div></div>
           <button class="btn" onclick="cerrarIA()">✕</button>
         </div>
         <div class="modal-body">
           <div style="display:flex;gap:0.4rem;margin-bottom:1rem;flex-wrap:wrap">
-            <button class="btn p" onclick="pedirIA('estrategia')" id="ia-btn-est">🎯 Estrategia</button>
-            <button class="btn" onclick="pedirIA('checklist')" id="ia-btn-chk">✅ Checklist</button>
-            <button class="btn" onclick="pedirIA('rapida')" id="ia-btn-rap">⚡ Evaluación rápida</button>
+            <button class="btn p" id="ia-b1" onclick="pedirIA('estrategia',this)">🎯 Estrategia</button>
+            <button class="btn" id="ia-b2" onclick="pedirIA('checklist',this)">✅ Checklist</button>
+            <button class="btn" id="ia-b3" onclick="pedirIA('rapida',this)">⚡ Evaluación rápida</button>
           </div>
-          <div id="ia-resultado" class="ia-msg" style="min-height:100px">Selecciona un tipo de análisis arriba...</div>
+          <div id="ia-out" class="ia-out">Selecciona un tipo de análisis...</div>
         </div>
       </div>
     </div>
@@ -317,129 +338,132 @@ function lic(l){
 }
 function empty(txt){return '<div class="empty"><div style="font-size:2rem;opacity:0.3">◎</div><div style="font-family:var(--mono);font-size:0.75rem;color:var(--text3)">'+txt+'</div></div>';}
 function renderDash(lics){document.getElementById('dash-lics').innerHTML=lics.length?lics.map(lic).join(''):empty('El scraper aún no ha detectado licitaciones');}
-function renderLics(){const q=document.getElementById('search-input').value.toLowerCase();let lics=[...allLics];if(q)lics=lics.filter(l=>(l.nombre||'').toLowerCase().includes(q)||(l.organismo||'').toLowerCase().includes(q)||(l.codigo||'').toLowerCase().includes(q));if(filtro==='relevantes')lics=lics.filter(l=>l.es_relevante);if(filtro==='agil')lics=lics.filter(l=>(l.tipo||'').includes('agil'));document.getElementById('lista-lics').innerHTML=lics.length?lics.map(lic).join(''):empty('Sin resultados');}
+function renderLics(){
+  const q=document.getElementById('search-input').value.toLowerCase();
+  const dia=document.getElementById('f-dia').value;
+  let lics=[...allLics];
+  if(q)lics=lics.filter(l=>(l.nombre||'').toLowerCase().includes(q)||(l.organismo||'').toLowerCase().includes(q)||(l.codigo||'').toLowerCase().includes(q));
+  if(filtro==='relevantes')lics=lics.filter(l=>l.es_relevante);
+  if(filtro==='agil')lics=lics.filter(l=>(l.tipo||'').includes('agil'));
+  if(dia!==''){
+    const ahora=new Date();
+    const dNum=parseInt(dia);
+    lics=lics.filter(l=>{
+      if(!l.fecha_scraping)return false;
+      const fs=new Date(l.fecha_scraping);
+      const diffDias=(ahora-fs)/(864e5);
+      if(dNum===0)return diffDias<1;
+      if(dNum===1)return diffDias>=1&&diffDias<2;
+      return diffDias<dNum;
+    });
+  }
+  document.getElementById('lista-lics').innerHTML=lics.length?lics.map(lic).join(''):empty('Sin resultados');
+}
 function renderNuevas(){const hoy=new Date();hoy.setHours(0,0,0,0);const lics=allLics.filter(l=>new Date(l.fecha_scraping)>=hoy);document.getElementById('lista-nuevas').innerHTML=lics.length?lics.map(lic).join(''):empty('Sin licitaciones nuevas hoy');}
 function renderCierres(){const ahora=new Date();const lics=allLics.filter(l=>l.cierre&&new Date(l.cierre)>ahora).sort((a,b)=>new Date(a.cierre)-new Date(b.cierre)).slice(0,15);if(!lics.length){document.getElementById('lista-cierres').innerHTML=empty('Sin licitaciones próximas a cerrar');return;}document.getElementById('lista-cierres').innerHTML=lics.map(l=>{const d=Math.ceil((new Date(l.cierre)-ahora)/(1000*60*60*24));const c=d<=1?'u':d<=3?'p':'n';const lb=d<=0?'HOY':d+'d';return '<div class="ci"><div class="cd '+c+'">'+lb+'</div><div style="flex:1;min-width:0"><div style="font-size:0.78rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(l.nombre||'Sin nombre')+'</div><div style="font-size:0.65rem;color:var(--text2);margin-top:1px">'+(l.organismo||'—')+'</div><div style="font-family:var(--mono);font-size:0.65rem;color:var(--green);margin-top:2px">'+(l.monto||'N/E')+'</div></div><a href="'+(l.link||'#')+'" target="_blank" class="btn p" style="font-size:0.68rem;text-decoration:none">Ver →</a></div>';}).join('');}
 function renderAlertas(){const lics=allLics.filter(l=>l.alerta_enviada);document.getElementById('lista-alertas').innerHTML=lics.length?lics.map(l=>'<div style="padding:0.85rem 1.3rem;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:0.7rem"><div style="width:30px;height:30px;border-radius:7px;background:rgba(16,185,129,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0">✅</div><div><div style="font-size:0.78rem;font-weight:500">'+(l.nombre||'Sin nombre')+'<span style="font-size:0.58rem;padding:0.1rem 0.38rem;border-radius:4px;background:rgba(37,211,102,0.1);color:#25d366;margin-left:0.4rem">📱 WhatsApp</span></div><div style="font-size:0.65rem;color:var(--text2);margin-top:2px;font-family:var(--mono)">'+new Date(l.fecha_scraping).toLocaleString('es-CL')+' · '+(l.organismo||'—')+'</div></div></div>').join(''):empty('Aún no se han enviado alertas');}
 function setF(f,el){filtro=f;['todas','rel','agil'].forEach(x=>{const b=document.getElementById('f-'+x);if(b)b.className='btn';});el.className='btn p';renderLics();}
-const T={dashboard:['Dashboard','Datos en tiempo real'],detalle:['Detalle licitación','Información completa y seguimiento'],licitaciones:['Licitaciones','Todas las detectadas por el scraper'],nuevas:['Nuevas hoy','Últimas 24 horas'],cierres:['Próximos cierres','Ordenados por urgencia'],alertas:['Alertas WhatsApp','Historial de mensajes'],estado:['Estado sistema','Conexiones y estadísticas']};
+const T={dashboard:['Dashboard','Datos en tiempo real'],detalle:['Detalle licitación','Información completa y seguimiento'],keywords:['Keywords','Gestiona las palabras clave del scraper'],licitaciones:['Licitaciones','Todas las detectadas por el scraper'],nuevas:['Nuevas hoy','Últimas 24 horas'],cierres:['Próximos cierres','Ordenados por urgencia'],alertas:['Alertas WhatsApp','Historial de mensajes'],estado:['Estado sistema','Conexiones y estadísticas']};
 function ir(sec,btn){document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));const s=document.getElementById('s-'+sec);if(s)s.classList.add('active');if(btn)btn.classList.add('active');if(T[sec]){document.getElementById('PT').innerHTML='<div class="pt">'+T[sec][0]+'</div><div class="ps">'+T[sec][1]+'</div>';}}
 async function logout(){await fetch('/api/logout',{method:'POST'});location.href='/';}
 const C={green:'var(--green)',blue:'var(--blue)',orange:'var(--orange)',red:'var(--red)'};
 function toast(msg,color){color=color||'green';const w=document.getElementById('TW');const t=document.createElement('div');t.className='toast';t.innerHTML='<div class="tdot" style="background:'+C[color]+'"></div><div class="tmsg">'+msg+'</div>';w.appendChild(t);setTimeout(function(){t.remove();},3200);}
 
-var _secAnterior='licitaciones';
-var _licActual=null;
+var _secPrev='licitaciones';var _licNow=null;
+var _kwIncluir=[];var _kwExcluir=[];
 
-function abrirDetalle(codigo){
-  var l=allLics.find(function(x){return x.codigo===codigo;});
+// ── Detalle ──────────────────────────────────────────────────────────────────
+function abrirDetalle(cod){
+  var l=allLics.find(function(x){return x.codigo===cod;});
   if(!l)return;
-  _licActual=l;
+  _licNow=l;
   var activa=document.querySelector('.sec.active');
-  if(activa&&activa.id!=='s-detalle')_secAnterior=activa.id.replace('s-','');
-  // Info básica
-  document.getElementById('det-nombre').textContent=l.nombre||'Sin nombre';
-  document.getElementById('det-codigo-org').textContent=(l.codigo||'—')+' · '+(l.organismo||'—');
-  document.getElementById('det-monto').textContent=l.monto||'N/E';
-  document.getElementById('det-region').textContent=l.region||'—';
-  document.getElementById('det-tipo').textContent=(l.tipo||'').includes('agil')?'Compra Ágil':'Licitación';
-  document.getElementById('det-fecha').textContent=new Date(l.fecha_scraping).toLocaleString('es-CL');
-  document.getElementById('det-link').href=l.link||'#';
-  // Alerta tag
-  document.getElementById('det-tag-alerta').style.display=l.alerta_enviada?'inline':'none';
-  // Cierre
-  var cEl=document.getElementById('det-cierre');
-  if(l.cierre){
-    var d=(new Date(l.cierre)-new Date())/(1000*60*60*24);
-    cEl.textContent=new Date(l.cierre).toLocaleString('es-CL',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+(d<1?' ⚠️ HOY':d<3?' ('+Math.ceil(d)+'d)':'');
-    cEl.style.color=d<1?'var(--red)':d<3?'var(--orange)':'var(--text)';
-  } else { cEl.textContent='—'; }
-  // Seguimiento local
-  document.getElementById('det-estado').value=localStorage.getItem('e_'+l.codigo)||'';
-  document.getElementById('det-notas').value=localStorage.getItem('n_'+l.codigo)||'';
-  // Ir a sección
+  if(activa&&activa.id!=='s-detalle')_secPrev=activa.id.replace('s-','');
+  document.getElementById('d-nombre').textContent=l.nombre||'Sin nombre';
+  document.getElementById('d-org').textContent=(l.codigo||'—')+' · '+(l.organismo||'—');
+  document.getElementById('d-monto').textContent=l.monto||'N/E';
+  document.getElementById('d-region').textContent=l.region||'Sin región';
+  document.getElementById('d-tipo').textContent=(l.tipo||'').includes('agil')?'Compra Ágil':'Licitación';
+  document.getElementById('d-fecha').textContent=new Date(l.fecha_scraping).toLocaleString('es-CL');
+  document.getElementById('d-link').href=l.link||'#';
+  document.getElementById('dtag-alerta').style.display=l.alerta_enviada?'inline-flex':'none';
+  var cEl=document.getElementById('d-cierre');
+  if(l.cierre){var dv=(new Date(l.cierre)-new Date())/(864e5);cEl.textContent=new Date(l.cierre).toLocaleString('es-CL',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+(dv<1?' ⚠️ HOY':dv<3?' ('+Math.ceil(dv)+'d)':'');cEl.style.color=dv<1?'var(--red)':dv<3?'var(--orange)':'var(--text)';}
+  else{cEl.textContent='—';}
+  document.getElementById('d-estado').value=localStorage.getItem('e_'+l.codigo)||'';
+  document.getElementById('d-notas').value=localStorage.getItem('n_'+l.codigo)||'';
   ir('detalle',null);
-  // Cargar detalle completo desde API
-  cargarDetalleCompleto(l.codigo);
+  cargarDet(l.codigo);
 }
-
-async function cargarDetalleCompleto(codigo){
-  document.getElementById('det-desc').textContent='Cargando descripción...';
-  document.getElementById('det-items-list').innerHTML='<div style="padding:1rem 0;text-align:center"><div class="spinner"></div></div>';
-  document.getElementById('det-adj-list').innerHTML='<div style="padding:1rem 0;text-align:center"><div class="spinner"></div></div>';
+async function cargarDet(cod){
+  document.getElementById('d-desc').textContent='Cargando...';
+  document.getElementById('d-items').innerHTML='<div style="padding:1rem 0;text-align:center"><div class="spinner"></div></div>';
+  document.getElementById('d-adj').innerHTML='<div style="padding:1rem 0;text-align:center"><div class="spinner"></div></div>';
   try{
-    var r=await fetch('/api/detalle/'+codigo);
-    if(!r.ok){throw new Error('Error '+r.status);}
+    var r=await fetch('/api/detalle/'+cod);
+    if(!r.ok)throw new Error(r.status);
     var d=await r.json();
-    // Descripción
-    document.getElementById('det-desc').textContent=d.descripcion||'Sin descripción disponible';
-    // Items
+    document.getElementById('d-desc').textContent=d.descripcion||'Sin descripción disponible.';
     var items=d.items||[];
-    document.getElementById('det-items-count').textContent=items.length+' item'+(items.length!==1?'s':'');
-    if(items.length){
-      document.getElementById('det-items-list').innerHTML=items.map(function(it){
-        return '<div class="item-card"><div style="font-size:0.65rem;color:var(--text3);font-family:var(--mono);margin-bottom:0.3rem">Cant: '+it.cantidad+' '+it.unidad+' · Cód: '+(it.codigo||'—')+'</div><div style="font-size:0.78rem;line-height:1.5">'+it.descripcion+'</div></div>';
-      }).join('');
-    } else {
-      document.getElementById('det-items-list').innerHTML='<div style="color:var(--text3);font-size:0.75rem;padding:0.5rem 0">Sin items disponibles</div>';
-    }
-    // Adjuntos
+    document.getElementById('d-items-n').textContent=items.length+' item'+(items.length!==1?'s':'');
+    document.getElementById('d-items').innerHTML=items.length?items.map(function(it){return '<div class="item-card"><div style="font-size:0.62rem;color:var(--text3);font-family:var(--mono);margin-bottom:0.25rem">Cant: '+it.cantidad+' '+it.unidad+(it.codigo?' · Cód: '+it.codigo:'')+'</div><div style="font-size:0.77rem;line-height:1.5">'+it.descripcion+'</div></div>';}).join(''):'<div style="color:var(--text3);font-size:0.75rem">Sin items</div>';
     var adjs=d.adjuntos||[];
-    document.getElementById('det-adj-count').textContent=adjs.length+' archivo'+(adjs.length!==1?'s':'');
-    if(adjs.length){
-      document.getElementById('det-adj-list').innerHTML=adjs.map(function(a){
-        return '<div class="adj-item"><div style="font-size:0.9rem;margin-right:0.5rem">📄</div><div class="adj-name" title="'+a.nombre+'">'+a.nombre+'</div><div class="adj-btns"><a href="'+a.url+'" target="_blank" class="ab p">Ver</a><a href="'+a.url+'" download class="ab">↓</a></div></div>';
-      }).join('');
-    } else {
-      document.getElementById('det-adj-list').innerHTML='<div style="color:var(--text3);font-size:0.75rem;padding:0.75rem 0">Sin adjuntos disponibles</div>';
-    }
-  } catch(e){
-    document.getElementById('det-desc').textContent='No se pudo cargar el detalle completo.';
-    document.getElementById('det-items-list').innerHTML='<div style="color:var(--text3);font-size:0.75rem;padding:0.5rem 0">Error cargando items</div>';
-    document.getElementById('det-adj-list').innerHTML='<div style="color:var(--text3);font-size:0.75rem;padding:0.75rem 0">Error cargando adjuntos</div>';
+    document.getElementById('d-adj-n').textContent=adjs.length+' archivo'+(adjs.length!==1?'s':'');
+    document.getElementById('d-adj').innerHTML=adjs.length?adjs.map(function(a){return '<div class="adj-row"><span style="font-size:0.85rem">📄</span><span class="adj-name" title="'+a.nombre+'">'+a.nombre+'</span><div style="display:flex;gap:0.3rem;flex-shrink:0"><a href="'+a.url+'" target="_blank" class="ab p">Ver</a><a href="'+a.url+'" download class="ab">↓</a></div></div>';}).join(''):'<div style="color:var(--text3);font-size:0.75rem;padding:0.5rem 0">Sin adjuntos disponibles</div>';
+  }catch(e){
+    document.getElementById('d-desc').textContent='No se pudo cargar el detalle.';
+    document.getElementById('d-items').innerHTML='<div style="color:var(--text3);font-size:0.75rem">Error</div>';
+    document.getElementById('d-adj').innerHTML='<div style="color:var(--text3);font-size:0.75rem">Error</div>';
   }
 }
+function volverDetalle(){var idx={licitaciones:1,nuevas:2,cierres:3,alertas:4};ir(_secPrev,document.querySelectorAll('.ni')[idx[_secPrev]||1]);}
+function guardarDet(){if(!_licNow)return;localStorage.setItem('e_'+_licNow.codigo,document.getElementById('d-estado').value);localStorage.setItem('n_'+_licNow.codigo,document.getElementById('d-notas').value);toast('Guardado ✓','green');}
 
-function volverDetalle(){
-  var idx={licitaciones:1,nuevas:2,cierres:3,alertas:4};
-  ir(_secAnterior,document.querySelectorAll('.ni')[idx[_secAnterior]||1]);
-}
-
-function guardarDetalle(){
-  if(!_licActual)return;
-  localStorage.setItem('e_'+_licActual.codigo,document.getElementById('det-estado').value);
-  localStorage.setItem('n_'+_licActual.codigo,document.getElementById('det-notas').value);
-  toast('Seguimiento guardado ✓','green');
-}
-
-function analizarIA(){
-  if(!_licActual)return;
-  document.getElementById('ia-titulo').textContent=_licActual.nombre;
-  document.getElementById('ia-resultado').textContent='Selecciona un tipo de análisis arriba...';
-  document.getElementById('modal-ia').style.display='flex';
-}
+// ── IA ───────────────────────────────────────────────────────────────────────
+function abrirIA(){if(!_licNow)return;document.getElementById('ia-sub').textContent=_licNow.nombre;document.getElementById('ia-out').textContent='Selecciona un tipo de análisis...';document.getElementById('modal-ia').style.display='flex';}
 function cerrarIA(){document.getElementById('modal-ia').style.display='none';}
-
-async function pedirIA(tipo){
-  if(!_licActual)return;
+async function pedirIA(tipo,btn){
+  if(!_licNow)return;
+  ['ia-b1','ia-b2','ia-b3'].forEach(function(x){document.getElementById(x).className='btn';});
+  btn.className='btn p';
+  document.getElementById('ia-out').textContent='Analizando...';
   var prompts={
-    estrategia:'Eres un experto en licitaciones públicas chilenas. Analiza esta Compra Ágil y dame una estrategia para ganarla. Nombre: '+_licActual.nombre+'. Organismo: '+_licActual.organismo+'. Monto: '+_licActual.monto+'. Dame 5 puntos clave concretos.',
-    checklist:'Eres un experto en licitaciones públicas chilenas. Crea un checklist de requisitos para postular a esta Compra Ágil. Nombre: '+_licActual.nombre+'. Organismo: '+_licActual.organismo+'. Lista los documentos y pasos necesarios.',
-    rapida:'Eres un experto en licitaciones públicas chilenas. Haz una evaluación rápida de esta Compra Ágil. Nombre: '+_licActual.nombre+'. Organismo: '+_licActual.organismo+'. Monto: '+_licActual.monto+'. Cierre: '+_licActual.cierre+'. ¿Vale la pena postular? Da una recomendación directa.'
+    estrategia:'Eres un experto en licitaciones públicas chilenas de señalética y rotulación. Analiza esta Compra Ágil y dame una estrategia concreta para ganarla en 5 puntos. Nombre: '+_licNow.nombre+'. Organismo: '+_licNow.organismo+'. Monto disponible: '+_licNow.monto+'.',
+    checklist:'Eres un experto en licitaciones públicas chilenas. Crea un checklist de lo que necesito para postular a esta Compra Ágil. Nombre: '+_licNow.nombre+'. Lista los documentos, requisitos y pasos necesarios de forma práctica.',
+    rapida:'Eres un experto en licitaciones públicas chilenas. Evalúa rápidamente si vale la pena postular a esta Compra Ágil: Nombre: '+_licNow.nombre+'. Organismo: '+_licNow.organismo+'. Monto: '+_licNow.monto+'. Cierre: '+_licNow.cierre+'. Da una recomendación directa con justificación en máximo 150 palabras.'
   };
-  ['est','chk','rap'].forEach(function(x){document.getElementById('ia-btn-'+x).className='btn';});
-  var btnMap={estrategia:'est',checklist:'chk',rapida:'rap'};
-  document.getElementById('ia-btn-'+btnMap[tipo]).className='btn p';
-  document.getElementById('ia-resultado').textContent='Analizando con IA...';
   try{
     var r=await fetch('/api/ia',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:prompts[tipo]})});
     var d=await r.json();
-    document.getElementById('ia-resultado').textContent=d.respuesta||'Sin respuesta';
-  } catch(e){
-    document.getElementById('ia-resultado').textContent='Error al conectar con IA. Verifica la configuración.';
-  }
+    document.getElementById('ia-out').textContent=d.respuesta||'Sin respuesta';
+  }catch(e){document.getElementById('ia-out').textContent='Error conectando con IA.';}
 }
-setInterval(cargarTodo,5*60*1000);
+
+// ── Keywords ─────────────────────────────────────────────────────────────────
+async function cargarKW(){
+  try{
+    var r=await fetch('/api/keywords');
+    var d=await r.json();
+    _kwIncluir=d.palabras_clave||[];
+    _kwExcluir=d.palabras_excluir||[];
+    renderKW();
+  }catch(e){}
+}
+function renderKW(){
+  document.getElementById('kw-incluir').innerHTML=_kwIncluir.map(function(w,i){return '<span class="kw-tag">'+w+'<button onclick="_kwIncluir.splice('+i+',1);renderKW()">×</button></span>';}).join('');
+  document.getElementById('kw-excluir').innerHTML=_kwExcluir.map(function(w,i){return '<span class="kw-tag" style="border-color:rgba(239,68,68,0.3);color:var(--red)">'+w+'<button onclick="_kwExcluir.splice('+i+',1);renderKW()">×</button></span>';}).join('');
+}
+function addKW(){var v=document.getElementById('kw-nueva').value.trim().toLowerCase();if(v&&!_kwIncluir.includes(v)){_kwIncluir.push(v);renderKW();document.getElementById('kw-nueva').value='';}}
+function addKWExc(){var v=document.getElementById('kw-exc-nueva').value.trim().toLowerCase();if(v&&!_kwExcluir.includes(v)){_kwExcluir.push(v);renderKW();document.getElementById('kw-exc-nueva').value='';}}
+async function guardarKW(){
+  try{
+    var r=await fetch('/api/keywords',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({palabras_clave:_kwIncluir,palabras_excluir:_kwExcluir})});
+    var d=await r.json();
+    if(d.ok)toast('Keywords guardadas. Reinicia el scraper para aplicar.','green');
+    else toast('Error guardando','red');
+  }catch(e){toast('Error','red');}
+}
+setInterval(cargarTodo,5*60*1000);cargarKW();
 cargarTodo();
 </script>
 </body>
