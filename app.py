@@ -1,6 +1,6 @@
 import os
 import requests
-from flask import Flask, request, jsonify, send_from_directory, session
+from flask import Flask, request, jsonify, send_from_directory, session, Response
 from supabase import create_client
 from functools import wraps
 
@@ -14,6 +14,7 @@ PANEL_PASS = os.environ.get('PANEL_PASS', 'licitando2026')
 ANTHROPIC_KEY = os.environ.get('ANTHROPIC_API_KEY', '')
 API_TICKET = 'B079F996-F069-4956-9758-6B7D3A75DA48'
 BUSCADOR_KEY = 'e93089e4-437c-4723-b343-4fa20045e3bc'
+USER_KEY = '41186b85826e80d1a0d445a6ce67d1a3'
 
 BUSCADOR_HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36',
@@ -22,6 +23,15 @@ BUSCADOR_HEADERS = {
     'Origin': 'https://buscador.mercadopublico.cl',
     'Referer': 'https://buscador.mercadopublico.cl/',
     'x-api-key': BUSCADOR_KEY,
+}
+
+ADJUNTO_HEADERS = {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36',
+    'Accept': 'application/json, text/plain, */*',
+    'Accept-Language': 'es-US,es-419;q=0.9,es;q=0.8',
+    'Origin': 'https://buscador.mercadopublico.cl',
+    'Referer': 'https://buscador.mercadopublico.cl/',
+    'user_key': USER_KEY,
 }
 
 def get_db():
@@ -105,74 +115,76 @@ def get_stats():
 @require_auth
 def get_detalle(codigo):
     resultado = {'codigo': codigo, 'descripcion': '', 'items': [], 'adjuntos': []}
-    es_cot = 'COT' in codigo.upper()
 
-    if es_cot:
-        # Compra Ágil — usar buscador
-        try:
-            r = requests.get(
-                f'https://api.buscador.mercadopublico.cl/compra-agil/{codigo}',
-                headers=BUSCADOR_HEADERS, timeout=15
-            )
-            if r.ok:
-                d = r.json()
-                payload = d.get('payload', d)
-                resultado['descripcion'] = payload.get('descripcion', payload.get('description', ''))
-                for item in payload.get('items', []):
-                    resultado['items'].append({
-                        'descripcion': item.get('descripcion', item.get('nombre', '')),
-                        'cantidad': item.get('cantidad', ''),
-                        'unidad': item.get('unidad', item.get('unidadMedida', '')),
-                        'codigo': item.get('codigo', item.get('codigoProducto', ''))
-                    })
-                for adj in payload.get('adjuntos', payload.get('attachments', [])):
-                    resultado['adjuntos'].append({
-                        'nombre': adj.get('nombre', adj.get('name', 'Archivo')),
-                        'url': adj.get('url', adj.get('URL', ''))
-                    })
-        except Exception as e:
-            app.logger.error(f'Error detalle buscador {codigo}: {e}')
+    # 1. Detalle completo desde buscador (ficha)
+    try:
+        r = requests.get(
+            'https://api.buscador.mercadopublico.cl/compra-agil',
+            params={'action': 'ficha', 'code': codigo},
+            headers=BUSCADOR_HEADERS,
+            timeout=15
+        )
+        if r.ok:
+            payload = r.json().get('payload', {})
+            resultado['descripcion'] = payload.get('descripcion', '')
+            resultado['direccion_entrega'] = payload.get('direccion_entrega', '')
+            resultado['plazo_entrega'] = payload.get('plazo_entrega', '')
+            resultado['total_ofertas'] = payload.get('total_ofertas_recibidas', 0)
+            resultado['estado'] = payload.get('estado', '')
+            resultado['fecha_publicacion'] = payload.get('fecha_publicacion', '')
+            resultado['fecha_cierre_2do'] = payload.get('fecha_cierre_segundo_llamado', '')
+            resultado['criterio_seleccion'] = payload.get('criterio_seleccion', '')
+            resultado['organismo_rut'] = payload.get('informacion_institucion', {}).get('rut_organismo_comprador', '')
+            for prod in payload.get('productos_solicitados', []):
+                resultado['items'].append({
+                    'descripcion': prod.get('descripcion', prod.get('nombre', '')),
+                    'cantidad': prod.get('cantidad', ''),
+                    'unidad': prod.get('unidad_medida', ''),
+                    'codigo': str(prod.get('codigo_producto', '')),
+                    'nombre': prod.get('nombre', '')
+                })
+    except Exception as e:
+        app.logger.error(f'Error ficha {codigo}: {e}')
 
-        # Si no trajo nada, intentar con el id numérico desde DB Supabase
-        if not resultado['descripcion']:
-            try:
-                db = get_db()
-                res = db.table('licitaciones').select('*').eq('codigo', codigo).execute()
-                if res.data:
-                    lic = res.data[0]
-                    resultado['descripcion'] = lic.get('nombre', '')
-            except:
-                pass
-    else:
-        # Licitación normal — API oficial ChileCompra
-        try:
-            r = requests.get(
-                'https://api.mercadopublico.cl/servicios/v1/publico/licitaciones.json',
-                params={'ticket': API_TICKET, 'codigo': codigo},
-                timeout=15
-            )
-            if r.ok:
-                data = r.json()
-                listado = data.get('Listado', [])
-                if listado:
-                    lic = listado[0]
-                    resultado['descripcion'] = lic.get('Descripcion', '')
-                    for item in lic.get('Items', {}).get('Listado', []):
-                        resultado['items'].append({
-                            'descripcion': item.get('Descripcion', ''),
-                            'cantidad': item.get('Cantidad', ''),
-                            'unidad': item.get('UnidadMedida', ''),
-                            'codigo': item.get('CodigoProducto', '')
-                        })
-                    for adj in lic.get('Adjuntos', {}).get('Listado', []):
-                        resultado['adjuntos'].append({
-                            'nombre': adj.get('Nombre', 'Archivo'),
-                            'url': adj.get('URL', '')
-                        })
-        except Exception as e:
-            app.logger.error(f'Error detalle API {codigo}: {e}')
+    # 2. Adjuntos desde adjunto.mercadopublico.cl
+    try:
+        r2 = requests.get(
+            f'https://adjunto.mercadopublico.cl/adjunto-compra-agil/v1/adjuntos-compra-agil/listar/{codigo}',
+            headers=ADJUNTO_HEADERS,
+            timeout=15
+        )
+        if r2.ok:
+            files = r2.json().get('payload', {}).get('files', [])
+            for f in files:
+                fid = f.get('id', '')
+                nombre = f.get('nombreArchivo', 'Archivo')
+                resultado['adjuntos'].append({
+                    'nombre': nombre,
+                    'id': fid,
+                    'url': f'/api/adjunto/{codigo}/{fid}/{nombre}'
+                })
+    except Exception as e:
+        app.logger.error(f'Error adjuntos {codigo}: {e}')
 
     return jsonify(resultado)
+
+@app.route('/api/adjunto/<codigo>/<file_id>/<nombre>')
+@require_auth
+def descargar_adjunto(codigo, file_id, nombre):
+    """Proxy para descargar adjuntos de Mercado Público"""
+    try:
+        url = f'https://adjunto.mercadopublico.cl/adjunto-compra-agil/v1/adjuntos-compra-agil/descargar/{file_id}'
+        r = requests.get(url, headers=ADJUNTO_HEADERS, timeout=30, stream=True)
+        if r.ok:
+            content_type = r.headers.get('Content-Type', 'application/octet-stream')
+            return Response(
+                r.iter_content(chunk_size=8192),
+                content_type=content_type,
+                headers={'Content-Disposition': f'attachment; filename="{nombre}"'}
+            )
+        return jsonify({'error': 'No se pudo descargar'}), 404
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
 @app.route('/api/keywords', methods=['GET'])
 @require_auth
