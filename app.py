@@ -12,8 +12,17 @@ SUPA_KEY = os.environ.get('SUPABASE_KEY')
 PANEL_USER = os.environ.get('PANEL_USER', 'young')
 PANEL_PASS = os.environ.get('PANEL_PASS', 'licitando2026')
 ANTHROPIC_KEY = os.environ.get('ANTHROPIC_API_KEY', '')
-API_TICKET = os.environ.get('API_TICKET', 'B079F996-F069-4956-9758-6B7D3A75DA48')
-BUSCADOR_KEY = os.environ.get('BUSCADOR_KEY', 'e93089e4-437c-4723-b343-4fa20045e3bc')
+API_TICKET = 'B079F996-F069-4956-9758-6B7D3A75DA48'
+BUSCADOR_KEY = 'e93089e4-437c-4723-b343-4fa20045e3bc'
+
+BUSCADOR_HEADERS = {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36',
+    'Accept': 'application/json, text/plain, */*',
+    'Accept-Language': 'es-US,es-419;q=0.9,es;q=0.8',
+    'Origin': 'https://buscador.mercadopublico.cl',
+    'Referer': 'https://buscador.mercadopublico.cl/',
+    'x-api-key': BUSCADOR_KEY,
+}
 
 def get_db():
     return create_client(SUPA_URL, SUPA_KEY)
@@ -53,7 +62,7 @@ def logout():
 @require_auth
 def get_licitaciones():
     db = get_db()
-    limit = request.args.get('limit', 200)
+    limit = request.args.get('limit', 300)
     result = db.table('licitaciones').select('*').order('fecha_scraping', desc=True).limit(int(limit)).execute()
     return jsonify(result.data)
 
@@ -95,88 +104,113 @@ def get_stats():
 @app.route('/api/detalle/<codigo>')
 @require_auth
 def get_detalle(codigo):
-    """Obtiene detalle completo de una licitación: descripción, items y adjuntos"""
-    resultado = {
-        'codigo': codigo,
-        'descripcion': None,
-        'items': [],
-        'adjuntos': []
-    }
-    try:
-        # Buscar en API oficial ChileCompra (tiene descripción, items, adjuntos)
-        r = requests.get(
-            'https://api.mercadopublico.cl/servicios/v1/publico/licitaciones.json',
-            params={'ticket': API_TICKET, 'codigo': codigo},
-            timeout=15
-        )
-        if r.ok:
-            data = r.json()
-            listado = data.get('Listado', [])
-            if listado:
-                lic = listado[0]
-                resultado['descripcion'] = lic.get('Descripcion', '')
-                # Items
-                items_raw = lic.get('Items', {}).get('Listado', [])
-                for item in items_raw:
-                    resultado['items'].append({
-                        'descripcion': item.get('Descripcion', ''),
-                        'cantidad': item.get('Cantidad', ''),
-                        'unidad': item.get('UnidadMedida', ''),
-                        'codigo': item.get('CodigoProducto', '')
-                    })
-                # Adjuntos
-                adjs_raw = lic.get('Adjuntos', {}).get('Listado', [])
-                for adj in adjs_raw:
-                    resultado['adjuntos'].append({
-                        'nombre': adj.get('Nombre', 'Archivo'),
-                        'url': adj.get('URL', '')
-                    })
-    except Exception as e:
-        pass
+    resultado = {'codigo': codigo, 'descripcion': '', 'items': [], 'adjuntos': []}
+    es_cot = 'COT' in codigo.upper()
 
-    # Si no tiene adjuntos desde API oficial, intentar desde buscador
-    if not resultado['adjuntos']:
+    if es_cot:
+        # Compra Ágil — usar buscador
         try:
-            headers = {
-                'User-Agent': 'Mozilla/5.0 Chrome/146.0.0.0',
-                'Accept': 'application/json',
-                'Origin': 'https://buscador.mercadopublico.cl',
-                'Referer': 'https://buscador.mercadopublico.cl/',
-                'x-api-key': BUSCADOR_KEY,
-            }
-            r2 = requests.get(
+            r = requests.get(
                 f'https://api.buscador.mercadopublico.cl/compra-agil/{codigo}',
-                headers=headers, timeout=15
+                headers=BUSCADOR_HEADERS, timeout=15
             )
-            if r2.ok:
-                d2 = r2.json()
-                payload = d2.get('payload', {})
-                if not resultado['descripcion']:
-                    resultado['descripcion'] = payload.get('descripcion', '')
-                for adj in payload.get('adjuntos', []):
-                    resultado['adjuntos'].append({
-                        'nombre': adj.get('nombre', 'Archivo'),
-                        'url': adj.get('url', '')
-                    })
+            if r.ok:
+                d = r.json()
+                payload = d.get('payload', d)
+                resultado['descripcion'] = payload.get('descripcion', payload.get('description', ''))
                 for item in payload.get('items', []):
-                    if not resultado['items']:
+                    resultado['items'].append({
+                        'descripcion': item.get('descripcion', item.get('nombre', '')),
+                        'cantidad': item.get('cantidad', ''),
+                        'unidad': item.get('unidad', item.get('unidadMedida', '')),
+                        'codigo': item.get('codigo', item.get('codigoProducto', ''))
+                    })
+                for adj in payload.get('adjuntos', payload.get('attachments', [])):
+                    resultado['adjuntos'].append({
+                        'nombre': adj.get('nombre', adj.get('name', 'Archivo')),
+                        'url': adj.get('url', adj.get('URL', ''))
+                    })
+        except Exception as e:
+            app.logger.error(f'Error detalle buscador {codigo}: {e}')
+
+        # Si no trajo nada, intentar con el id numérico desde DB Supabase
+        if not resultado['descripcion']:
+            try:
+                db = get_db()
+                res = db.table('licitaciones').select('*').eq('codigo', codigo).execute()
+                if res.data:
+                    lic = res.data[0]
+                    resultado['descripcion'] = lic.get('nombre', '')
+            except:
+                pass
+    else:
+        # Licitación normal — API oficial ChileCompra
+        try:
+            r = requests.get(
+                'https://api.mercadopublico.cl/servicios/v1/publico/licitaciones.json',
+                params={'ticket': API_TICKET, 'codigo': codigo},
+                timeout=15
+            )
+            if r.ok:
+                data = r.json()
+                listado = data.get('Listado', [])
+                if listado:
+                    lic = listado[0]
+                    resultado['descripcion'] = lic.get('Descripcion', '')
+                    for item in lic.get('Items', {}).get('Listado', []):
                         resultado['items'].append({
-                            'descripcion': item.get('descripcion', ''),
-                            'cantidad': item.get('cantidad', ''),
-                            'unidad': item.get('unidad', ''),
-                            'codigo': item.get('codigo', '')
+                            'descripcion': item.get('Descripcion', ''),
+                            'cantidad': item.get('Cantidad', ''),
+                            'unidad': item.get('UnidadMedida', ''),
+                            'codigo': item.get('CodigoProducto', '')
                         })
-        except:
-            pass
+                    for adj in lic.get('Adjuntos', {}).get('Listado', []):
+                        resultado['adjuntos'].append({
+                            'nombre': adj.get('Nombre', 'Archivo'),
+                            'url': adj.get('URL', '')
+                        })
+        except Exception as e:
+            app.logger.error(f'Error detalle API {codigo}: {e}')
 
     return jsonify(resultado)
+
+@app.route('/api/keywords', methods=['GET'])
+@require_auth
+def get_keywords():
+    try:
+        with open('config.json', 'r', encoding='utf-8') as f:
+            import json
+            config = json.load(f)
+        return jsonify({
+            'palabras_clave': config.get('palabras_clave', []),
+            'palabras_excluir': config.get('palabras_excluir', [])
+        })
+    except:
+        return jsonify({'palabras_clave': [], 'palabras_excluir': []})
+
+@app.route('/api/keywords', methods=['POST'])
+@require_auth
+def save_keywords():
+    import json
+    data = request.json or {}
+    try:
+        with open('config.json', 'r', encoding='utf-8') as f:
+            config = json.load(f)
+        if 'palabras_clave' in data:
+            config['palabras_clave'] = data['palabras_clave']
+        if 'palabras_excluir' in data:
+            config['palabras_excluir'] = data['palabras_excluir']
+        with open('config.json', 'w', encoding='utf-8') as f:
+            json.dump(config, f, ensure_ascii=False, indent=2)
+        return jsonify({'ok': True})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
 @app.route('/api/ia', methods=['POST'])
 @require_auth
 def get_ia():
-    """Análisis con IA usando Claude API"""
     if not ANTHROPIC_KEY:
-        return jsonify({'respuesta': '⚠️ API key de IA no configurada. Agrega ANTHROPIC_API_KEY en las variables de Railway.'})
+        return jsonify({'respuesta': '⚠️ Agrega ANTHROPIC_API_KEY en las variables de Railway para activar el análisis con IA.'})
     data = request.json or {}
     prompt = data.get('prompt', '')
     if not prompt:
