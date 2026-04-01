@@ -196,11 +196,22 @@ select.fil-sel{background:var(--bg3);border:1px solid var(--border2);border-radi
               <div class="det-row"><span class="det-label">Región</span><span class="det-val" id="d-region">—</span></div>
               <div class="det-row"><span class="det-label">Tipo</span><span class="det-val" id="d-tipo">—</span></div>
               <div class="det-row"><span class="det-label">Detectada</span><span class="det-val" id="d-fecha">—</span></div>
+              <div class="det-row"><span class="det-label">Dirección entrega</span><span class="det-val" id="d-dir">—</span></div>
+              <div class="det-row"><span class="det-label">Plazo entrega</span><span class="det-val" id="d-plazo">—</span></div>
+              <div class="det-row"><span class="det-label">Cierre 2do llamado</span><span class="det-val" id="d-cierre2">—</span></div>
+              <div class="det-row"><span class="det-label">Criterio selección</span><span class="det-val" id="d-criterio">—</span></div>
+              <div class="det-row"><span class="det-label">RUT organismo</span><span class="det-val" id="d-rut">—</span></div>
             </div>
           </div>
           <div class="card">
             <div class="ch"><div class="ct">📋 Descripción</div></div>
             <div style="padding:1rem 1.3rem"><div id="d-desc" style="font-size:0.78rem;line-height:1.6;color:var(--text2)">Cargando...</div></div>
+          </div>
+          <div class="card">
+            <div class="ch">
+              <div><div class="ct">👥 Competencia</div><div class="cs">Proveedores que cotizaron</div></div>
+              <span id="d-cotizaciones" style="font-family:var(--mono);font-size:1.1rem;font-weight:700">—</span>
+            </div>
           </div>
           <div class="card">
             <div class="ch"><div><div class="ct">📦 Items</div><div class="cs" id="d-items-n">—</div></div></div>
@@ -404,9 +415,23 @@ async function cargarDet(cod){
     if(!r.ok)throw new Error(r.status);
     var d=await r.json();
     document.getElementById('d-desc').textContent=d.descripcion||'Sin descripción disponible.';
+    // Cotizaciones badge
+    var tot=d.total_ofertas||0;
+    var cotBadge=document.getElementById('d-cotizaciones');
+    if(cotBadge){cotBadge.textContent=tot+' cotizacion'+(tot!==1?'es':'');cotBadge.style.color=tot>5?'var(--red)':tot>2?'var(--orange)':'var(--green)';}
+    // Extra info
+    if(d.direccion_entrega){var de=document.getElementById('d-dir');if(de)de.textContent=d.direccion_entrega;}
+    if(d.plazo_entrega){var pe=document.getElementById('d-plazo');if(pe)pe.textContent=d.plazo_entrega+' días hábiles';}
+    if(d.fecha_cierre_2do){var fc2=document.getElementById('d-cierre2');if(fc2)fc2.textContent=d.fecha_cierre_2do;}
+    if(d.criterio_seleccion){var cs=document.getElementById('d-criterio');if(cs)cs.textContent=d.criterio_seleccion;}
+    if(d.organismo_rut){var or=document.getElementById('d-rut');if(or)or.textContent=d.organismo_rut;}
+    // Items
     var items=d.items||[];
     document.getElementById('d-items-n').textContent=items.length+' item'+(items.length!==1?'s':'');
-    document.getElementById('d-items').innerHTML=items.length?items.map(function(it){return '<div class="item-card"><div style="font-size:0.62rem;color:var(--text3);font-family:var(--mono);margin-bottom:0.25rem">Cant: '+it.cantidad+' '+it.unidad+(it.codigo?' · Cód: '+it.codigo:'')+'</div><div style="font-size:0.77rem;line-height:1.5">'+it.descripcion+'</div></div>';}).join(''):'<div style="color:var(--text3);font-size:0.75rem">Sin items</div>';
+    document.getElementById('d-items').innerHTML=items.length?items.map(function(it){
+      return '<div class="item-card"><div style="font-size:0.62rem;color:var(--text3);font-family:var(--mono);margin-bottom:0.25rem">'+(it.nombre?'<b style=\'color:var(--text2)\'>'+it.nombre+'</b> · ':'')+' Cant: '+it.cantidad+' '+it.unidad+(it.codigo?' · Cód: '+it.codigo:'')+'</div><div style="font-size:0.77rem;line-height:1.5">'+it.descripcion+'</div></div>';
+    }).join(''):'<div style="color:var(--text3);font-size:0.75rem">Sin items</div>';
+    // Adjuntos
     var adjs=d.adjuntos||[];
     document.getElementById('d-adj-n').textContent=adjs.length+' archivo'+(adjs.length!==1?'s':'');
     document.getElementById('d-adj').innerHTML=adjs.length?adjs.map(function(a){return '<div class="adj-row"><span style="font-size:0.85rem">📄</span><span class="adj-name" title="'+a.nombre+'">'+a.nombre+'</span><div style="display:flex;gap:0.3rem;flex-shrink:0"><a href="'+a.url+'" target="_blank" class="ab p">Ver</a><a href="'+a.url+'" download class="ab">↓</a></div></div>';}).join(''):'<div style="color:var(--text3);font-size:0.75rem;padding:0.5rem 0">Sin adjuntos disponibles</div>';
