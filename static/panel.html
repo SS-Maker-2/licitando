@@ -99,6 +99,17 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
 .tdot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
 .tmsg{font-size:0.75rem}
 ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.g3r{display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem}
+.estado-badge{font-size:0.65rem;padding:0.2rem 0.6rem;border-radius:10px;font-weight:600;font-family:var(--mono)}
+.estado-badge.postulado{background:rgba(59,130,246,0.15);color:var(--blue)}
+.estado-badge.adjudicado{background:rgba(16,185,129,0.15);color:var(--green)}
+.estado-badge.no_adj{background:rgba(239,68,68,0.15);color:var(--red)}
+.estado-badge.revisando{background:rgba(245,158,11,0.15);color:var(--orange)}
+.comp-row{padding:0.85rem 1.3rem;border-bottom:1px solid var(--border);display:grid;grid-template-columns:1fr auto auto auto;gap:1rem;align-items:center}
+.comp-row:last-child{border:none}
+.comp-row:hover{background:var(--bg3)}
+.stat-big{font-family:var(--display);font-size:2rem;font-weight:700;line-height:1}
+
 .cot-modal{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:300;display:flex;align-items:flex-start;justify-content:center;padding:1rem;overflow-y:auto}
 .cot-box{background:#fff;border-radius:12px;width:100%;max-width:900px;margin:auto;color:#1a1a1a;font-family:'Epilogue',sans-serif}
 .cot-head{padding:1.2rem 1.5rem;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:12px 12px 0 0}
@@ -175,6 +186,8 @@ select.fil-sel{background:var(--bg3);border:1px solid var(--border2);border-radi
   <button class="ni" onclick="ir('cierres',this)"><span class="ni-icon">⏰</span> Próximos cierres <span class="nb orange" id="nb-cierres">—</span></button>
   <div class="nav-sec">Gestión</div>
   <button class="ni" onclick="ir('alertas',this)"><span class="ni-icon">📱</span> Alertas enviadas <span class="nb green" id="nb-alertas">—</span></button>
+  <button class="ni" onclick="ir('gestion',this)"><span class="ni-icon">📊</span> Gestión</button>
+  <button class="ni" onclick="ir('inteligencia',this)"><span class="ni-icon">🧠</span> Inteligencia</button>
   <button class="ni" onclick="ir('keywords',this)"><span class="ni-icon">🔑</span> Keywords</button>
   <div class="nav-sec">Sistema</div>
   <button class="ni" onclick="ir('estado',this)"><span class="ni-icon">⚙</span> Estado sistema</button>
@@ -293,6 +306,70 @@ select.fil-sel{background:var(--bg3);border:1px solid var(--border2);border-radi
               <button class="btn p" onclick="guardarDet()" style="width:100%">💾 Guardar</button>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GESTIÓN -->
+    <div class="sec" id="s-gestion">
+      <div class="g4">
+        <div class="metric blue"><div class="ml">Postuladas</div><div class="mv blue" id="g-postuladas">—</div></div>
+        <div class="metric green"><div class="ml">Ganadas</div><div class="mv green" id="g-ganadas">—</div></div>
+        <div class="metric red"><div class="ml">No adjudicadas</div><div class="mv red" id="g-no-adj">—</div></div>
+        <div class="metric orange"><div class="ml">En revisión</div><div class="mv orange" id="g-revisando">—</div></div>
+      </div>
+      <div class="g2">
+        <div class="card">
+          <div class="ch"><div><div class="ct">📋 Mis licitaciones</div><div class="cs">Con seguimiento activo</div></div>
+            <select class="fil-sel" id="g-filtro" onchange="renderGestion()">
+              <option value="">Todos los estados</option>
+              <option value="postulado">Postulado</option>
+              <option value="adjudicado">Adjudicado</option>
+              <option value="no_adj">No adjudicado</option>
+              <option value="revisando">Revisando</option>
+            </select>
+          </div>
+          <div id="g-lista"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:0.75rem">
+          <div class="card">
+            <div class="ch"><div class="ct">💰 Resumen financiero</div></div>
+            <div style="padding:1rem 1.3rem;display:flex;flex-direction:column;gap:0.6rem">
+              <div class="det-row"><span class="det-label">Total postulado</span><span class="det-val" style="color:var(--blue)" id="g-total-post">—</span></div>
+              <div class="det-row"><span class="det-label">Total ganado</span><span class="det-val" style="color:var(--green)" id="g-total-gan">—</span></div>
+              <div class="det-row"><span class="det-label">Tasa de éxito</span><span class="det-val" style="color:var(--orange)" id="g-tasa">—</span></div>
+              <div class="det-row"><span class="det-label">Promedio monto ganado</span><span class="det-val" id="g-prom">—</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="ch"><div class="ct">📅 Próximas a cerrar</div><div class="cs">Solo las que postulé</div></div>
+            <div id="g-cierres-post"><div style="padding:1.5rem;text-align:center;color:var(--text3);font-size:0.75rem">Sin postulaciones activas</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- INTELIGENCIA -->
+    <div class="sec" id="s-inteligencia">
+      <div class="g3r">
+        <div class="metric cyan"><div class="ml">Organismos únicos</div><div class="mv cyan" id="i-orgs">—</div></div>
+        <div class="metric blue"><div class="ml">Promedio competidores</div><div class="mv blue" id="i-prom-comp">—</div></div>
+        <div class="metric green"><div class="ml">Monto promedio</div><div class="mv green" id="i-prom-monto" style="font-size:1rem;margin-top:0.3rem">—</div></div>
+      </div>
+      <div class="g2">
+        <div class="card">
+          <div class="ch"><div><div class="ct">🏛️ Organismos frecuentes</div><div class="cs">Los que más publican en tu rubro</div></div></div>
+          <div id="i-orgs-lista"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div>
+        </div>
+        <div class="card">
+          <div class="ch"><div><div class="ct">📦 Productos más solicitados</div><div class="cs">Basado en licitaciones detectadas</div></div></div>
+          <div id="i-productos-lista"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch"><div><div class="ct">📈 Actividad por día</div><div class="cs">Licitaciones detectadas en los últimos 30 días</div></div></div>
+        <div style="padding:1rem 1.3rem" id="i-actividad">
+          <div style="display:flex;align-items:flex-end;gap:3px;height:80px" id="i-bars"></div>
+          <div style="display:flex;justify-content:space-between;margin-top:0.4rem;font-size:0.6rem;color:var(--text3);font-family:var(--mono)" id="i-bar-labels"></div>
         </div>
       </div>
     </div>
@@ -418,8 +495,8 @@ function renderNuevas(){const hoy=new Date();hoy.setHours(0,0,0,0);const lics=al
 function renderCierres(){const ahora=new Date();const lics=allLics.filter(l=>l.cierre&&new Date(l.cierre)>ahora).sort((a,b)=>new Date(a.cierre)-new Date(b.cierre)).slice(0,15);if(!lics.length){document.getElementById('lista-cierres').innerHTML=empty('Sin licitaciones próximas a cerrar');return;}document.getElementById('lista-cierres').innerHTML=lics.map(l=>{const d=Math.ceil((new Date(l.cierre)-ahora)/(1000*60*60*24));const c=d<=1?'u':d<=3?'p':'n';const lb=d<=0?'HOY':d+'d';return '<div class="ci"><div class="cd '+c+'">'+lb+'</div><div style="flex:1;min-width:0"><div style="font-size:0.78rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(l.nombre||'Sin nombre')+'</div><div style="font-size:0.65rem;color:var(--text2);margin-top:1px">'+(l.organismo||'—')+'</div><div style="font-family:var(--mono);font-size:0.65rem;color:var(--green);margin-top:2px">'+(l.monto||'N/E')+'</div></div><a href="'+(l.link||'#')+'" target="_blank" class="btn p" style="font-size:0.68rem;text-decoration:none">Ver →</a></div>';}).join('');}
 function renderAlertas(){const lics=allLics.filter(l=>l.alerta_enviada);document.getElementById('lista-alertas').innerHTML=lics.length?lics.map(l=>'<div style="padding:0.85rem 1.3rem;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:0.7rem"><div style="width:30px;height:30px;border-radius:7px;background:rgba(16,185,129,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0">✅</div><div><div style="font-size:0.78rem;font-weight:500">'+(l.nombre||'Sin nombre')+'<span style="font-size:0.58rem;padding:0.1rem 0.38rem;border-radius:4px;background:rgba(37,211,102,0.1);color:#25d366;margin-left:0.4rem">📱 WhatsApp</span></div><div style="font-size:0.65rem;color:var(--text2);margin-top:2px;font-family:var(--mono)">'+new Date(l.fecha_scraping).toLocaleString('es-CL')+' · '+(l.organismo||'—')+'</div></div></div>').join(''):empty('Aún no se han enviado alertas');}
 function setF(f,el){filtro=f;['todas','rel','agil'].forEach(x=>{const b=document.getElementById('f-'+x);if(b)b.className='btn';});el.className='btn p';renderLics();}
-const T={dashboard:['Dashboard','Datos en tiempo real'],detalle:['Detalle licitación','Información completa y seguimiento'],keywords:['Keywords','Gestiona las palabras clave del scraper'],licitaciones:['Licitaciones','Todas las detectadas por el scraper'],nuevas:['Nuevas hoy','Últimas 24 horas'],cierres:['Próximos cierres','Ordenados por urgencia'],alertas:['Alertas WhatsApp','Historial de mensajes'],estado:['Estado sistema','Conexiones y estadísticas']};
-function ir(sec,btn){document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));const s=document.getElementById('s-'+sec);if(s)s.classList.add('active');if(btn)btn.classList.add('active');if(T[sec]){document.getElementById('PT').innerHTML='<div class="pt">'+T[sec][0]+'</div><div class="ps">'+T[sec][1]+'</div>';}}
+const T={dashboard:['Dashboard','Datos en tiempo real'],detalle:['Detalle licitación','Información completa y seguimiento'],gestion:['Gestión','Seguimiento de mis postulaciones'],inteligencia:['Inteligencia','Análisis del mercado'],keywords:['Keywords','Gestiona las palabras clave del scraper'],licitaciones:['Licitaciones','Todas las detectadas por el scraper'],nuevas:['Nuevas hoy','Últimas 24 horas'],cierres:['Próximos cierres','Ordenados por urgencia'],alertas:['Alertas WhatsApp','Historial de mensajes'],estado:['Estado sistema','Conexiones y estadísticas']};
+function ir(sec,btn){document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));const s=document.getElementById('s-'+sec);if(s)s.classList.add('active');if(btn)btn.classList.add('active');if(T[sec]){document.getElementById('PT').innerHTML='<div class="pt">'+T[sec][0]+'</div><div class="ps">'+T[sec][1]+'</div>';}if(sec==='gestion')renderGestion();if(sec==='inteligencia')renderInteligencia();}
 async function logout(){await fetch('/api/logout',{method:'POST'});location.href='/';}
 const C={green:'var(--green)',blue:'var(--blue)',orange:'var(--orange)',red:'var(--red)'};
 function toast(msg,color){color=color||'green';const w=document.getElementById('TW');const t=document.createElement('div');t.className='toast';t.innerHTML='<div class="tdot" style="background:'+C[color]+'"></div><div class="tmsg">'+msg+'</div>';w.appendChild(t);setTimeout(function(){t.remove();},3200);}
@@ -693,6 +770,173 @@ function abrirCotizacionDesdeDetalle() {
   } else {
     abrirCotizacion(_licNow, items);
   }
+}
+
+// ── GESTIÓN ──────────────────────────────────────────────────────────────────
+function getMisLics(){
+  return allLics.filter(function(l){
+    return localStorage.getItem('e_'+l.codigo);
+  });
+}
+
+function renderGestion(){
+  var filtro=document.getElementById('g-filtro').value;
+  var lics=getMisLics();
+  if(filtro) lics=lics.filter(function(l){return localStorage.getItem('e_'+l.codigo)===filtro;});
+
+  // Contadores
+  var all=getMisLics();
+  document.getElementById('g-postuladas').textContent=all.filter(function(l){return localStorage.getItem('e_'+l.codigo)==='postulado';}).length;
+  document.getElementById('g-ganadas').textContent=all.filter(function(l){return localStorage.getItem('e_'+l.codigo)==='adjudicado';}).length;
+  document.getElementById('g-no-adj').textContent=all.filter(function(l){return localStorage.getItem('e_'+l.codigo)==='no_adj';}).length;
+  document.getElementById('g-revisando').textContent=all.filter(function(l){return localStorage.getItem('e_'+l.codigo)==='revisando';}).length;
+
+  // Resumen financiero
+  var postuladas=all.filter(function(l){return ['postulado','adjudicado','no_adj'].includes(localStorage.getItem('e_'+l.codigo));});
+  var ganadas=all.filter(function(l){return localStorage.getItem('e_'+l.codigo)==='adjudicado';});
+  var montoPost=postuladas.reduce(function(s,l){return s+parseMonto(l.monto);},0);
+  var montoGan=ganadas.reduce(function(s,l){return s+parseMonto(l.monto);},0);
+  var tasa=postuladas.length?Math.round(ganadas.length/postuladas.length*100):0;
+  var prom=ganadas.length?Math.round(montoGan/ganadas.length):0;
+  document.getElementById('g-total-post').textContent=fmtMonto(montoPost);
+  document.getElementById('g-total-gan').textContent=fmtMonto(montoGan);
+  document.getElementById('g-tasa').textContent=tasa+'%';
+  document.getElementById('g-prom').textContent=fmtMonto(prom);
+
+  // Lista
+  if(!lics.length){
+    document.getElementById('g-lista').innerHTML=empty('Sin licitaciones con seguimiento');
+    return;
+  }
+  document.getElementById('g-lista').innerHTML=lics.map(function(l){
+    var est=localStorage.getItem('e_'+l.codigo)||'';
+    var nota=localStorage.getItem('n_'+l.codigo)||'';
+    var estLabel={postulado:'✅ Postulado',adjudicado:'🏆 Adjudicado',no_adj:'❌ No adjudicado',revisando:'👁 Revisando'}[est]||est;
+    var estClass={postulado:'postulado',adjudicado:'adjudicado',no_adj:'no_adj',revisando:'revisando'}[est]||'';
+    var cs='';if(l.cierre){var d=(new Date(l.cierre)-new Date())/(864e5);cs=d<1?'lcl u':d<3?'lcl p':'lcl';}
+    return '<div class="li" onclick="abrirDetalle(''+l.codigo+'')" style="cursor:pointer">'+
+      '<div class="prio '+(est==='adjudicado'?'b':est==='postulado'?'m':'a')+'"></div>'+
+      '<div>'+
+        '<div class="lc">'+l.codigo+'</div>'+
+        '<div class="ln">'+l.nombre+'</div>'+
+        '<div class="lo">🏛 '+l.organismo+'</div>'+
+        '<div class="ltags">'+
+          '<span class="estado-badge '+estClass+'">'+estLabel+'</span>'+
+          (nota?'<span class="tag pb">📝 Con notas</span>':'')+
+        '</div>'+
+        (nota?'<div style="font-size:0.7rem;color:var(--text2);margin-top:0.25rem;font-style:italic">'+nota.substring(0,60)+(nota.length>60?'...':'')+'</div>':'')+
+      '</div>'+
+      '<div class="lr">'+
+        '<div class="lm">'+l.monto+'</div>'+
+        (l.cierre?'<div class="'+cs+'">'+new Date(l.cierre).toLocaleDateString('es-CL')+'</div>':'')+
+      '</div>'+
+    '</div>';
+  }).join('');
+
+  // Próximas a cerrar (postuladas activas)
+  var ahora=new Date();
+  var proximas=all.filter(function(l){
+    var est=localStorage.getItem('e_'+l.codigo);
+    return est==='postulado'&&l.cierre&&new Date(l.cierre)>ahora;
+  }).sort(function(a,b){return new Date(a.cierre)-new Date(b.cierre);}).slice(0,5);
+  document.getElementById('g-cierres-post').innerHTML=proximas.length?proximas.map(function(l){
+    var d=Math.ceil((new Date(l.cierre)-ahora)/(864e5));
+    var c=d<=1?'u':d<=3?'p':'n';
+    return '<div class="ci" onclick="abrirDetalle(''+l.codigo+'')" style="cursor:pointer">'+
+      '<div class="cd '+c+'">'+(d<=0?'HOY':d+'d')+'</div>'+
+      '<div style="flex:1;min-width:0"><div style="font-size:0.75rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+l.nombre+'</div>'+
+      '<div style="font-size:0.65rem;color:var(--green);font-family:var(--mono)">'+l.monto+'</div></div>'+
+    '</div>';
+  }).join(''):'<div style="padding:1rem 1.3rem;color:var(--text3);font-size:0.75rem">Sin postulaciones próximas a cerrar</div>';
+}
+
+function parseMonto(m){
+  if(!m)return 0;
+  return parseInt((m+'').replace(/[^0-9]/g,''))||0;
+}
+function fmtMonto(n){
+  if(!n)return '—';
+  return '$'+n.toLocaleString('es-CL');
+}
+
+// ── INTELIGENCIA ─────────────────────────────────────────────────────────────
+function renderInteligencia(){
+  if(!allLics.length)return;
+
+  // Organismos únicos
+  var orgs={};
+  allLics.forEach(function(l){
+    var o=l.organismo||'—';
+    orgs[o]=(orgs[o]||0)+1;
+  });
+  var orgsSorted=Object.entries(orgs).sort(function(a,b){return b[1]-a[1];});
+  document.getElementById('i-orgs').textContent=orgsSorted.length;
+
+  // Promedio competidores (de los que tienen cierre próximo como proxy)
+  document.getElementById('i-prom-comp').textContent='—';
+
+  // Monto promedio
+  var montos=allLics.map(function(l){return parseMonto(l.monto);}).filter(function(m){return m>0;});
+  var promMonto=montos.length?Math.round(montos.reduce(function(a,b){return a+b;},0)/montos.length):0;
+  document.getElementById('i-prom-monto').textContent=fmtMonto(promMonto);
+
+  // Lista organismos
+  document.getElementById('i-orgs-lista').innerHTML=orgsSorted.slice(0,10).map(function(e,i){
+    var pct=Math.round(e[1]/allLics.length*100);
+    return '<div class="comp-row">'+
+      '<div>'+
+        '<div style="font-size:0.78rem;font-weight:500">'+e[0]+'</div>'+
+        '<div style="height:4px;background:var(--border);border-radius:2px;margin-top:4px;width:100%">'+
+          '<div style="height:4px;background:var(--blue);border-radius:2px;width:'+Math.min(pct*3,100)+'%"></div>'+
+        '</div>'+
+      '</div>'+
+      '<div style="font-family:var(--mono);font-size:0.75rem;color:var(--blue);white-space:nowrap">'+e[1]+' licit.</div>'+
+      '<div style="font-family:var(--mono);font-size:0.68rem;color:var(--text3)">'+pct+'%</div>'+
+    '</div>';
+  }).join('');
+
+  // Productos más solicitados (keywords en nombres)
+  var keywords=['señaletica','señalética','letrero','letreros','señalizacion','señalización','vinilo','rotulo','totem'];
+  var kwCount={};
+  allLics.forEach(function(l){
+    var n=(l.nombre||'').toLowerCase();
+    keywords.forEach(function(kw){
+      if(n.includes(kw)) kwCount[kw]=(kwCount[kw]||0)+1;
+    });
+  });
+  var kwSorted=Object.entries(kwCount).sort(function(a,b){return b[1]-a[1];});
+  document.getElementById('i-productos-lista').innerHTML=kwSorted.length?kwSorted.map(function(e){
+    return '<div class="comp-row">'+
+      '<div style="font-size:0.78rem;font-weight:500;font-family:var(--mono)">'+e[0]+'</div>'+
+      '<div style="font-family:var(--mono);font-size:0.75rem;color:var(--cyan)">'+e[1]+' veces</div>'+
+    '</div>';
+  }).join(''):'<div style="padding:1.5rem;text-align:center;color:var(--text3);font-size:0.75rem">Sin datos suficientes</div>';
+
+  // Gráfico de actividad por día
+  var hoy=new Date();
+  var dias={};
+  for(var i=29;i>=0;i--){
+    var d=new Date(hoy);d.setDate(d.getDate()-i);
+    dias[d.toISOString().split('T')[0]]=0;
+  }
+  allLics.forEach(function(l){
+    if(!l.fecha_scraping)return;
+    var d=l.fecha_scraping.split('T')[0];
+    if(dias.hasOwnProperty(d))dias[d]++;
+  });
+  var vals=Object.values(dias);
+  var maxVal=Math.max.apply(null,vals)||1;
+  var keys=Object.keys(dias);
+  document.getElementById('i-bars').innerHTML=vals.map(function(v,i){
+    var h=Math.max(Math.round(v/maxVal*100),2);
+    var color=v>5?'var(--blue)':v>0?'var(--cyan)':'var(--border2)';
+    return '<div title="'+keys[i]+': '+v+' licit." style="flex:1;height:'+h+'%;background:'+color+';border-radius:2px 2px 0 0;cursor:default"></div>';
+  }).join('');
+  // Labels cada 5 días
+  var labels=keys.filter(function(_,i){return i%5===0||i===keys.length-1;}).map(function(k){
+    var d=new Date(k);return (d.getDate())+'/'+(d.getMonth()+1);
+  });
+  document.getElementById('i-bar-labels').innerHTML=labels.map(function(l){return '<span>'+l+'</span>';}).join('');
 }
 setInterval(cargarTodo,5*60*1000);cargarKW();
 
