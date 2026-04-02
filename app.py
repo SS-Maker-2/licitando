@@ -51,6 +51,23 @@ def index():
         return send_from_directory('static', 'login.html')
     return send_from_directory('static', 'panel.html')
 
+
+@app.route('/detalle/<codigo>')
+def detalle_directo(codigo):
+    """Link directo desde WhatsApp — redirige al panel con el detalle abierto"""
+    if not session.get('logged_in'):
+        # Guardar destino para redirigir después del login
+        session['redirect_codigo'] = codigo
+        return send_from_directory('static', 'login.html')
+    return send_from_directory('static', 'panel.html')
+
+@app.route('/api/redirect-codigo')
+@require_auth
+def get_redirect_codigo():
+    """Devuelve el código pendiente de abrir después del login"""
+    codigo = session.pop('redirect_codigo', None)
+    return jsonify({'codigo': codigo})
+
 @app.route('/ping')
 def ping():
     return "ok"

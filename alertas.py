@@ -1,46 +1,53 @@
 import logging
 from twilio.rest import Client
-
 logger = logging.getLogger(__name__)
 
+PANEL_URL = "https://licitando-production.up.railway.app"
+
 def formatear_mensaje(licitacion):
-    """Formatea el mensaje de WhatsApp con los datos de la licitación"""
     nombre = licitacion.get('nombre', 'Sin nombre')[:80]
     organismo = licitacion.get('organismo', 'Desconocido')[:60]
-    cierre = licitacion.get('cierre', 'No especificado')
     monto = licitacion.get('monto', 'No especificado')
+    
+    # Formatear fecha de cierre legible
+    cierre_raw = licitacion.get('cierre', '')
+    try:
+        from datetime import datetime
+        dt = datetime.fromisoformat(cierre_raw.replace('Z',''))
+        dias = (dt - datetime.now()).days
+        cierre = dt.strftime('%d/%m/%Y %H:%M') + (' ⚠️ HOY' if dias < 1 else f' ({dias}d)')
+    except:
+        cierre = cierre_raw or 'No especificado'
     codigo = licitacion.get('codigo', '')
-    link = licitacion.get('link', 'https://www.mercadopublico.cl')
+    
+    # Link directo al panel en vez de Mercado Público
+    link_panel = f"{PANEL_URL}/detalle/{codigo}"
+    link_mp = licitacion.get('link', 'https://www.mercadopublico.cl')
     
     mensaje = f"""🔔 *Nueva Compra Ágil Detectada*
 
 📋 *{nombre}*
 
 🏛️ {organismo}
-💰 Monto: {monto}
-📅 Cierre: {cierre}
-🔢 Código: {codigo}
+💰 {monto}
+⏳ Cierra: {cierre}
+🔢 {codigo}
 
-🔗 {link}
+🖥️ *Ver en panel:*
+{link_panel}
 
-_Enviado por tu Monitor ChileCompra_"""
+🔗 *Mercado Público →*
+{link_mp}
+
+_Licitando — Monitor ChileCompra_"""
     
     return mensaje
 
 def enviar_alerta_whatsapp(licitacion, config):
-    """
-    Envía alerta por WhatsApp usando Twilio.
-    
-    config debe tener:
-    - twilio_sid: Account SID de Twilio
-    - twilio_token: Auth Token de Twilio
-    - twilio_numero: Número Twilio WhatsApp (ej: +14155238886)
-    - mi_whatsapp: Tu número (ej: +56912345678)
-    """
     try:
         account_sid = config.get('twilio_sid')
         auth_token = config.get('twilio_token')
-        from_number = config.get('twilio_numero', '+14155238886')  # Sandbox por defecto
+        from_number = config.get('twilio_numero', '+14155238886')
         to_number = config.get('mi_whatsapp')
         
         if not all([account_sid, auth_token, to_number]):
@@ -64,7 +71,6 @@ def enviar_alerta_whatsapp(licitacion, config):
         return False
 
 def enviar_resumen_diario(licitaciones_nuevas, config):
-    """Envía un resumen diario si hay licitaciones relevantes del día"""
     if not licitaciones_nuevas:
         return
     
@@ -79,15 +85,19 @@ def enviar_resumen_diario(licitaciones_nuevas, config):
         
         client = Client(account_sid, auth_token)
         
-        resumen = f"📊 *Resumen del día - ChileCompra*\n\n"
+        resumen = f"📊 *Resumen del día — Licitando*\n\n"
         resumen += f"Se encontraron *{len(licitaciones_nuevas)} licitaciones relevantes* hoy:\n\n"
         
         for i, lic in enumerate(licitaciones_nuevas[:5], 1):
+            codigo = lic.get('codigo', '')
             resumen += f"{i}. {lic.get('nombre', '')[:50]}...\n"
-            resumen += f"   💰 {lic.get('monto', 'N/A')} | 📅 {lic.get('cierre', 'N/A')}\n\n"
+            resumen += f"   💰 {lic.get('monto', 'N/A')} | 📅 {lic.get('cierre', 'N/A')}\n"
+            resumen += f"   🖥️ {PANEL_URL}/detalle/{codigo}\n\n"
         
         if len(licitaciones_nuevas) > 5:
-            resumen += f"_...y {len(licitaciones_nuevas) - 5} más. Ver panel completo._"
+            resumen += f"_...y {len(licitaciones_nuevas) - 5} más._\n"
+        
+        resumen += f"\n🖥️ Ver panel completo: {PANEL_URL}"
         
         client.messages.create(
             body=resumen,
