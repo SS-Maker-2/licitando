@@ -23,10 +23,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
 .ni.active{background:rgba(59,130,246,0.1);color:var(--blue)}
 .ni-icon{width:15px;text-align:center;font-size:0.8rem;flex-shrink:0}
 .nb{margin-left:auto;font-size:0.55rem;font-family:var(--mono);padding:0.1rem 0.4rem;border-radius:8px;font-weight:700}
-.nb.blue{background:var(--blue);color:#fff}
-.nb.red{background:var(--red);color:#fff}
-.nb.green{background:var(--green);color:#000}
-.nb.orange{background:var(--orange);color:#000}
+.nb.blue{background:var(--blue);color:#fff}.nb.red{background:var(--red);color:#fff}.nb.green{background:var(--green);color:#000}.nb.orange{background:var(--orange);color:#000}
 .sf{margin-top:auto;border-top:1px solid var(--border);padding-top:0.75rem}
 .uc{display:flex;align-items:center;gap:0.6rem;padding:0.5rem 0.75rem;border-radius:8px;cursor:pointer}
 .uc:hover{background:var(--bg3)}
@@ -40,6 +37,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
 .btn:hover{border-color:var(--blue);color:var(--blue)}
 .btn.p{background:var(--blue);border-color:var(--blue);color:#fff}
 .btn.p:hover{background:var(--blue2)}
+.btn.g{background:rgba(16,185,129,0.1);border-color:rgba(16,185,129,0.3);color:var(--green)}
 .content{padding:1.35rem 1.75rem;display:flex;flex-direction:column;gap:1.1rem;overflow-y:auto;max-height:calc(100vh - 60px)}
 .sec{display:none;flex-direction:column;gap:1.1rem}
 .sec.active{display:flex}
@@ -49,13 +47,11 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
 .cs{font-size:0.68rem;color:var(--text2);margin-top:1px}
 .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:0.75rem}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem}
+.g3r{display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem}
 .metric{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:1rem;position:relative;overflow:hidden}
 .metric::after{content:"";position:absolute;top:0;left:0;right:0;height:2px}
-.metric.blue::after{background:var(--blue)}
-.metric.green::after{background:var(--green)}
-.metric.orange::after{background:var(--orange)}
-.metric.red::after{background:var(--red)}
-.metric.cyan::after{background:var(--cyan)}
+.metric.blue::after{background:var(--blue)}.metric.green::after{background:var(--green)}.metric.orange::after{background:var(--orange)}.metric.red::after{background:var(--red)}.metric.cyan::after{background:var(--cyan)}
 .ml{font-size:0.66rem;color:var(--text2);margin-bottom:0.4rem}
 .mv{font-family:var(--display);font-size:1.65rem;font-weight:700;line-height:1;margin-bottom:0.35rem}
 .mv.blue{color:var(--blue)}.mv.green{color:var(--green)}.mv.orange{color:var(--orange)}.mv.red{color:var(--red)}.mv.cyan{color:var(--cyan)}
@@ -67,7 +63,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
 .tag.pb{background:rgba(59,130,246,0.1);color:var(--blue);border:1px solid rgba(59,130,246,0.2)}
 .tag.post{background:rgba(59,130,246,0.1);color:var(--blue)}
 .ll{display:flex;flex-direction:column}
-.li{padding:0.9rem 1.3rem;border-bottom:1px solid var(--border);display:grid;grid-template-columns:4px 1fr auto;gap:0.75rem;align-items:start;transition:background 0.15s}
+.li{padding:0.9rem 1.3rem;border-bottom:1px solid var(--border);display:grid;grid-template-columns:4px 1fr auto;gap:0.75rem;align-items:start;transition:background 0.15s;cursor:pointer}
 .li:last-child{border:none}
 .li:hover{background:var(--bg3)}
 .prio{border-radius:4px;align-self:stretch;min-height:60px;flex-shrink:0}
@@ -84,12 +80,11 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
 .lm{font-family:var(--mono);font-size:0.88rem;font-weight:700;color:var(--green)}
 .lcl{font-size:0.65rem;color:var(--text2);font-family:var(--mono);text-align:right}
 .lcl.u{color:var(--red)}.lcl.p{color:var(--orange)}
-.ci{padding:0.8rem 1.3rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:0.7rem}
+.ci{padding:0.8rem 1.3rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:0.7rem;cursor:pointer}
 .ci:last-child{border:none}
+.ci:hover{background:var(--bg3)}
 .cd{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:0.68rem;font-weight:700;flex-shrink:0}
-.cd.u{background:rgba(239,68,68,0.1);color:var(--red)}
-.cd.p{background:rgba(245,158,11,0.1);color:var(--orange)}
-.cd.n{background:rgba(59,130,246,0.1);color:var(--blue)}
+.cd.u{background:rgba(239,68,68,0.1);color:var(--red)}.cd.p{background:rgba(245,158,11,0.1);color:var(--orange)}.cd.n{background:rgba(59,130,246,0.1);color:var(--blue)}
 .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem;gap:0.75rem;color:var(--text3);text-align:center}
 .spinner{width:20px;height:20px;border:2px solid var(--border2);border-top-color:var(--blue);border-radius:50%;animation:spin 0.8s linear infinite;margin:auto}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -98,67 +93,10 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
 @keyframes tin{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
 .tdot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
 .tmsg{font-size:0.75rem}
-::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
-.g3r{display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem}
-.estado-badge{font-size:0.65rem;padding:0.2rem 0.6rem;border-radius:10px;font-weight:600;font-family:var(--mono)}
-.estado-badge.postulado{background:rgba(59,130,246,0.15);color:var(--blue)}
-.estado-badge.adjudicado{background:rgba(16,185,129,0.15);color:var(--green)}
-.estado-badge.no_adj{background:rgba(239,68,68,0.15);color:var(--red)}
-.estado-badge.revisando{background:rgba(245,158,11,0.15);color:var(--orange)}
-.comp-row{padding:0.85rem 1.3rem;border-bottom:1px solid var(--border);display:grid;grid-template-columns:1fr auto auto auto;gap:1rem;align-items:center}
-.comp-row:last-child{border:none}
-.comp-row:hover{background:var(--bg3)}
-.stat-big{font-family:var(--display);font-size:2rem;font-weight:700;line-height:1}
-
-.cot-modal{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:300;display:flex;align-items:flex-start;justify-content:center;padding:1rem;overflow-y:auto}
-.cot-box{background:#fff;border-radius:12px;width:100%;max-width:900px;margin:auto;color:#1a1a1a;font-family:'Epilogue',sans-serif}
-.cot-head{padding:1.2rem 1.5rem;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:12px 12px 0 0}
-.cot-head-title{font-size:0.75rem;color:#6b7280;font-weight:500}
-.cot-head-name{font-size:1.1rem;font-weight:700;color:#111}
-.cot-head-org{font-size:0.78rem;color:#6b7280;margin-top:2px}
-.cot-body{padding:1.5rem}
-.cot-section{margin-bottom:1.5rem}
-.cot-section-title{font-size:1rem;font-weight:700;margin-bottom:0.3rem;color:#111}
-.cot-section-sub{font-size:0.75rem;color:#6b7280;margin-bottom:0.85rem}
-.cot-field{margin-bottom:1rem}
-.cot-label{font-size:0.78rem;font-weight:600;color:#374151;margin-bottom:0.3rem;display:block}
-.cot-badge{font-size:0.65rem;padding:0.1rem 0.4rem;border-radius:4px;margin-left:0.4rem;font-weight:600}
-.cot-badge.obl{background:#fee2e2;color:#dc2626}
-.cot-badge.opt{background:#e0f2fe;color:#0369a1}
-.cot-input{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:0.55rem 0.8rem;font-size:0.82rem;outline:none;font-family:inherit;color:#111;background:#fff}
-.cot-input:focus{border-color:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,0.1)}
-.cot-textarea{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:0.55rem 0.8rem;font-size:0.82rem;outline:none;font-family:inherit;color:#111;resize:vertical;min-height:70px}
-.cot-textarea:focus{border-color:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,0.1)}
-.cot-row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;gap:1rem;margin-bottom:1rem}
-.cot-row-2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
-.cot-item-card{border:1px solid #e5e7eb;border-radius:8px;padding:1rem;margin-bottom:0.75rem;background:#f9fafb}
-.cot-item-header{display:flex;align-items:flex-start;gap:0.5rem;margin-bottom:0.75rem}
-.cot-item-code{font-size:0.68rem;color:#6b7280;font-family:monospace}
-.cot-item-cant{font-size:0.68rem;color:#6b7280}
-.cot-item-name{font-size:0.82rem;font-weight:500;color:#111;flex:1}
-.cot-item-fields{display:grid;grid-template-columns:1fr 2fr 1fr;gap:0.75rem}
-.cot-price-input{border:1px solid #d1d5db;border-radius:6px;padding:0.45rem 0.65rem;font-size:0.82rem;width:100%;outline:none;font-family:monospace}
-.cot-price-input:focus{border-color:#dc2626}
-.cot-price-prefix{display:flex;align-items:center;gap:0.3rem}
-.cot-price-sym{color:#6b7280;font-size:0.82rem;padding-left:0.4rem}
-.cot-totals{border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;margin-top:1rem}
-.cot-total-row{display:flex;justify-content:space-between;align-items:center;padding:0.65rem 1rem;border-bottom:1px solid #e5e7eb;font-size:0.85rem}
-.cot-total-row:last-child{border:none;background:#111;color:#fff;font-weight:700;font-size:0.95rem}
-.cot-total-row.sub{background:#f9fafb}
-.cot-docs{border:2px dashed #d1d5db;border-radius:8px;padding:2rem;text-align:center;color:#6b7280;font-size:0.82rem;cursor:pointer;transition:all 0.15s}
-.cot-docs:hover{border-color:#dc2626;color:#dc2626}
-.cot-footer{padding:1rem 1.5rem;border-top:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:0 0 12px 12px}
-.btn-postular{background:#dc2626;color:#fff;border:none;border-radius:8px;padding:0.65rem 1.5rem;font-size:0.88rem;font-weight:700;cursor:pointer;font-family:inherit}
-.btn-postular:hover{background:#b91c1c}
-.btn-guardar-cot{background:#fff;border:1px solid #d1d5db;border-radius:8px;padding:0.65rem 1.2rem;font-size:0.82rem;cursor:pointer;font-family:inherit;color:#374151}
-.cot-autosave{font-size:0.72rem;color:#6b7280}
-
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem}
 .det-row{display:flex;justify-content:space-between;align-items:flex-start;padding:0.55rem 0;border-bottom:1px solid var(--border);font-size:0.78rem;gap:0.5rem}
 .det-row:last-child{border:none}
 .det-label{color:var(--text2);flex-shrink:0}
 .det-val{font-family:var(--mono);font-size:0.72rem;text-align:right}
-.btn.g{background:rgba(16,185,129,0.1);border-color:rgba(16,185,129,0.3);color:var(--green)}
 .item-card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:0.75rem 1rem;margin-bottom:0.5rem}
 .item-card:last-child{margin-bottom:0}
 .adj-row{display:flex;align-items:center;gap:0.5rem;padding:0.55rem 0;border-bottom:1px solid var(--border)}
@@ -173,7 +111,67 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);display:flex
 .kw-tag button{background:none;border:none;color:var(--red);cursor:pointer;font-size:0.8rem;padding:0;line-height:1}
 input.kw-input{background:var(--bg3);border:1px solid var(--border2);border-radius:7px;padding:0.38rem 0.7rem;color:var(--text);font-family:var(--body);font-size:0.78rem;outline:none;width:100%}
 select.fil-sel{background:var(--bg3);border:1px solid var(--border2);border-radius:7px;padding:0.38rem 0.6rem;color:var(--text);font-family:var(--body);font-size:0.76rem;outline:none}
+.estado-badge{font-size:0.65rem;padding:0.2rem 0.6rem;border-radius:10px;font-weight:600;font-family:var(--mono)}
+.estado-badge.postulado{background:rgba(59,130,246,0.15);color:var(--blue)}
+.estado-badge.adjudicado{background:rgba(16,185,129,0.15);color:var(--green)}
+.estado-badge.no_adj{background:rgba(239,68,68,0.15);color:var(--red)}
+.estado-badge.revisando{background:rgba(245,158,11,0.15);color:var(--orange)}
+.comp-row{padding:0.75rem 1.3rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:1rem}
+.comp-row:last-child{border:none}
+.comp-row:hover{background:var(--bg3)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-header{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:4px}
+.cal-day-name{font-family:var(--mono);font-size:0.6rem;color:var(--text3);text-align:center;padding:0.3rem 0}
+.cal-day{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:0.4rem;min-height:60px;cursor:pointer;transition:all 0.15s;position:relative}
+.cal-day:hover{border-color:var(--blue)}
+.cal-day.today{border-color:var(--blue);background:rgba(59,130,246,0.05)}
+.cal-day.has-event{border-color:var(--border2)}
+.cal-empty{min-height:60px}
+.cal-num{font-family:var(--mono);font-size:0.65rem;color:var(--text2);margin-bottom:0.2rem}
+.cal-num.today{color:var(--blue);font-weight:700}
+.cal-event{font-size:0.5rem;padding:0.08rem 0.25rem;border-radius:3px;margin-bottom:0.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono)}
+.cal-event.red{background:rgba(239,68,68,0.15);color:var(--red)}
+.cal-event.orange{background:rgba(245,158,11,0.15);color:var(--orange)}
+.cal-event.blue{background:rgba(59,130,246,0.15);color:var(--blue)}
+.cal-event.green{background:rgba(16,185,129,0.15);color:var(--green)}
+.cb{padding:1.3rem}
 
+.cot-modal{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:300;display:flex;align-items:flex-start;justify-content:center;padding:1rem;overflow-y:auto}
+.cot-box{background:#fff;border-radius:12px;width:100%;max-width:900px;margin:auto;color:#1a1a1a;font-family:'Epilogue',sans-serif}
+.cot-head{padding:1.2rem 1.5rem;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;border-radius:12px 12px 0 0}
+.cot-head-title{font-size:0.75rem;color:#6b7280;font-weight:500}
+.cot-head-name{font-size:1.1rem;font-weight:700;color:#111}
+.cot-head-org{font-size:0.78rem;color:#6b7280;margin-top:2px}
+.cot-body{padding:1.5rem}
+.cot-section{margin-bottom:1.5rem}
+.cot-section-title{font-size:1rem;font-weight:700;margin-bottom:0.3rem;color:#111}
+.cot-section-sub{font-size:0.75rem;color:#6b7280;margin-bottom:0.85rem}
+.cot-field{margin-bottom:1rem}
+.cot-label{font-size:0.78rem;font-weight:600;color:#374151;margin-bottom:0.3rem;display:block}
+.cot-badge{font-size:0.65rem;padding:0.1rem 0.4rem;border-radius:4px;margin-left:0.4rem;font-weight:600}
+.cot-badge.obl{background:#fee2e2;color:#dc2626}
+.cot-badge.opt{background:#e0f2fe;color:#0369a1}
+.cot-input{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:0.55rem 0.8rem;font-size:0.82rem;outline:none;font-family:inherit;color:#111}
+.cot-input:focus{border-color:#dc2626}
+.cot-textarea{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:0.55rem 0.8rem;font-size:0.82rem;outline:none;font-family:inherit;color:#111;resize:vertical;min-height:70px}
+.cot-row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;gap:1rem;margin-bottom:1rem}
+.cot-item-card{border:1px solid #e5e7eb;border-radius:8px;padding:1rem;margin-bottom:0.75rem;background:#f9fafb}
+.cot-item-fields{display:grid;grid-template-columns:1fr 2fr 1fr;gap:0.75rem}
+.cot-price-input{border:1px solid #d1d5db;border-radius:6px;padding:0.45rem 0.65rem;font-size:0.82rem;width:100%;outline:none;font-family:monospace}
+.cot-price-prefix{display:flex;align-items:center;gap:0.3rem}
+.cot-price-sym{color:#6b7280;font-size:0.82rem;padding-left:0.4rem}
+.cot-totals{border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;margin-top:1rem}
+.cot-total-row{display:flex;justify-content:space-between;padding:0.65rem 1rem;border-bottom:1px solid #e5e7eb;font-size:0.85rem}
+.cot-total-row:last-child{border:none;background:#111;color:#fff;font-weight:700}
+.cot-total-row.sub{background:#f9fafb}
+.cot-docs{border:2px dashed #d1d5db;border-radius:8px;padding:2rem;text-align:center;color:#6b7280;font-size:0.82rem;cursor:pointer}
+.cot-docs:hover{border-color:#dc2626;color:#dc2626}
+.cot-footer{padding:1rem 1.5rem;border-top:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;border-radius:0 0 12px 12px}
+.btn-postular{background:#dc2626;color:#fff;border:none;border-radius:8px;padding:0.65rem 1.5rem;font-size:0.88rem;font-weight:700;cursor:pointer;font-family:inherit}
+.btn-postular:hover{background:#b91c1c}
+.btn-guardar-cot{background:#fff;border:1px solid #d1d5db;border-radius:8px;padding:0.65rem 1.2rem;font-size:0.82rem;cursor:pointer;font-family:inherit;color:#374151}
+.cot-autosave{font-size:0.72rem;color:#6b7280}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
 </style>
 </head>
 <body>
@@ -186,7 +184,8 @@ select.fil-sel{background:var(--bg3);border:1px solid var(--border2);border-radi
   <button class="ni" onclick="ir('cierres',this)"><span class="ni-icon">⏰</span> Próximos cierres <span class="nb orange" id="nb-cierres">—</span></button>
   <div class="nav-sec">Gestión</div>
   <button class="ni" onclick="ir('alertas',this)"><span class="ni-icon">📱</span> Alertas enviadas <span class="nb green" id="nb-alertas">—</span></button>
-  <button class="ni" onclick="ir('gestion',this)"><span class="ni-icon">📊</span> Gestión</button>
+  <button class="ni" onclick="ir('calendario',this)"><span class="ni-icon">📅</span> Calendario</button>
+  <button class="ni" onclick="ir('gestion',this)"><span class="ni-icon">📊</span> Mis postulaciones</button>
   <button class="ni" onclick="ir('inteligencia',this)"><span class="ni-icon">🧠</span> Inteligencia</button>
   <button class="ni" onclick="ir('keywords',this)"><span class="ni-icon">🔑</span> Keywords</button>
   <div class="nav-sec">Sistema</div>
@@ -199,6 +198,7 @@ select.fil-sel{background:var(--bg3);border:1px solid var(--border2);border-radi
     <div class="tr"><span style="font-family:var(--mono);font-size:0.65rem;color:var(--text3)" id="last-update">Cargando...</span><button class="btn p" onclick="cargarTodo()">↻ Actualizar</button></div>
   </div>
   <div class="content">
+    <!-- DASHBOARD -->
     <div class="sec active" id="s-dashboard">
       <div class="g4">
         <div class="metric blue"><div class="ml">Total detectadas</div><div class="mv blue" id="d-total">—</div></div>
@@ -216,6 +216,7 @@ select.fil-sel{background:var(--bg3);border:1px solid var(--border2);border-radi
         <div id="dash-lics"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div>
       </div>
     </div>
+    <!-- LICITACIONES -->
     <div class="sec" id="s-licitaciones">
       <div class="card">
         <div style="padding:0.85rem 1.3rem;border-bottom:1px solid var(--border);display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center">
@@ -233,7 +234,6 @@ select.fil-sel{background:var(--bg3);border:1px solid var(--border2);border-radi
         <div class="ll" id="lista-lics"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div>
       </div>
     </div>
-
     <!-- DETALLE -->
     <div class="sec" id="s-detalle">
       <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap">
@@ -264,10 +264,7 @@ select.fil-sel{background:var(--bg3);border:1px solid var(--border2);border-radi
             <div style="padding:1rem 1.3rem"><div id="d-desc" style="font-size:0.78rem;line-height:1.6;color:var(--text2)">Cargando...</div></div>
           </div>
           <div class="card">
-            <div class="ch">
-              <div><div class="ct">👥 Competencia</div><div class="cs">Proveedores que cotizaron</div></div>
-              <span id="d-cotizaciones" style="font-family:var(--mono);font-size:1.1rem;font-weight:700">—</span>
-            </div>
+            <div class="ch"><div><div class="ct">👥 Competencia</div><div class="cs">Proveedores que cotizaron</div></div><span id="d-cotizaciones" style="font-family:var(--mono);font-size:1.1rem;font-weight:700">—</span></div>
           </div>
           <div class="card">
             <div class="ch"><div><div class="ct">📦 Items</div><div class="cs" id="d-items-n">—</div></div></div>
@@ -310,6 +307,33 @@ select.fil-sel{background:var(--bg3);border:1px solid var(--border2);border-radi
       </div>
     </div>
 
+    <!-- CALENDARIO -->
+    <div class="sec" id="s-calendario">
+      <div class="card">
+        <div class="ch">
+          <div><div class="ct" id="cal-titulo">📅 Calendario de cierres</div><div class="cs">Haz clic en un día para ver las licitaciones</div></div>
+          <div style="display:flex;gap:0.5rem">
+            <button class="btn" onclick="calMes(-1)">← Ant</button>
+            <button class="btn" onclick="calMes(1)">Sig →</button>
+          </div>
+        </div>
+        <div class="cb">
+          <div class="cal-header">
+            <div class="cal-day-name">LUN</div><div class="cal-day-name">MAR</div><div class="cal-day-name">MIÉ</div><div class="cal-day-name">JUE</div><div class="cal-day-name">VIE</div><div class="cal-day-name">SÁB</div><div class="cal-day-name">DOM</div>
+          </div>
+          <div class="cal-grid" id="cal-grid"></div>
+          <div style="display:flex;gap:1rem;margin-top:1rem;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:0.4rem;font-size:0.68rem;color:var(--text2)"><div style="width:10px;height:10px;border-radius:2px;background:rgba(239,68,68,0.15)"></div>Cierra hoy/mañana</div>
+            <div style="display:flex;align-items:center;gap:0.4rem;font-size:0.68rem;color:var(--text2)"><div style="width:10px;height:10px;border-radius:2px;background:rgba(245,158,11,0.15)"></div>Cierra esta semana</div>
+            <div style="display:flex;align-items:center;gap:0.4rem;font-size:0.68rem;color:var(--text2)"><div style="width:10px;height:10px;border-radius:2px;background:rgba(59,130,246,0.15)"></div>Más de una semana</div>
+          </div>
+        </div>
+      </div>
+      <div class="card" id="cal-detalle-dia" style="display:none">
+        <div class="ch"><div><div class="ct" id="cal-dia-titulo">—</div><div class="cs" id="cal-dia-sub">—</div></div><button class="btn" onclick="document.getElementById('cal-detalle-dia').style.display='none'">✕</button></div>
+        <div class="ll" id="cal-dia-lista"></div>
+      </div>
+    </div>
     <!-- GESTIÓN -->
     <div class="sec" id="s-gestion">
       <div class="g4">
@@ -321,29 +345,38 @@ select.fil-sel{background:var(--bg3);border:1px solid var(--border2);border-radi
       <div class="g2">
         <div class="card">
           <div class="ch"><div><div class="ct">📋 Mis licitaciones</div><div class="cs">Con seguimiento activo</div></div>
-            <select class="fil-sel" id="g-filtro" onchange="renderGestion()">
-              <option value="">Todos los estados</option>
-              <option value="postulado">Postulado</option>
-              <option value="adjudicado">Adjudicado</option>
-              <option value="no_adj">No adjudicado</option>
-              <option value="revisando">Revisando</option>
-            </select>
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+              <select class="fil-sel" id="g-filtro" onchange="renderGestion()">
+                <option value="">Todos los estados</option>
+                <option value="postulado">Postulado</option>
+                <option value="adjudicado">Adjudicado</option>
+                <option value="no_adj">No adjudicado</option>
+                <option value="revisando">Revisando</option>
+              </select>
+              <select class="fil-sel" id="g-dia" onchange="renderGestion()">
+                <option value="">Todos los días</option>
+                <option value="0">Hoy</option>
+                <option value="1">Ayer</option>
+                <option value="7">Últimos 7 días</option>
+                <option value="30">Últimos 30 días</option>
+              </select>
+            </div>
           </div>
           <div id="g-lista"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div>
         </div>
         <div style="display:flex;flex-direction:column;gap:0.75rem">
           <div class="card">
             <div class="ch"><div class="ct">💰 Resumen financiero</div></div>
-            <div style="padding:1rem 1.3rem;display:flex;flex-direction:column;gap:0.6rem">
+            <div style="padding:1rem 1.3rem">
               <div class="det-row"><span class="det-label">Total postulado</span><span class="det-val" style="color:var(--blue)" id="g-total-post">—</span></div>
               <div class="det-row"><span class="det-label">Total ganado</span><span class="det-val" style="color:var(--green)" id="g-total-gan">—</span></div>
               <div class="det-row"><span class="det-label">Tasa de éxito</span><span class="det-val" style="color:var(--orange)" id="g-tasa">—</span></div>
-              <div class="det-row"><span class="det-label">Promedio monto ganado</span><span class="det-val" id="g-prom">—</span></div>
+              <div class="det-row"><span class="det-label">Promedio ganado</span><span class="det-val" id="g-prom">—</span></div>
             </div>
           </div>
           <div class="card">
             <div class="ch"><div class="ct">📅 Próximas a cerrar</div><div class="cs">Solo las que postulé</div></div>
-            <div id="g-cierres-post"><div style="padding:1.5rem;text-align:center;color:var(--text3);font-size:0.75rem">Sin postulaciones activas</div></div>
+            <div id="g-cierres-post"><div style="padding:1.2rem 1.3rem;color:var(--text3);font-size:0.75rem">Sin postulaciones activas</div></div>
           </div>
         </div>
       </div>
@@ -352,7 +385,7 @@ select.fil-sel{background:var(--bg3);border:1px solid var(--border2);border-radi
     <div class="sec" id="s-inteligencia">
       <div class="g3r">
         <div class="metric cyan"><div class="ml">Organismos únicos</div><div class="mv cyan" id="i-orgs">—</div></div>
-        <div class="metric blue"><div class="ml">Promedio competidores</div><div class="mv blue" id="i-prom-comp">—</div></div>
+        <div class="metric blue"><div class="ml">Total licitaciones</div><div class="mv blue" id="i-total">—</div></div>
         <div class="metric green"><div class="ml">Monto promedio</div><div class="mv green" id="i-prom-monto" style="font-size:1rem;margin-top:0.3rem">—</div></div>
       </div>
       <div class="g2">
@@ -361,49 +394,61 @@ select.fil-sel{background:var(--bg3);border:1px solid var(--border2);border-radi
           <div id="i-orgs-lista"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div>
         </div>
         <div class="card">
-          <div class="ch"><div><div class="ct">📦 Productos más solicitados</div><div class="cs">Basado en licitaciones detectadas</div></div></div>
-          <div id="i-productos-lista"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div>
+          <div class="ch"><div><div class="ct">📦 Keywords frecuentes</div><div class="cs">Basado en licitaciones detectadas</div></div></div>
+          <div id="i-kw-lista"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div>
         </div>
       </div>
       <div class="card">
-        <div class="ch"><div><div class="ct">📈 Actividad por día</div><div class="cs">Licitaciones detectadas en los últimos 30 días</div></div></div>
-        <div style="padding:1rem 1.3rem" id="i-actividad">
+        <div class="ch"><div><div class="ct">📈 Actividad últimos 30 días</div></div></div>
+        <div style="padding:1.2rem 1.3rem">
           <div style="display:flex;align-items:flex-end;gap:3px;height:80px" id="i-bars"></div>
-          <div style="display:flex;justify-content:space-between;margin-top:0.4rem;font-size:0.6rem;color:var(--text3);font-family:var(--mono)" id="i-bar-labels"></div>
+          <div style="display:flex;justify-content:space-between;margin-top:0.5rem;font-size:0.6rem;color:var(--text3);font-family:var(--mono)" id="i-bar-labels"></div>
         </div>
       </div>
+    </div>
+    <!-- ALERTAS -->
+    <div class="sec" id="s-alertas">
+      <div class="card"><div class="ch"><div><div class="ct">Alertas WhatsApp enviadas</div><div class="cs">Historial completo</div></div></div><div id="lista-alertas"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div></div>
+    </div>
+    <!-- NUEVAS -->
+    <div class="sec" id="s-nuevas">
+      <div class="card"><div class="ch"><div><div class="ct">Nuevas hoy</div><div class="cs">Detectadas en las últimas 24 horas</div></div></div><div class="ll" id="lista-nuevas"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div></div>
+    </div>
+    <!-- CIERRES -->
+    <div class="sec" id="s-cierres">
+      <div class="card"><div class="ch"><div><div class="ct">Próximos cierres</div><div class="cs">Actúa primero en los rojos</div></div></div><div id="lista-cierres"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div></div>
     </div>
     <!-- KEYWORDS -->
     <div class="sec" id="s-keywords">
       <div class="card">
         <div class="ch"><div><div class="ct">🔑 Palabras clave</div><div class="cs">El scraper busca licitaciones que contengan estas palabras</div></div><button class="btn p" onclick="guardarKW()">💾 Guardar cambios</button></div>
         <div style="padding:1.2rem 1.3rem">
-          <div style="font-size:0.72rem;color:var(--text2);margin-bottom:0.5rem">Palabras a INCLUIR (activan alerta)</div>
+          <div style="font-size:0.72rem;color:var(--text2);margin-bottom:0.5rem">Palabras a INCLUIR</div>
           <div id="kw-incluir" style="margin-bottom:0.75rem"></div>
-          <div style="display:flex;gap:0.5rem">
-            <input class="kw-input" id="kw-nueva" placeholder="Nueva palabra clave..." onkeydown="if(event.key==='Enter')addKW()">
-            <button class="btn p" onclick="addKW()">+ Agregar</button>
-          </div>
+          <div style="display:flex;gap:0.5rem"><input class="kw-input" id="kw-nueva" placeholder="Nueva palabra clave..." onkeydown="if(event.key==='Enter')addKW()"><button class="btn p" onclick="addKW()">+ Agregar</button></div>
         </div>
       </div>
       <div class="card">
-        <div class="ch"><div><div class="ct">🚫 Palabras excluidas</div><div class="cs">Licitaciones con estas palabras son ignoradas</div></div></div>
+        <div class="ch"><div><div class="ct">🚫 Palabras excluidas</div></div></div>
         <div style="padding:1.2rem 1.3rem">
           <div id="kw-excluir" style="margin-bottom:0.75rem"></div>
-          <div style="display:flex;gap:0.5rem">
-            <input class="kw-input" id="kw-exc-nueva" placeholder="Nueva palabra a excluir..." onkeydown="if(event.key==='Enter')addKWExc()">
-            <button class="btn r" onclick="addKWExc()" style="background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3);color:var(--red)">+ Excluir</button>
-          </div>
+          <div style="display:flex;gap:0.5rem"><input class="kw-input" id="kw-exc-nueva" placeholder="Nueva palabra a excluir..." onkeydown="if(event.key==='Enter')addKWExc()"><button class="btn" onclick="addKWExc()" style="background:rgba(239,68,68,0.1);border-color:rgba(239,68,68,0.3);color:var(--red)">+ Excluir</button></div>
         </div>
       </div>
+    </div>
+    <!-- ESTADO -->
+    <div class="sec" id="s-estado">
+      <div class="card"><div class="ch"><div class="ct">Estado del sistema</div></div><div style="padding:1rem 1.3rem;display:flex;flex-direction:column;gap:0.5rem">
+        <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border)"><span style="font-size:0.75rem;color:var(--text2)">Servidor</span><span style="font-family:var(--mono);font-size:0.68rem;color:var(--green)">● Railway activo</span></div>
+        <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border)"><span style="font-size:0.75rem;color:var(--text2)">Base de datos</span><span style="font-family:var(--mono);font-size:0.68rem;color:var(--green)">● Supabase conectado</span></div>
+        <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border)"><span style="font-size:0.75rem;color:var(--text2)">Total licitaciones</span><span style="font-family:var(--mono);font-size:0.68rem;color:var(--blue)" id="e-total">—</span></div>
+        <div style="display:flex;justify-content:space-between;padding:0.4rem 0"><span style="font-size:0.75rem;color:var(--text2)">Última detección</span><span style="font-family:var(--mono);font-size:0.68rem;color:var(--text2)" id="e-ultima">—</span></div>
+      </div></div>
     </div>
     <!-- MODAL IA -->
     <div class="modal" id="modal-ia" style="display:none" onclick="if(event.target===this)cerrarIA()">
       <div class="modal-box">
-        <div class="modal-head">
-          <div><div class="ct">🤖 Análisis con IA</div><div class="cs" id="ia-sub" style="max-width:400px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</div></div>
-          <button class="btn" onclick="cerrarIA()">✕</button>
-        </div>
+        <div class="modal-head"><div><div class="ct">🤖 Análisis con IA</div><div class="cs" id="ia-sub" style="max-width:400px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</div></div><button class="btn" onclick="cerrarIA()">✕</button></div>
         <div class="modal-body">
           <div style="display:flex;gap:0.4rem;margin-bottom:1rem;flex-wrap:wrap">
             <button class="btn p" id="ia-b1" onclick="pedirIA('estrategia',this)">🎯 Estrategia</button>
@@ -414,26 +459,57 @@ select.fil-sel{background:var(--bg3);border:1px solid var(--border2);border-radi
         </div>
       </div>
     </div>
-    <div class="sec" id="s-nuevas">
-      <div class="card"><div class="ch"><div><div class="ct">Nuevas hoy</div><div class="cs">Detectadas en las últimas 24 horas</div></div></div><div class="ll" id="lista-nuevas"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div></div>
-    </div>
-    <div class="sec" id="s-cierres">
-      <div class="card"><div class="ch"><div><div class="ct">Próximos cierres</div><div class="cs">Actúa primero en los rojos</div></div></div><div id="lista-cierres"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div></div>
-    </div>
-    <div class="sec" id="s-alertas">
-      <div class="card"><div class="ch"><div><div class="ct">Alertas WhatsApp enviadas</div><div class="cs">Historial completo</div></div></div><div id="lista-alertas"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div></div>
-    </div>
-    <div class="sec" id="s-estado">
-      <div class="card"><div class="ch"><div class="ct">Estado del sistema</div></div><div style="padding:1rem 1.3rem;display:flex;flex-direction:column;gap:0.5rem">
-        <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border)"><span style="font-size:0.75rem;color:var(--text2)">Servidor</span><span style="font-family:var(--mono);font-size:0.68rem;color:var(--green)">● Railway activo</span></div>
-        <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border)"><span style="font-size:0.75rem;color:var(--text2)">Base de datos</span><span style="font-family:var(--mono);font-size:0.68rem;color:var(--green)">● Supabase conectado</span></div>
-        <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border)"><span style="font-size:0.75rem;color:var(--text2)">Total licitaciones</span><span style="font-family:var(--mono);font-size:0.68rem;color:var(--blue)" id="e-total">—</span></div>
-        <div style="display:flex;justify-content:space-between;padding:0.4rem 0"><span style="font-size:0.75rem;color:var(--text2)">Última detección</span><span style="font-family:var(--mono);font-size:0.68rem;color:var(--text2)" id="e-ultima">—</span></div>
-      </div></div>
-    </div>
   </div>
 </div>
 <div class="tw" id="TW"></div>
+<!-- MODAL COTIZACIÓN -->
+<div class="cot-modal" id="modal-cot" style="display:none">
+  <div class="cot-box">
+    <div class="cot-head">
+      <div><div class="cot-head-title" id="cot-id">—</div><div class="cot-head-name" id="cot-nombre">—</div><div class="cot-head-org" id="cot-org">—</div></div>
+      <button onclick="cerrarCot()" style="background:none;border:1px solid #e5e7eb;border-radius:6px;padding:0.3rem 0.7rem;cursor:pointer;font-size:0.82rem;color:#374151">✕ Cerrar</button>
+    </div>
+    <div class="cot-body">
+      <div class="cot-section">
+        <div class="cot-section-title">Información general</div>
+        <div class="cot-section-sub">Completa la información de tu postulación.</div>
+        <div class="cot-field"><label class="cot-label">Nombre Cotización <span class="cot-badge opt">Opcional</span></label><input class="cot-input" id="cot-nombre-cot" placeholder="Nombre para tu cotización"></div>
+        <div class="cot-field"><label class="cot-label">Detalle de cotización <span class="cot-badge obl">Obligatorio</span></label><textarea class="cot-textarea" id="cot-detalle" placeholder="Información breve que describa tu cotización"></textarea></div>
+        <div class="cot-row">
+          <div class="cot-field" style="margin:0"><label class="cot-label">Responsable</label><input class="cot-input" id="cot-responsable" value="Young"></div>
+          <div class="cot-field" style="margin:0"><label class="cot-label">Cotizador</label><input class="cot-input" id="cot-cotizador" value="Young"></div>
+          <div class="cot-field" style="margin:0"><label class="cot-label">Fecha vigencia <span class="cot-badge obl">Obligatorio</span></label><input class="cot-input" type="date" id="cot-fvigencia"></div>
+          <div class="cot-field" style="margin:0"><label class="cot-label">Fecha límite</label><input class="cot-input" type="date" id="cot-flimite"></div>
+          <div class="cot-field" style="margin:0"><label class="cot-label">Fecha de cierre</label><input class="cot-input" id="cot-fcierre" readonly style="background:#f3f4f6;color:#6b7280"></div>
+        </div>
+      </div>
+      <div class="cot-section">
+        <div class="cot-section-title">Items</div>
+        <div class="cot-section-sub">Completa los precios por cada item.</div>
+        <div id="cot-items-list"></div>
+        <div class="cot-field"><label class="cot-label">Valor de despacho</label><div class="cot-price-prefix"><span class="cot-price-sym">$</span><input class="cot-price-input" type="number" id="cot-despacho" value="0" oninput="calcTotales()" style="flex:1"></div></div>
+        <div class="cot-totals">
+          <div class="cot-total-row sub"><span>Total neto</span><span id="cot-neto">$ 0</span></div>
+          <div class="cot-total-row sub"><span>IVA (19%)</span><span id="cot-iva">$ 0</span></div>
+          <div class="cot-total-row"><span>TOTAL</span><span id="cot-total">$ 0</span></div>
+        </div>
+      </div>
+      <div class="cot-section">
+        <div class="cot-section-title">Documentos <span class="cot-badge opt">Opcional</span></div>
+        <div class="cot-docs" onclick="document.getElementById('cot-file-input').click()"><div style="font-size:1.5rem;margin-bottom:0.5rem">⊕</div><div>Arrastra y suelta un archivo</div><div>o <span style="color:#dc2626;text-decoration:underline">cárgalo desde tus archivos</span></div></div>
+        <input type="file" id="cot-file-input" style="display:none" multiple onchange="agregarDocs(this)">
+        <div id="cot-docs-list" style="margin-top:0.75rem"></div>
+      </div>
+    </div>
+    <div class="cot-footer">
+      <div class="cot-autosave">💾 Guardado automáticamente</div>
+      <div style="display:flex;gap:0.75rem;align-items:center">
+        <button class="btn-guardar-cot" onclick="guardarCot()">Guardar borrador</button>
+        <button class="btn-postular" onclick="irAPostular()">+ Postular en Mercado Público</button>
+      </div>
+    </div>
+  </div>
+</div>
 <script>
 let allLics=[];let filtro='todas';
 async function api(url){const r=await fetch(url);if(r.status===401){location.href='/';return null;}return r.json();}
@@ -461,12 +537,15 @@ async function cargarTodo(){
   document.getElementById('last-update').textContent='Actualizado '+new Date().toLocaleTimeString('es-CL');
 }
 function lic(l){
-  const p=l.prioridad||'baja';const pc=p==='alta'?'a':p==='media'?'m':'b';
+  const p=l.prioridad||'alta';const pc=p==='alta'?'a':p==='media'?'m':'b';
   const pt=p==='alta'?'<span class="tag pa">🔴 ALTA</span>':p==='media'?'<span class="tag pm">🟡 MEDIA</span>':'<span class="tag pb">🔵 BAJA</span>';
   const tc=(l.tipo||'').includes('agil')?'agil':'lp';const tl=(l.tipo||'').includes('agil')?'Ágil':'LP';
   const al=l.alerta_enviada?'<span class="tag post">● Alerta ✓</span>':'';
-  let cs='',cc='';if(l.cierre){const d=(new Date(l.cierre)-new Date())/(1000*60*60*24);cs=new Date(l.cierre).toLocaleDateString('es-CL');cc=d<1?'u':d<3?'p':'';}
-  return '<div class="li" onclick="abrirDetalle(\''+l.codigo+'\')" style="cursor:pointer"><div class="prio '+pc+'"></div><div><div class="lc">'+(l.codigo||'—')+'</div><div class="ln">'+(l.nombre||'Sin nombre')+'</div><div class="lo">🏛 '+(l.organismo||'—')+'</div><div class="ltags"><span class="tag '+tc+'">'+tl+'</span>'+pt+al+'</div><div class="lacts"><a href="'+(l.link||'#')+'" target="_blank" class="ab p">Ver en portal →</a></div></div><div class="lr"><div class="lm">'+(l.monto||'N/E')+'</div><div class="lcl '+cc+'">'+cs+'</div></div></div>';
+  const est=localStorage.getItem('e_'+l.codigo);
+  const estLabels={postulado:'✅ Postulado',adjudicado:'🏆 Adjudicado',no_adj:'❌ No adj.',revisando:'👁 Revisando'};
+  const estTag=est?'<span class="estado-badge '+est+'">'+estLabels[est]+'</span>':'';
+  let cs='',cc='';if(l.cierre){const d=(new Date(l.cierre)-new Date())/(864e5);cs=new Date(l.cierre).toLocaleDateString('es-CL');cc=d<1?'u':d<3?'p':'';}
+  return '<div class="li" onclick="abrirDetalle(''+l.codigo+'')"><div class="prio '+pc+'"></div><div><div class="lc">'+(l.codigo||'—')+'</div><div class="ln">'+(l.nombre||'Sin nombre')+'</div><div class="lo">🏛 '+(l.organismo||'—')+'</div><div class="ltags"><span class="tag '+tc+'">'+tl+'</span>'+pt+al+estTag+'</div><div class="lacts"><button class="ab p" onclick="event.stopPropagation();abrirDetalle(''+l.codigo+'')">Ver detalle</button><a href="'+(l.link||'#')+'" target="_blank" class="ab" onclick="event.stopPropagation()">Portal →</a></div></div><div class="lr"><div class="lm">'+(l.monto||'N/E')+'</div><div class="lcl '+cc+'">'+cs+'</div></div></div>';
 }
 function empty(txt){return '<div class="empty"><div style="font-size:2rem;opacity:0.3">◎</div><div style="font-family:var(--mono);font-size:0.75rem;color:var(--text3)">'+txt+'</div></div>';}
 function renderDash(lics){document.getElementById('dash-lics').innerHTML=lics.length?lics.map(lic).join(''):empty('El scraper aún no ha detectado licitaciones');}
@@ -477,34 +556,32 @@ function renderLics(){
   if(q)lics=lics.filter(l=>(l.nombre||'').toLowerCase().includes(q)||(l.organismo||'').toLowerCase().includes(q)||(l.codigo||'').toLowerCase().includes(q));
   if(filtro==='relevantes')lics=lics.filter(l=>l.es_relevante);
   if(filtro==='agil')lics=lics.filter(l=>(l.tipo||'').includes('agil'));
-  if(dia!==''){
-    const ahora=new Date();
-    const dNum=parseInt(dia);
-    lics=lics.filter(l=>{
-      if(!l.fecha_scraping)return false;
-      const fs=new Date(l.fecha_scraping);
-      const diffDias=(ahora-fs)/(864e5);
-      if(dNum===0)return diffDias<1;
-      if(dNum===1)return diffDias>=1&&diffDias<2;
-      return diffDias<dNum;
-    });
-  }
+  if(dia!==''){const ahora=new Date();const dNum=parseInt(dia);lics=lics.filter(l=>{if(!l.fecha_scraping)return false;const fs=new Date(l.fecha_scraping);const diff=(ahora-fs)/(864e5);if(dNum===0)return diff<1;if(dNum===1)return diff>=1&&diff<2;return diff<dNum;});}
   document.getElementById('lista-lics').innerHTML=lics.length?lics.map(lic).join(''):empty('Sin resultados');
 }
 function renderNuevas(){const hoy=new Date();hoy.setHours(0,0,0,0);const lics=allLics.filter(l=>new Date(l.fecha_scraping)>=hoy);document.getElementById('lista-nuevas').innerHTML=lics.length?lics.map(lic).join(''):empty('Sin licitaciones nuevas hoy');}
-function renderCierres(){const ahora=new Date();const lics=allLics.filter(l=>l.cierre&&new Date(l.cierre)>ahora).sort((a,b)=>new Date(a.cierre)-new Date(b.cierre)).slice(0,15);if(!lics.length){document.getElementById('lista-cierres').innerHTML=empty('Sin licitaciones próximas a cerrar');return;}document.getElementById('lista-cierres').innerHTML=lics.map(l=>{const d=Math.ceil((new Date(l.cierre)-ahora)/(1000*60*60*24));const c=d<=1?'u':d<=3?'p':'n';const lb=d<=0?'HOY':d+'d';return '<div class="ci"><div class="cd '+c+'">'+lb+'</div><div style="flex:1;min-width:0"><div style="font-size:0.78rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(l.nombre||'Sin nombre')+'</div><div style="font-size:0.65rem;color:var(--text2);margin-top:1px">'+(l.organismo||'—')+'</div><div style="font-family:var(--mono);font-size:0.65rem;color:var(--green);margin-top:2px">'+(l.monto||'N/E')+'</div></div><a href="'+(l.link||'#')+'" target="_blank" class="btn p" style="font-size:0.68rem;text-decoration:none">Ver →</a></div>';}).join('');}
-function renderAlertas(){const lics=allLics.filter(l=>l.alerta_enviada);document.getElementById('lista-alertas').innerHTML=lics.length?lics.map(l=>'<div style="padding:0.85rem 1.3rem;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:0.7rem"><div style="width:30px;height:30px;border-radius:7px;background:rgba(16,185,129,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0">✅</div><div><div style="font-size:0.78rem;font-weight:500">'+(l.nombre||'Sin nombre')+'<span style="font-size:0.58rem;padding:0.1rem 0.38rem;border-radius:4px;background:rgba(37,211,102,0.1);color:#25d366;margin-left:0.4rem">📱 WhatsApp</span></div><div style="font-size:0.65rem;color:var(--text2);margin-top:2px;font-family:var(--mono)">'+new Date(l.fecha_scraping).toLocaleString('es-CL')+' · '+(l.organismo||'—')+'</div></div></div>').join(''):empty('Aún no se han enviado alertas');}
+function renderCierres(){const ahora=new Date();const lics=allLics.filter(l=>l.cierre&&new Date(l.cierre)>ahora).sort((a,b)=>new Date(a.cierre)-new Date(b.cierre)).slice(0,15);if(!lics.length){document.getElementById('lista-cierres').innerHTML=empty('Sin licitaciones próximas a cerrar');return;}document.getElementById('lista-cierres').innerHTML=lics.map(l=>{const d=Math.ceil((new Date(l.cierre)-ahora)/(864e5));const c=d<=1?'u':d<=3?'p':'n';const lb=d<=0?'HOY':d+'d';return '<div class="ci" onclick="abrirDetalle(''+l.codigo+'')"><div class="cd '+c+'">'+lb+'</div><div style="flex:1;min-width:0"><div style="font-size:0.78rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(l.nombre||'Sin nombre')+'</div><div style="font-size:0.65rem;color:var(--text2);margin-top:1px">'+(l.organismo||'—')+'</div><div style="font-family:var(--mono);font-size:0.65rem;color:var(--green);margin-top:2px">'+(l.monto||'N/E')+'</div></div><button class="btn p" style="font-size:0.68rem" onclick="event.stopPropagation();abrirDetalle(''+l.codigo+'')">Ver →</button></div>';}).join('');}
+function renderAlertas(){const lics=allLics.filter(l=>l.alerta_enviada);document.getElementById('lista-alertas').innerHTML=lics.length?lics.map(l=>'<div style="padding:0.85rem 1.3rem;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:0.7rem;cursor:pointer" onclick="abrirDetalle(''+l.codigo+'')"><div style="width:30px;height:30px;border-radius:7px;background:rgba(16,185,129,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0">✅</div><div><div style="font-size:0.78rem;font-weight:500">'+(l.nombre||'Sin nombre')+'<span style="font-size:0.58rem;padding:0.1rem 0.38rem;border-radius:4px;background:rgba(37,211,102,0.1);color:#25d366;margin-left:0.4rem">📱 WhatsApp</span></div><div style="font-size:0.65rem;color:var(--text2);margin-top:2px;font-family:var(--mono)">'+new Date(l.fecha_scraping).toLocaleString('es-CL')+' · '+(l.organismo||'—')+'</div></div></div>').join(''):empty('Aún no se han enviado alertas');}
 function setF(f,el){filtro=f;['todas','rel','agil'].forEach(x=>{const b=document.getElementById('f-'+x);if(b)b.className='btn';});el.className='btn p';renderLics();}
-const T={dashboard:['Dashboard','Datos en tiempo real'],detalle:['Detalle licitación','Información completa y seguimiento'],gestion:['Gestión','Seguimiento de mis postulaciones'],inteligencia:['Inteligencia','Análisis del mercado'],keywords:['Keywords','Gestiona las palabras clave del scraper'],licitaciones:['Licitaciones','Todas las detectadas por el scraper'],nuevas:['Nuevas hoy','Últimas 24 horas'],cierres:['Próximos cierres','Ordenados por urgencia'],alertas:['Alertas WhatsApp','Historial de mensajes'],estado:['Estado sistema','Conexiones y estadísticas']};
-function ir(sec,btn){document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));const s=document.getElementById('s-'+sec);if(s)s.classList.add('active');if(btn)btn.classList.add('active');if(T[sec]){document.getElementById('PT').innerHTML='<div class="pt">'+T[sec][0]+'</div><div class="ps">'+T[sec][1]+'</div>';}if(sec==='gestion')renderGestion();if(sec==='inteligencia')renderInteligencia();}
+const T={dashboard:['Dashboard','Datos en tiempo real'],licitaciones:['Licitaciones','Todas las detectadas por el scraper'],detalle:['Detalle licitación','Información completa y seguimiento'],gestion:['Mis postulaciones','Seguimiento y finanzas'],inteligencia:['Inteligencia','Análisis del mercado de señalética'],nuevas:['Nuevas hoy','Últimas 24 horas'],cierres:['Próximos cierres','Ordenados por urgencia'],alertas:['Alertas WhatsApp','Historial de mensajes'],keywords:['Keywords','Gestiona las palabras clave del scraper'],estado:['Estado sistema','Conexiones y estadísticas']};
+function ir(sec,btn){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  const s=document.getElementById('s-'+sec);
+  if(s)s.classList.add('active');
+  if(btn)btn.classList.add('active');
+  if(T[sec])document.getElementById('PT').innerHTML='<div class="pt">'+T[sec][0]+'</div><div class="ps">'+T[sec][1]+'</div>';
+  if(sec==='gestion')setTimeout(renderGestion,100);
+  if(sec==='inteligencia')setTimeout(renderInteligencia,100);
+}
 async function logout(){await fetch('/api/logout',{method:'POST'});location.href='/';}
 const C={green:'var(--green)',blue:'var(--blue)',orange:'var(--orange)',red:'var(--red)'};
 function toast(msg,color){color=color||'green';const w=document.getElementById('TW');const t=document.createElement('div');t.className='toast';t.innerHTML='<div class="tdot" style="background:'+C[color]+'"></div><div class="tmsg">'+msg+'</div>';w.appendChild(t);setTimeout(function(){t.remove();},3200);}
-
 var _secPrev='licitaciones';var _licNow=null;
 var _kwIncluir=[];var _kwExcluir=[];
+var _cotItems=[];var _cotDocs=[];
 
-// ── Detalle ──────────────────────────────────────────────────────────────────
+// ── DETALLE ───────────────────────────────────────────────────────────────────
 function abrirDetalle(cod){
   var l=allLics.find(function(x){return x.codigo===cod;});
   if(!l)return;
@@ -536,64 +613,40 @@ async function cargarDet(cod){
     if(!r.ok)throw new Error(r.status);
     var d=await r.json();
     document.getElementById('d-desc').textContent=d.descripcion||'Sin descripción disponible.';
-    // Cotizaciones badge
     var tot=d.total_ofertas||0;
     var cotBadge=document.getElementById('d-cotizaciones');
     if(cotBadge){cotBadge.textContent=tot+' cotizacion'+(tot!==1?'es':'');cotBadge.style.color=tot>5?'var(--red)':tot>2?'var(--orange)':'var(--green)';}
-    // Extra info
     if(d.direccion_entrega){var de=document.getElementById('d-dir');if(de)de.textContent=d.direccion_entrega;}
     if(d.plazo_entrega){var pe=document.getElementById('d-plazo');if(pe)pe.textContent=d.plazo_entrega+' días hábiles';}
     if(d.fecha_cierre_2do){var fc2=document.getElementById('d-cierre2');if(fc2)fc2.textContent=d.fecha_cierre_2do;}
-    if(d.criterio_seleccion){var cs=document.getElementById('d-criterio');if(cs)cs.textContent=d.criterio_seleccion;}
-    if(d.organismo_rut){var or=document.getElementById('d-rut');if(or)or.textContent=d.organismo_rut;}
-    // Items
+    if(d.criterio_seleccion){var cs2=document.getElementById('d-criterio');if(cs2)cs2.textContent=d.criterio_seleccion;}
+    if(d.organismo_rut){var orut=document.getElementById('d-rut');if(orut)orut.textContent=d.organismo_rut;}
     var items=d.items||[];
     document.getElementById('d-items-n').textContent=items.length+' item'+(items.length!==1?'s':'');
-    document.getElementById('d-items').innerHTML=items.length?items.map(function(it){
-      return '<div class="item-card"><div style="font-size:0.62rem;color:var(--text3);font-family:var(--mono);margin-bottom:0.25rem">'+(it.nombre?'<b style=\'color:var(--text2)\'>'+it.nombre+'</b> · ':'')+' Cant: '+it.cantidad+' '+it.unidad+(it.codigo?' · Cód: '+it.codigo:'')+'</div><div style="font-size:0.77rem;line-height:1.5">'+it.descripcion+'</div></div>';
-    }).join(''):'<div style="color:var(--text3);font-size:0.75rem">Sin items</div>';
-    // Adjuntos
+    document.getElementById('d-items').innerHTML=items.length?items.map(function(it){return '<div class="item-card"><div style="font-size:0.62rem;color:var(--text3);font-family:var(--mono);margin-bottom:0.25rem">'+(it.nombre?'<b style='color:var(--text2)'>'+it.nombre+'</b> · ':'')+' Cant: '+it.cantidad+' '+it.unidad+(it.codigo?' · Cód: '+it.codigo:'')+'</div><div style="font-size:0.77rem;line-height:1.5">'+it.descripcion+'</div></div>';}).join(''):'<div style="color:var(--text3);font-size:0.75rem">Sin items</div>';
     var adjs=d.adjuntos||[];
     document.getElementById('d-adj-n').textContent=adjs.length+' archivo'+(adjs.length!==1?'s':'');
     document.getElementById('d-adj').innerHTML=adjs.length?adjs.map(function(a){return '<div class="adj-row"><span style="font-size:0.85rem">📄</span><span class="adj-name" title="'+a.nombre+'">'+a.nombre+'</span><div style="display:flex;gap:0.3rem;flex-shrink:0"><a href="'+a.url+'" target="_blank" class="ab p">Ver</a><a href="'+a.url+'" download class="ab">↓</a></div></div>';}).join(''):'<div style="color:var(--text3);font-size:0.75rem;padding:0.5rem 0">Sin adjuntos disponibles</div>';
-  }catch(e){
-    document.getElementById('d-desc').textContent='No se pudo cargar el detalle.';
-    document.getElementById('d-items').innerHTML='<div style="color:var(--text3);font-size:0.75rem">Error</div>';
-    document.getElementById('d-adj').innerHTML='<div style="color:var(--text3);font-size:0.75rem">Error</div>';
-  }
+  }catch(e){document.getElementById('d-desc').textContent='No se pudo cargar el detalle.';document.getElementById('d-items').innerHTML='<div style="color:var(--text3);font-size:0.75rem">Error</div>';document.getElementById('d-adj').innerHTML='<div style="color:var(--text3);font-size:0.75rem">Error</div>';}
 }
-function volverDetalle(){var idx={licitaciones:1,nuevas:2,cierres:3,alertas:4};ir(_secPrev,document.querySelectorAll('.ni')[idx[_secPrev]||1]);}
+function volverDetalle(){var idx={licitaciones:1,nuevas:2,cierres:3,alertas:4,gestion:5,inteligencia:6};ir(_secPrev,document.querySelectorAll('.ni')[idx[_secPrev]||1]);}
 function guardarDet(){if(!_licNow)return;localStorage.setItem('e_'+_licNow.codigo,document.getElementById('d-estado').value);localStorage.setItem('n_'+_licNow.codigo,document.getElementById('d-notas').value);toast('Guardado ✓','green');}
 
-// ── IA ───────────────────────────────────────────────────────────────────────
+// ── IA ────────────────────────────────────────────────────────────────────────
 function abrirIA(){if(!_licNow)return;document.getElementById('ia-sub').textContent=_licNow.nombre;document.getElementById('ia-out').textContent='Selecciona un tipo de análisis...';document.getElementById('modal-ia').style.display='flex';}
 function cerrarIA(){document.getElementById('modal-ia').style.display='none';}
 async function pedirIA(tipo,btn){
   if(!_licNow)return;
-  ['ia-b1','ia-b2','ia-b3'].forEach(function(x){document.getElementById(x).className='btn';});
-  btn.className='btn p';
+  ['ia-b1','ia-b2','ia-b3'].forEach(function(x){document.getElementById(x).className='btn';});btn.className='btn p';
   document.getElementById('ia-out').textContent='Analizando...';
-  var prompts={
-    estrategia:'Eres un experto en licitaciones públicas chilenas de señalética y rotulación. Analiza esta Compra Ágil y dame una estrategia concreta para ganarla en 5 puntos. Nombre: '+_licNow.nombre+'. Organismo: '+_licNow.organismo+'. Monto disponible: '+_licNow.monto+'.',
-    checklist:'Eres un experto en licitaciones públicas chilenas. Crea un checklist de lo que necesito para postular a esta Compra Ágil. Nombre: '+_licNow.nombre+'. Lista los documentos, requisitos y pasos necesarios de forma práctica.',
-    rapida:'Eres un experto en licitaciones públicas chilenas. Evalúa rápidamente si vale la pena postular a esta Compra Ágil: Nombre: '+_licNow.nombre+'. Organismo: '+_licNow.organismo+'. Monto: '+_licNow.monto+'. Cierre: '+_licNow.cierre+'. Da una recomendación directa con justificación en máximo 150 palabras.'
-  };
-  try{
-    var r=await fetch('/api/ia',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:prompts[tipo]})});
-    var d=await r.json();
-    document.getElementById('ia-out').textContent=d.respuesta||'Sin respuesta';
-  }catch(e){document.getElementById('ia-out').textContent='Error conectando con IA.';}
+  var prompts={estrategia:'Eres un experto en licitaciones públicas chilenas de señalética. Analiza esta Compra Ágil y dame una estrategia para ganarla en 5 puntos concretos. Nombre: '+_licNow.nombre+'. Organismo: '+_licNow.organismo+'. Monto: '+_licNow.monto+'.',checklist:'Eres un experto en licitaciones públicas chilenas. Crea un checklist para postular a esta Compra Ágil. Nombre: '+_licNow.nombre+'. Lista documentos, requisitos y pasos necesarios.',rapida:'Eres un experto en licitaciones públicas chilenas. Evalúa si vale la pena postular: Nombre: '+_licNow.nombre+'. Organismo: '+_licNow.organismo+'. Monto: '+_licNow.monto+'. Cierre: '+_licNow.cierre+'. Recomendación directa en máximo 150 palabras.'};
+  try{var r=await fetch('/api/ia',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:prompts[tipo]})});var d=await r.json();document.getElementById('ia-out').textContent=d.respuesta||'Sin respuesta';}
+  catch(e){document.getElementById('ia-out').textContent='Error conectando con IA.';}
 }
 
-// ── Keywords ─────────────────────────────────────────────────────────────────
+// ── KEYWORDS ─────────────────────────────────────────────────────────────────
 async function cargarKW(){
-  try{
-    var r=await fetch('/api/keywords');
-    var d=await r.json();
-    _kwIncluir=d.palabras_clave||[];
-    _kwExcluir=d.palabras_excluir||[];
-    renderKW();
-  }catch(e){}
+  try{var r=await fetch('/api/keywords');var d=await r.json();_kwIncluir=d.palabras_clave||[];_kwExcluir=d.palabras_excluir||[];renderKW();}catch(e){}
 }
 function renderKW(){
   document.getElementById('kw-incluir').innerHTML=_kwIncluir.map(function(w,i){return '<span class="kw-tag">'+w+'<button onclick="_kwIncluir.splice('+i+',1);renderKW()">×</button></span>';}).join('');
@@ -602,196 +655,74 @@ function renderKW(){
 function addKW(){var v=document.getElementById('kw-nueva').value.trim().toLowerCase();if(v&&!_kwIncluir.includes(v)){_kwIncluir.push(v);renderKW();document.getElementById('kw-nueva').value='';}}
 function addKWExc(){var v=document.getElementById('kw-exc-nueva').value.trim().toLowerCase();if(v&&!_kwExcluir.includes(v)){_kwExcluir.push(v);renderKW();document.getElementById('kw-exc-nueva').value='';}}
 async function guardarKW(){
-  try{
-    var r=await fetch('/api/keywords',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({palabras_clave:_kwIncluir,palabras_excluir:_kwExcluir})});
-    var d=await r.json();
-    if(d.ok)toast('Keywords guardadas. Reinicia el scraper para aplicar.','green');
-    else toast('Error guardando','red');
-  }catch(e){toast('Error','red');}
+  try{var r=await fetch('/api/keywords',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({palabras_clave:_kwIncluir,palabras_excluir:_kwExcluir})});var d=await r.json();if(d.ok)toast('Keywords guardadas','green');else toast('Error','red');}catch(e){toast('Error','red');}
 }
 
-var _cotItems = [];
-var _cotDocs = [];
-
-function abrirCotizacion(lic, items) {
-  _licNow = lic;
-  _cotItems = items || [];
-  // Header
-  document.getElementById('cot-id').textContent = 'ID ' + lic.codigo + ' · Ágil 1°';
-  document.getElementById('cot-nombre').textContent = lic.nombre;
-  document.getElementById('cot-org').textContent = lic.organismo;
-  document.getElementById('cot-fcierre').value = lic.cierre ? new Date(lic.cierre).toLocaleDateString('es-CL') : '—';
-  // Default vigencia: 30 días
-  var fv = new Date(); fv.setDate(fv.getDate()+30);
-  document.getElementById('cot-fvigencia').value = fv.toISOString().split('T')[0];
-  var fl = new Date(); fl.setDate(fl.getDate()+7);
-  document.getElementById('cot-flimite').value = fl.toISOString().split('T')[0];
-  // Cargar borrador guardado
-  var borrador = localStorage.getItem('cot_'+lic.codigo);
-  if(borrador) {
-    var b = JSON.parse(borrador);
-    document.getElementById('cot-nombre-cot').value = b.nombre_cot||'';
-    document.getElementById('cot-detalle').value = b.detalle||'';
-    document.getElementById('cot-responsable').value = b.responsable||'Young';
-    document.getElementById('cot-cotizador').value = b.cotizador||'Young';
-  }
-  // Render items
-  renderCotItems();
-  document.getElementById('cot-docs-list').innerHTML = '';
-  _cotDocs = [];
-  document.getElementById('modal-cot').style.display = 'flex';
+// ── COTIZACIÓN ────────────────────────────────────────────────────────────────
+function abrirCotizacion(lic,items){
+  _licNow=lic;_cotItems=items||[];
+  document.getElementById('cot-id').textContent='ID '+lic.codigo+' · Ágil 1°';
+  document.getElementById('cot-nombre').textContent=lic.nombre;
+  document.getElementById('cot-org').textContent=lic.organismo;
+  document.getElementById('cot-fcierre').value=lic.cierre?new Date(lic.cierre).toLocaleDateString('es-CL'):'—';
+  var fv=new Date();fv.setDate(fv.getDate()+30);document.getElementById('cot-fvigencia').value=fv.toISOString().split('T')[0];
+  var fl=new Date();fl.setDate(fl.getDate()+7);document.getElementById('cot-flimite').value=fl.toISOString().split('T')[0];
+  var b=localStorage.getItem('cot_'+lic.codigo);
+  if(b){var bd=JSON.parse(b);document.getElementById('cot-nombre-cot').value=bd.nombre_cot||'';document.getElementById('cot-detalle').value=bd.detalle||'';}
+  renderCotItems();_cotDocs=[];document.getElementById('cot-docs-list').innerHTML='';
+  document.getElementById('modal-cot').style.display='flex';
 }
-
-function cerrarCot() {
-  document.getElementById('modal-cot').style.display = 'none';
-}
-
-function renderCotItems() {
-  if (!_cotItems.length) {
-    document.getElementById('cot-items-list').innerHTML = '<div style="color:#6b7280;font-size:0.82rem;padding:1rem;text-align:center">Sin items disponibles — ingresa tu precio total en despacho</div>';
-    return;
-  }
-  document.getElementById('cot-items-list').innerHTML = _cotItems.map(function(it, i) {
-    var saved = localStorage.getItem('cot_item_'+(_licNow?_licNow.codigo:'')+'_'+i);
-    var savedData = saved ? JSON.parse(saved) : {};
-    return '<div class="cot-item-card">' +
-      '<div class="cot-item-header">' +
-        '<div style="flex:1">' +
-          '<div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.25rem">' +
-            (it.codigo?'<span class="cot-item-code">Cód.: '+it.codigo+'</span>':'') +
-            '<span class="cot-item-cant">Cant.: '+it.cantidad+'</span>' +
-          '</div>' +
-          '<div class="cot-item-name">'+(it.nombre||'')+' '+it.descripcion+'</div>' +
-        '</div>' +
-      '</div>' +
-      '<div class="cot-item-fields">' +
-        '<div>' +
-          '<label style="font-size:0.72rem;color:#374151;font-weight:600;display:block;margin-bottom:0.25rem">Valor unitario</label>' +
-          '<div class="cot-price-prefix">' +
-            '<span class="cot-price-sym">$</span>' +
-            '<input class="cot-price-input" type="number" id="cot-precio-'+i+'" value="'+(savedData.precio||0)+'" oninput="calcTotales()" placeholder="0" style="flex:1">' +
-          '</div>' +
-        '</div>' +
-        '<div>' +
-          '<label style="font-size:0.72rem;color:#374151;font-weight:600;display:block;margin-bottom:0.25rem">Especificaciones de proveedor <span style="font-size:0.62rem;color:#0369a1;background:#e0f2fe;padding:0.1rem 0.3rem;border-radius:3px">Opcional</span></label>' +
-          '<textarea class="cot-textarea" id="cot-spec-'+i+'" style="min-height:50px" placeholder="Ingresa las especificaciones de proveedor">'+(savedData.spec||'')+'</textarea>' +
-        '</div>' +
-        '<div>' +
-          '<label style="font-size:0.72rem;color:#374151;font-weight:600;display:block;margin-bottom:0.25rem">Comentarios</label>' +
-          '<textarea class="cot-textarea" id="cot-com-'+i+'" style="min-height:50px" placeholder="...">'+(savedData.com||'')+'</textarea>' +
-        '</div>' +
-      '</div>' +
-    '</div>';
+function cerrarCot(){document.getElementById('modal-cot').style.display='none';}
+function renderCotItems(){
+  if(!_cotItems.length){document.getElementById('cot-items-list').innerHTML='<div style="color:#6b7280;font-size:0.82rem;padding:1rem;text-align:center">Sin items — ingresa tu precio en despacho</div>';return;}
+  document.getElementById('cot-items-list').innerHTML=_cotItems.map(function(it,i){
+    var saved=localStorage.getItem('cot_item_'+(_licNow?_licNow.codigo:'')+'_'+i);
+    var sd=saved?JSON.parse(saved):{};
+    return '<div class="cot-item-card"><div style="font-size:0.68rem;color:#6b7280;margin-bottom:0.5rem">'+(it.codigo?'Cód.: '+it.codigo+' · ':'')+' Cant.: '+it.cantidad+'</div><div style="font-size:0.82rem;font-weight:500;margin-bottom:0.75rem">'+(it.nombre||'')+' '+it.descripcion+'</div>'+
+      '<div class="cot-item-fields">'+
+        '<div><label style="font-size:0.72rem;color:#374151;font-weight:600;display:block;margin-bottom:0.25rem">Valor unitario</label><div class="cot-price-prefix"><span class="cot-price-sym">$</span><input class="cot-price-input" type="number" id="cot-precio-'+i+'" value="'+(sd.precio||0)+'" oninput="calcTotales()" style="flex:1"></div></div>'+
+        '<div><label style="font-size:0.72rem;color:#374151;font-weight:600;display:block;margin-bottom:0.25rem">Especificaciones</label><textarea class="cot-textarea" id="cot-spec-'+i+'" style="min-height:50px">'+(sd.spec||'')+'</textarea></div>'+
+        '<div><label style="font-size:0.72rem;color:#374151;font-weight:600;display:block;margin-bottom:0.25rem">Comentarios</label><textarea class="cot-textarea" id="cot-com-'+i+'" style="min-height:50px">'+(sd.com||'')+'</textarea></div>'+
+      '</div></div>';
   }).join('');
   calcTotales();
 }
-
-function calcTotales() {
-  var neto = 0;
-  _cotItems.forEach(function(it, i) {
-    var precio = parseFloat(document.getElementById('cot-precio-'+i)?.value||0)||0;
-    var cant = parseFloat(it.cantidad)||1;
-    neto += precio * cant;
-  });
-  var despacho = parseFloat(document.getElementById('cot-despacho')?.value||0)||0;
-  neto += despacho;
-  var iva = Math.round(neto * 0.19);
-  var total = neto + iva;
-  var fmt = function(n){return '$ '+n.toLocaleString('es-CL');};
-  document.getElementById('cot-neto').textContent = fmt(neto);
-  document.getElementById('cot-iva').textContent = fmt(iva);
-  document.getElementById('cot-total').textContent = fmt(total);
+function calcTotales(){
+  var neto=0;
+  _cotItems.forEach(function(it,i){var p=parseFloat(document.getElementById('cot-precio-'+i)?.value||0)||0;neto+=p*(parseFloat(it.cantidad)||1);});
+  neto+=parseFloat(document.getElementById('cot-despacho')?.value||0)||0;
+  var iva=Math.round(neto*0.19);var total=neto+iva;
+  var fmt=function(n){return '$ '+n.toLocaleString('es-CL');};
+  document.getElementById('cot-neto').textContent=fmt(neto);
+  document.getElementById('cot-iva').textContent=fmt(iva);
+  document.getElementById('cot-total').textContent=fmt(total);
+}
+function guardarCot(){
+  if(!_licNow)return;
+  localStorage.setItem('cot_'+_licNow.codigo,JSON.stringify({nombre_cot:document.getElementById('cot-nombre-cot').value,detalle:document.getElementById('cot-detalle').value}));
+  _cotItems.forEach(function(it,i){localStorage.setItem('cot_item_'+_licNow.codigo+'_'+i,JSON.stringify({precio:document.getElementById('cot-precio-'+i)?.value||0,spec:document.getElementById('cot-spec-'+i)?.value||'',com:document.getElementById('cot-com-'+i)?.value||''}));});
+  toast('Borrador guardado ✓','green');
+}
+function irAPostular(){guardarCot();if(_licNow&&_licNow.link){window.open(_licNow.link,'_blank');toast('Abriendo Mercado Público...','blue');}}
+function agregarDocs(input){var files=Array.from(input.files);_cotDocs=_cotDocs.concat(files);document.getElementById('cot-docs-list').innerHTML=_cotDocs.map(function(f,i){return '<div style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid #e5e7eb"><span>📄</span><span style="flex:1;font-size:0.78rem">'+f.name+'</span><button onclick="_cotDocs.splice('+i+',1);agregarDocs({files:[]})" style="background:none;border:none;color:#dc2626;cursor:pointer">✕</button></div>';}).join('');}
+function abrirCotizacionDesdeDetalle(){
+  if(!_licNow)return;
+  fetch('/api/detalle/'+_licNow.codigo).then(function(r){return r.json();}).then(function(d){abrirCotizacion(_licNow,d.items||[]);}).catch(function(){abrirCotizacion(_licNow,[]);});
 }
 
-function guardarCot() {
-  if (!_licNow) return;
-  var data = {
-    nombre_cot: document.getElementById('cot-nombre-cot').value,
-    detalle: document.getElementById('cot-detalle').value,
-    responsable: document.getElementById('cot-responsable').value,
-    cotizador: document.getElementById('cot-cotizador').value,
-  };
-  localStorage.setItem('cot_'+_licNow.codigo, JSON.stringify(data));
-  // Guardar items
-  _cotItems.forEach(function(it, i) {
-    var itemData = {
-      precio: document.getElementById('cot-precio-'+i)?.value||0,
-      spec: document.getElementById('cot-spec-'+i)?.value||'',
-      com: document.getElementById('cot-com-'+i)?.value||''
-    };
-    localStorage.setItem('cot_item_'+_licNow.codigo+'_'+i, JSON.stringify(itemData));
-  });
-  toast('Borrador guardado ✓', 'green');
-}
-
-function irAPostular() {
-  guardarCot();
-  if (_licNow && _licNow.link) {
-    window.open(_licNow.link, '_blank');
-    toast('Abriendo Mercado Público...', 'blue');
-  }
-}
-
-function agregarDocs(input) {
-  var files = Array.from(input.files);
-  _cotDocs = _cotDocs.concat(files);
-  var list = document.getElementById('cot-docs-list');
-  list.innerHTML = _cotDocs.map(function(f, i) {
-    return '<div style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid #e5e7eb">' +
-      '<span>📄</span>' +
-      '<span style="flex:1;font-size:0.78rem">'+f.name+'</span>' +
-      '<button onclick="_cotDocs.splice('+i+',1);agregarDocs({files:[]})" style="background:none;border:none;color:#dc2626;cursor:pointer;font-size:0.82rem">✕</button>' +
-    '</div>';
-  }).join('');
-}
-
-function abrirCotizacionDesdeDetalle() {
-  if (!_licNow) return;
-  var items = [];
-  var itemEls = document.querySelectorAll('#d-items .item-card');
-  // Try to get items from already loaded detail
-  itemEls.forEach(function(el) {
-    var nameEl = el.querySelector('div:last-child');
-    var metaEl = el.querySelector('div:first-child');
-    if (nameEl) items.push({
-      descripcion: nameEl.textContent,
-      nombre: '',
-      cantidad: 1,
-      unidad: '',
-      codigo: ''
-    });
-  });
-  // If no items loaded yet, fetch them
-  if (!items.length) {
-    fetch('/api/detalle/'+_licNow.codigo)
-      .then(function(r){return r.json();})
-      .then(function(d){abrirCotizacion(_licNow, d.items||[]);})
-      .catch(function(){abrirCotizacion(_licNow, []);});
-  } else {
-    abrirCotizacion(_licNow, items);
-  }
-}
-
-// ── GESTIÓN ──────────────────────────────────────────────────────────────────
-function getMisLics(){
-  return allLics.filter(function(l){
-    return localStorage.getItem('e_'+l.codigo);
-  });
-}
-
+// ── GESTIÓN ───────────────────────────────────────────────────────────────────
+function parseMonto(m){if(!m)return 0;return parseInt((m+'').replace(/[^0-9]/g,''))||0;}
+function fmtMonto(n){if(!n)return '—';return '$'+n.toLocaleString('es-CL');}
+function getMisLics(){return allLics.filter(function(l){return !!localStorage.getItem('e_'+l.codigo);});}
 function renderGestion(){
-  var filtro=document.getElementById('g-filtro').value;
-  var lics=getMisLics();
-  if(filtro) lics=lics.filter(function(l){return localStorage.getItem('e_'+l.codigo)===filtro;});
-
-  // Contadores
+  var filtro=document.getElementById('g-filtro')?document.getElementById('g-filtro').value:'';
   var all=getMisLics();
+  var lics=filtro?all.filter(function(l){return localStorage.getItem('e_'+l.codigo)===filtro;}):all;
+  var estLabels={postulado:'✅ Postulado',adjudicado:'🏆 Adjudicado',no_adj:'❌ No adjudicado',revisando:'👁 Revisando'};
   document.getElementById('g-postuladas').textContent=all.filter(function(l){return localStorage.getItem('e_'+l.codigo)==='postulado';}).length;
   document.getElementById('g-ganadas').textContent=all.filter(function(l){return localStorage.getItem('e_'+l.codigo)==='adjudicado';}).length;
   document.getElementById('g-no-adj').textContent=all.filter(function(l){return localStorage.getItem('e_'+l.codigo)==='no_adj';}).length;
   document.getElementById('g-revisando').textContent=all.filter(function(l){return localStorage.getItem('e_'+l.codigo)==='revisando';}).length;
-
-  // Resumen financiero
   var postuladas=all.filter(function(l){return ['postulado','adjudicado','no_adj'].includes(localStorage.getItem('e_'+l.codigo));});
   var ganadas=all.filter(function(l){return localStorage.getItem('e_'+l.codigo)==='adjudicado';});
   var montoPost=postuladas.reduce(function(s,l){return s+parseMonto(l.monto);},0);
@@ -802,250 +733,146 @@ function renderGestion(){
   document.getElementById('g-total-gan').textContent=fmtMonto(montoGan);
   document.getElementById('g-tasa').textContent=tasa+'%';
   document.getElementById('g-prom').textContent=fmtMonto(prom);
-
-  // Lista
-  if(!lics.length){
-    document.getElementById('g-lista').innerHTML=empty('Sin licitaciones con seguimiento');
-    return;
-  }
+  if(!lics.length){document.getElementById('g-lista').innerHTML=empty('Sin licitaciones con seguimiento.<br>Abre el detalle y marca el estado.');return;}
   document.getElementById('g-lista').innerHTML=lics.map(function(l){
     var est=localStorage.getItem('e_'+l.codigo)||'';
     var nota=localStorage.getItem('n_'+l.codigo)||'';
-    var estLabel={postulado:'✅ Postulado',adjudicado:'🏆 Adjudicado',no_adj:'❌ No adjudicado',revisando:'👁 Revisando'}[est]||est;
-    var estClass={postulado:'postulado',adjudicado:'adjudicado',no_adj:'no_adj',revisando:'revisando'}[est]||'';
-    var cs='';if(l.cierre){var d=(new Date(l.cierre)-new Date())/(864e5);cs=d<1?'lcl u':d<3?'lcl p':'lcl';}
-    return '<div class="li" onclick="abrirDetalle(''+l.codigo+'')" style="cursor:pointer">'+
+    var cs='';if(l.cierre){var d2=(new Date(l.cierre)-new Date())/(864e5);cs=d2<1?'u':d2<3?'p':'';}
+    return '<div class="li" onclick="abrirDetalle(''+l.codigo+'')">'+
       '<div class="prio '+(est==='adjudicado'?'b':est==='postulado'?'m':'a')+'"></div>'+
-      '<div>'+
-        '<div class="lc">'+l.codigo+'</div>'+
-        '<div class="ln">'+l.nombre+'</div>'+
-        '<div class="lo">🏛 '+l.organismo+'</div>'+
-        '<div class="ltags">'+
-          '<span class="estado-badge '+estClass+'">'+estLabel+'</span>'+
-          (nota?'<span class="tag pb">📝 Con notas</span>':'')+
-        '</div>'+
-        (nota?'<div style="font-size:0.7rem;color:var(--text2);margin-top:0.25rem;font-style:italic">'+nota.substring(0,60)+(nota.length>60?'...':'')+'</div>':'')+
+      '<div><div class="lc">'+l.codigo+'</div><div class="ln">'+l.nombre+'</div><div class="lo">🏛 '+l.organismo+'</div>'+
+      '<div class="ltags"><span class="estado-badge '+est+'">'+estLabels[est]+'</span>'+(nota?'<span class="tag pb">📝 Notas</span>':'')+'</div>'+
+      (nota?'<div style="font-size:0.7rem;color:var(--text2);margin-top:0.2rem;font-style:italic">'+nota.substring(0,70)+(nota.length>70?'...':'')+'</div>':'')+
       '</div>'+
-      '<div class="lr">'+
-        '<div class="lm">'+l.monto+'</div>'+
-        (l.cierre?'<div class="'+cs+'">'+new Date(l.cierre).toLocaleDateString('es-CL')+'</div>':'')+
-      '</div>'+
+      '<div class="lr"><div class="lm">'+l.monto+'</div>'+(l.cierre?'<div class="lcl '+cs+'">'+new Date(l.cierre).toLocaleDateString('es-CL')+'</div>':'')+'</div>'+
     '</div>';
   }).join('');
-
-  // Próximas a cerrar (postuladas activas)
   var ahora=new Date();
-  var proximas=all.filter(function(l){
-    var est=localStorage.getItem('e_'+l.codigo);
-    return est==='postulado'&&l.cierre&&new Date(l.cierre)>ahora;
-  }).sort(function(a,b){return new Date(a.cierre)-new Date(b.cierre);}).slice(0,5);
-  document.getElementById('g-cierres-post').innerHTML=proximas.length?proximas.map(function(l){
-    var d=Math.ceil((new Date(l.cierre)-ahora)/(864e5));
-    var c=d<=1?'u':d<=3?'p':'n';
-    return '<div class="ci" onclick="abrirDetalle(''+l.codigo+'')" style="cursor:pointer">'+
-      '<div class="cd '+c+'">'+(d<=0?'HOY':d+'d')+'</div>'+
-      '<div style="flex:1;min-width:0"><div style="font-size:0.75rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+l.nombre+'</div>'+
-      '<div style="font-size:0.65rem;color:var(--green);font-family:var(--mono)">'+l.monto+'</div></div>'+
-    '</div>';
-  }).join(''):'<div style="padding:1rem 1.3rem;color:var(--text3);font-size:0.75rem">Sin postulaciones próximas a cerrar</div>';
+  var proximas=all.filter(function(l){return localStorage.getItem('e_'+l.codigo)==='postulado'&&l.cierre&&new Date(l.cierre)>ahora;}).sort(function(a,b){return new Date(a.cierre)-new Date(b.cierre);}).slice(0,5);
+  document.getElementById('g-cierres-post').innerHTML=proximas.length?proximas.map(function(l){var d3=Math.ceil((new Date(l.cierre)-ahora)/(864e5));var c=d3<=1?'u':d3<=3?'p':'n';return '<div class="ci" onclick="abrirDetalle(''+l.codigo+'')"><div class="cd '+c+'">'+(d3<=0?'HOY':d3+'d')+'</div><div style="flex:1;min-width:0"><div style="font-size:0.75rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+l.nombre+'</div><div style="font-size:0.65rem;color:var(--green);font-family:var(--mono)">'+l.monto+'</div></div></div>';}).join(''):'<div style="padding:1rem 1.3rem;color:var(--text3);font-size:0.75rem">Sin postulaciones próximas</div>';
 }
 
-function parseMonto(m){
-  if(!m)return 0;
-  return parseInt((m+'').replace(/[^0-9]/g,''))||0;
-}
-function fmtMonto(n){
-  if(!n)return '—';
-  return '$'+n.toLocaleString('es-CL');
-}
-
-// ── INTELIGENCIA ─────────────────────────────────────────────────────────────
+// ── INTELIGENCIA ──────────────────────────────────────────────────────────────
 function renderInteligencia(){
   if(!allLics.length)return;
-
-  // Organismos únicos
   var orgs={};
-  allLics.forEach(function(l){
-    var o=l.organismo||'—';
-    orgs[o]=(orgs[o]||0)+1;
-  });
+  allLics.forEach(function(l){var o=l.organismo||'—';orgs[o]=(orgs[o]||0)+1;});
   var orgsSorted=Object.entries(orgs).sort(function(a,b){return b[1]-a[1];});
   document.getElementById('i-orgs').textContent=orgsSorted.length;
-
-  // Promedio competidores (de los que tienen cierre próximo como proxy)
-  document.getElementById('i-prom-comp').textContent='—';
-
-  // Monto promedio
+  document.getElementById('i-total').textContent=allLics.length;
   var montos=allLics.map(function(l){return parseMonto(l.monto);}).filter(function(m){return m>0;});
   var promMonto=montos.length?Math.round(montos.reduce(function(a,b){return a+b;},0)/montos.length):0;
   document.getElementById('i-prom-monto').textContent=fmtMonto(promMonto);
-
-  // Lista organismos
-  document.getElementById('i-orgs-lista').innerHTML=orgsSorted.slice(0,10).map(function(e,i){
+  document.getElementById('i-orgs-lista').innerHTML=orgsSorted.slice(0,10).map(function(e){
     var pct=Math.round(e[1]/allLics.length*100);
-    return '<div class="comp-row">'+
-      '<div>'+
-        '<div style="font-size:0.78rem;font-weight:500">'+e[0]+'</div>'+
-        '<div style="height:4px;background:var(--border);border-radius:2px;margin-top:4px;width:100%">'+
-          '<div style="height:4px;background:var(--blue);border-radius:2px;width:'+Math.min(pct*3,100)+'%"></div>'+
-        '</div>'+
-      '</div>'+
-      '<div style="font-family:var(--mono);font-size:0.75rem;color:var(--blue);white-space:nowrap">'+e[1]+' licit.</div>'+
-      '<div style="font-family:var(--mono);font-size:0.68rem;color:var(--text3)">'+pct+'%</div>'+
-    '</div>';
+    return '<div class="comp-row"><div style="flex:1;min-width:0"><div style="font-size:0.78rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+e[0]+'</div><div style="height:3px;background:var(--border);border-radius:2px;margin-top:5px"><div style="height:3px;background:var(--blue);border-radius:2px;width:'+Math.min(pct*4,100)+'%"></div></div></div><div style="font-family:var(--mono);font-size:0.72rem;color:var(--blue);white-space:nowrap;flex-shrink:0">'+e[1]+' licit.</div></div>';
   }).join('');
-
-  // Productos más solicitados (keywords en nombres)
-  var keywords=['señaletica','señalética','letrero','letreros','señalizacion','señalización','vinilo','rotulo','totem'];
+  var keywords=['señaletica','señalética','letrero','letreros','señalizacion','señalización','rotulo','rótulo','vinilo','totem'];
   var kwCount={};
-  allLics.forEach(function(l){
-    var n=(l.nombre||'').toLowerCase();
-    keywords.forEach(function(kw){
-      if(n.includes(kw)) kwCount[kw]=(kwCount[kw]||0)+1;
-    });
-  });
+  allLics.forEach(function(l){var n=(l.nombre||'').toLowerCase();keywords.forEach(function(kw){if(n.includes(kw))kwCount[kw]=(kwCount[kw]||0)+1;});});
   var kwSorted=Object.entries(kwCount).sort(function(a,b){return b[1]-a[1];});
-  document.getElementById('i-productos-lista').innerHTML=kwSorted.length?kwSorted.map(function(e){
-    return '<div class="comp-row">'+
-      '<div style="font-size:0.78rem;font-weight:500;font-family:var(--mono)">'+e[0]+'</div>'+
-      '<div style="font-family:var(--mono);font-size:0.75rem;color:var(--cyan)">'+e[1]+' veces</div>'+
-    '</div>';
-  }).join(''):'<div style="padding:1.5rem;text-align:center;color:var(--text3);font-size:0.75rem">Sin datos suficientes</div>';
-
-  // Gráfico de actividad por día
-  var hoy=new Date();
-  var dias={};
-  for(var i=29;i>=0;i--){
-    var d=new Date(hoy);d.setDate(d.getDate()-i);
-    dias[d.toISOString().split('T')[0]]=0;
-  }
-  allLics.forEach(function(l){
-    if(!l.fecha_scraping)return;
-    var d=l.fecha_scraping.split('T')[0];
-    if(dias.hasOwnProperty(d))dias[d]++;
-  });
-  var vals=Object.values(dias);
-  var maxVal=Math.max.apply(null,vals)||1;
-  var keys=Object.keys(dias);
-  document.getElementById('i-bars').innerHTML=vals.map(function(v,i){
-    var h=Math.max(Math.round(v/maxVal*100),2);
-    var color=v>5?'var(--blue)':v>0?'var(--cyan)':'var(--border2)';
-    return '<div title="'+keys[i]+': '+v+' licit." style="flex:1;height:'+h+'%;background:'+color+';border-radius:2px 2px 0 0;cursor:default"></div>';
-  }).join('');
-  // Labels cada 5 días
-  var labels=keys.filter(function(_,i){return i%5===0||i===keys.length-1;}).map(function(k){
-    var d=new Date(k);return (d.getDate())+'/'+(d.getMonth()+1);
-  });
-  document.getElementById('i-bar-labels').innerHTML=labels.map(function(l){return '<span>'+l+'</span>';}).join('');
+  document.getElementById('i-kw-lista').innerHTML=kwSorted.length?kwSorted.map(function(e){return '<div class="comp-row"><div style="font-size:0.78rem;font-family:var(--mono);flex:1">'+e[0]+'</div><div style="font-family:var(--mono);font-size:0.72rem;color:var(--cyan)">'+e[1]+' veces</div></div>';}).join(''):'<div style="padding:1.5rem;text-align:center;color:var(--text3);font-size:0.75rem">Sin datos suficientes aún</div>';
+  var hoy=new Date();var dias={};
+  for(var i=29;i>=0;i--){var d=new Date(hoy);d.setDate(d.getDate()-i);dias[d.toISOString().split('T')[0]]=0;}
+  allLics.forEach(function(l){if(!l.fecha_scraping)return;var dk=l.fecha_scraping.split('T')[0];if(dias.hasOwnProperty(dk))dias[dk]++;});
+  var vals=Object.values(dias);var maxVal=Math.max.apply(null,vals)||1;var keys=Object.keys(dias);
+  document.getElementById('i-bars').innerHTML=vals.map(function(v,i){var h=Math.max(Math.round(v/maxVal*100),2);var color=v>5?'var(--blue)':v>0?'var(--cyan)':'var(--border2)';return '<div title="'+keys[i]+': '+v+'" style="flex:1;height:'+h+'%;background:'+color+';border-radius:2px 2px 0 0"></div>';}).join('');
+  var labelKeys=keys.filter(function(_,i){return i===0||i===7||i===14||i===21||i===29;});
+  document.getElementById('i-bar-labels').innerHTML=labelKeys.map(function(k){var d2=new Date(k);return '<span>'+(d2.getDate())+'/'+(d2.getMonth()+1)+'</span>';}).join('');
 }
-setInterval(cargarTodo,5*60*1000);cargarKW();
 
-// Auto-abrir detalle si viene desde link de WhatsApp
+// ── REDIRECT ──────────────────────────────────────────────────────────────────
 async function checkRedirect(){
-  try{
-    var r=await fetch('/api/redirect-codigo');
-    var d=await r.json();
-    if(d.codigo){
-      // Esperar que carguen las licitaciones y abrir detalle
-      setTimeout(function(){
-        var l=allLics.find(function(x){return x.codigo===d.codigo;});
-        if(l){abrirDetalle(d.codigo);}
-        else{toast('Licitación '+d.codigo+' no encontrada en panel','orange');}
-      },2000);
-    }
-  }catch(e){}
+  try{var r=await fetch('/api/redirect-codigo');var d=await r.json();if(d.codigo){setTimeout(function(){var l=allLics.find(function(x){return x.codigo===d.codigo;});if(l)abrirDetalle(d.codigo);else toast('Licitación '+d.codigo+' no encontrada','orange');},2000);}}catch(e){}
 }
-checkRedirect();
 
+
+// ── CALENDARIO ───────────────────────────────────────────────────────────────
+var _calMes = new Date().getMonth();
+var _calAnio = new Date().getFullYear();
+
+function calMes(dir){
+  _calMes += dir;
+  if(_calMes > 11){_calMes=0;_calAnio++;}
+  if(_calMes < 0){_calMes=11;_calAnio--;}
+  renderCalendario();
+}
+
+function renderCalendario(){
+  var meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  document.getElementById('cal-titulo').textContent='📅 Calendario de cierres — '+meses[_calMes]+' '+_calAnio;
+
+  var primerDia = new Date(_calAnio, _calMes, 1);
+  var ultimoDia = new Date(_calAnio, _calMes+1, 0);
+  var hoy = new Date();
+
+  // Agrupar licitaciones por día de cierre
+  var licsXDia = {};
+  allLics.forEach(function(l){
+    if(!l.cierre)return;
+    var d = new Date(l.cierre);
+    if(d.getFullYear()===_calAnio && d.getMonth()===_calMes){
+      var key = d.getDate();
+      if(!licsXDia[key])licsXDia[key]=[];
+      licsXDia[key].push(l);
+    }
+  });
+
+  // Primer día de semana (0=lun)
+  var startDow = (primerDia.getDay()+6)%7;
+  var html = '';
+
+  // Celdas vacías
+  for(var i=0;i<startDow;i++) html += '<div class="cal-empty"></div>';
+
+  // Días del mes
+  for(var d=1;d<=ultimoDia.getDate();d++){
+    var esHoy = hoy.getDate()===d && hoy.getMonth()===_calMes && hoy.getFullYear()===_calAnio;
+    var lics = licsXDia[d]||[];
+    var urgencia = '';
+    if(lics.length){
+      var diffs = lics.map(function(l){return (new Date(l.cierre)-hoy)/864e5;});
+      var minD = Math.min.apply(null,diffs);
+      urgencia = minD<1?'red':minD<7?'orange':'blue';
+    }
+    var cls = 'cal-day'+(esHoy?' today':'')+(lics.length?' has-event':'');
+    html += '<div class="'+cls+'" onclick="verDiaCalendario('+d+')">';
+    html += '<div class="cal-num'+(esHoy?' today':'')+'">'+d+'</div>';
+    lics.slice(0,3).forEach(function(l){
+      var dv=(new Date(l.cierre)-hoy)/864e5;
+      var cl=dv<1?'red':dv<7?'orange':'blue';
+      html += '<div class="cal-event '+cl+'">'+l.nombre.substring(0,25)+'</div>';
+    });
+    if(lics.length>3) html += '<div style="font-size:0.5rem;color:var(--text3);font-family:var(--mono)">+' +(lics.length-3)+' más</div>';
+    html += '</div>';
+  }
+
+  document.getElementById('cal-grid').innerHTML=html;
+}
+
+function verDiaCalendario(dia){
+  var lics = allLics.filter(function(l){
+    if(!l.cierre)return false;
+    var d=new Date(l.cierre);
+    return d.getDate()===dia && d.getMonth()===_calMes && d.getFullYear()===_calAnio;
+  });
+  var meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  var det=document.getElementById('cal-detalle-dia');
+  document.getElementById('cal-dia-titulo').textContent=dia+' de '+meses[_calMes]+' '+_calAnio;
+  document.getElementById('cal-dia-sub').textContent=lics.length+' licitacion'+(lics.length!==1?'es':'')+' cierran este día';
+  det.style.display=lics.length?'block':'none';
+  document.getElementById('cal-dia-lista').innerHTML=lics.length?lics.map(lic).join(''):empty('Sin licitaciones este día');
+  if(lics.length) det.scrollIntoView({behavior:'smooth'});
+}
+
+// ── FIX FILTRO DÍAS EN GESTIÓN ───────────────────────────────────────────────
+// El filtro de días en gestión filtra por fecha_scraping, no por cierre
+// Ya está correcto en renderGestion — el select g-filtro filtra por estado
+// El filtro de días de licitaciones (f-dia) solo aplica en la pestaña licitaciones
+setInterval(cargarTodo,5*60*1000);
+cargarKW();
+checkRedirect();
 cargarTodo();
 </script>
-
-<!-- MODAL COTIZACIÓN -->
-<div class="cot-modal" id="modal-cot" style="display:none">
-  <div class="cot-box">
-    <div class="cot-head">
-      <div>
-        <div class="cot-head-title" id="cot-id">—</div>
-        <div class="cot-head-name" id="cot-nombre">—</div>
-        <div class="cot-head-org" id="cot-org">—</div>
-      </div>
-      <button onclick="cerrarCot()" style="background:none;border:1px solid #e5e7eb;border-radius:6px;padding:0.3rem 0.7rem;cursor:pointer;font-size:0.82rem;color:#374151">✕ Cerrar</button>
-    </div>
-    <div class="cot-body">
-      <!-- Info general -->
-      <div class="cot-section">
-        <div class="cot-section-title">Información general</div>
-        <div class="cot-section-sub">En esta sección puedes completar información general de tu postulación.</div>
-        <div class="cot-field">
-          <label class="cot-label">Nombre Cotización <span class="cot-badge opt">Opcional</span></label>
-          <input class="cot-input" id="cot-nombre-cot" placeholder="Escribe un nombre para tu cotización">
-        </div>
-        <div class="cot-field">
-          <label class="cot-label">Detalle de cotización <span class="cot-badge obl">Obligatorio</span></label>
-          <textarea class="cot-textarea" id="cot-detalle" placeholder="Ingresa información breve que describa y complemente tu cotización"></textarea>
-        </div>
-        <div class="cot-row">
-          <div class="cot-field" style="margin:0">
-            <label class="cot-label">Responsable</label>
-            <input class="cot-input" id="cot-responsable" value="Young">
-          </div>
-          <div class="cot-field" style="margin:0">
-            <label class="cot-label">Cotizador</label>
-            <input class="cot-input" id="cot-cotizador" value="Young">
-          </div>
-          <div class="cot-field" style="margin:0">
-            <label class="cot-label">Fecha vigencia <span class="cot-badge obl">Obligatorio</span></label>
-            <input class="cot-input" type="date" id="cot-fvigencia">
-          </div>
-          <div class="cot-field" style="margin:0">
-            <label class="cot-label">Fecha límite</label>
-            <input class="cot-input" type="date" id="cot-flimite">
-          </div>
-          <div class="cot-field" style="margin:0">
-            <label class="cot-label">Fecha de cierre</label>
-            <input class="cot-input" id="cot-fcierre" readonly style="background:#f3f4f6;color:#6b7280">
-          </div>
-        </div>
-      </div>
-      <!-- Items -->
-      <div class="cot-section">
-        <div class="cot-section-title">Items</div>
-        <div class="cot-section-sub">En esta sección puedes completar la información de precios por cada item al cual deseas postular.</div>
-        <div id="cot-items-list"></div>
-        <div class="cot-field">
-          <label class="cot-label">Valor de despacho</label>
-          <div class="cot-price-prefix">
-            <span class="cot-price-sym">$</span>
-            <input class="cot-price-input" type="number" id="cot-despacho" value="0" oninput="calcTotales()" style="flex:1">
-          </div>
-        </div>
-        <div class="cot-totals">
-          <div class="cot-total-row sub"><span>Total neto</span><span id="cot-neto">$ 0</span></div>
-          <div class="cot-total-row sub"><span>IVA (19%)</span><span id="cot-iva">$ 0</span></div>
-          <div class="cot-total-row"><span>TOTAL</span><span id="cot-total">$ 0</span></div>
-        </div>
-      </div>
-      <!-- Documentos -->
-      <div class="cot-section">
-        <div class="cot-section-title">Documentos <span class="cot-badge opt" style="font-size:0.7rem">Opcional</span></div>
-        <div class="cot-section-sub">Puedes subir archivos que especifiquen tu cotización.</div>
-        <div class="cot-docs" onclick="document.getElementById('cot-file-input').click()">
-          <div style="font-size:1.5rem;margin-bottom:0.5rem">⊕</div>
-          <div>Arrastra y suelta un archivo</div>
-          <div>o <span style="color:#dc2626;text-decoration:underline">cárgalo desde tus archivos</span></div>
-        </div>
-        <input type="file" id="cot-file-input" style="display:none" multiple onchange="agregarDocs(this)">
-        <div id="cot-docs-list" style="margin-top:0.75rem"></div>
-      </div>
-    </div>
-    <div class="cot-footer">
-      <div class="cot-autosave">💾 Guardado automáticamente en el navegador</div>
-      <div style="display:flex;gap:0.75rem;align-items:center">
-        <button class="btn-guardar-cot" onclick="guardarCot()">Guardar borrador</button>
-        <button class="btn-postular" onclick="irAPostular()">+ Postular en Mercado Público</button>
-      </div>
-    </div>
-  </div>
-</div>
 </body>
 </html>
