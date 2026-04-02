@@ -695,6 +695,24 @@ function abrirCotizacionDesdeDetalle() {
   }
 }
 setInterval(cargarTodo,5*60*1000);cargarKW();
+
+// Auto-abrir detalle si viene desde link de WhatsApp
+async function checkRedirect(){
+  try{
+    var r=await fetch('/api/redirect-codigo');
+    var d=await r.json();
+    if(d.codigo){
+      // Esperar que carguen las licitaciones y abrir detalle
+      setTimeout(function(){
+        var l=allLics.find(function(x){return x.codigo===d.codigo;});
+        if(l){abrirDetalle(d.codigo);}
+        else{toast('Licitación '+d.codigo+' no encontrada en panel','orange');}
+      },2000);
+    }
+  }catch(e){}
+}
+checkRedirect();
+
 cargarTodo();
 </script>
 
