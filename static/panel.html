@@ -493,6 +493,102 @@ if(tab==='post') renderCotEnTab();
 if(tab==='analisis') renderAnalisis();
 if(tab==='hist') renderHistorial();
 }
+
+var _cotDocsArr=[];
+function iniciarCotForm(l,items){
+  if(!l)return;
+  var fc=l.cierre?new Date(l.cierre).toLocaleDateString('es-CL'):'—';
+  var el=document.getElementById('cot-fcierre');if(el)el.value=fc;
+  var fv=new Date();fv.setDate(fv.getDate()+30);
+  var efv=document.getElementById('cot-fvigencia');if(efv)efv.value=fv.toISOString().split('T')[0];
+  var fl=new Date();fl.setDate(fl.getDate()+7);
+  var efl=document.getElementById('cot-flimite');if(efl)efl.value=fl.toISOString().split('T')[0];
+  var lnk=document.getElementById('cot-postular-link');if(lnk)lnk.href=l.link||'#';
+  var borrador=localStorage.getItem('cotf_'+l.codigo);
+  if(borrador){
+    var b=JSON.parse(borrador);
+    var en=document.getElementById('cot-nombre-cot');if(en)en.value=b.nombre||'';
+    var ed=document.getElementById('cot-detalle');if(ed)ed.value=b.detalle||'';
+    var er=document.getElementById('cot-responsable');if(er)er.value=b.resp||'Young';
+    var ec=document.getElementById('cot-cotizador');if(ec)ec.value=b.cot||'Young';
+  }
+  _cotItems=items||[];
+  var html=_cotItems.map(function(it,i){
+    var sv=JSON.parse(localStorage.getItem('cotf_item_'+(l.codigo)+'_'+i)||'{}');
+    return '<div style="border:1px solid var(--border);border-radius:8px;padding:1rem;margin-bottom:0.75rem;background:var(--bg3)">'+
+      '<div style="display:flex;gap:0.75rem;align-items:center;margin-bottom:0.5rem">'+
+        (it.codigo?'<span style="font-size:0.65rem;color:var(--text2);font-family:var(--mono)">Cód.: '+it.codigo+'</span>':'')+
+        '<span style="font-size:0.65rem;color:var(--text2)">Cant.: '+it.cantidad+' '+it.unidad+'</span>'+
+      '</div>'+
+      '<div style="font-size:0.8rem;font-weight:500;color:var(--text);margin-bottom:0.75rem;line-height:1.4">'+
+        (it.nombre?'<b>'+it.nombre+'</b> — ':'')+it.descripcion+
+      '</div>'+
+      '<div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:0.75rem">'+
+        '<div><label style="font-size:0.7rem;font-weight:600;color:var(--text);display:block;margin-bottom:0.2rem">Valor unitario</label>'+
+          '<div style="display:flex;align-items:center;border:1px solid var(--border2);border-radius:6px;overflow:hidden;background:var(--bg2)">'+
+            '<span style="padding:0.35rem 0.5rem;color:var(--text2);font-size:0.8rem">$</span>'+
+            '<input type="number" id="cotf-precio-'+i+'" value="'+(sv.precio||0)+'" oninput="calcCotTotales()" style="flex:1;border:none;outline:none;padding:0.35rem 0.4rem;font-size:0.8rem;font-family:var(--mono);color:var(--text);background:transparent">'+
+          '</div></div>'+
+        '<div><label style="font-size:0.7rem;font-weight:600;color:var(--text);display:block;margin-bottom:0.2rem">Especificaciones <span style="font-size:0.6rem;color:var(--text3)">Opcional</span></label>'+
+          '<textarea id="cotf-spec-'+i+'" style="width:100%;border:1px solid var(--border2);border-radius:6px;padding:0.35rem 0.5rem;font-size:0.75rem;outline:none;font-family:inherit;color:var(--text);background:var(--bg2);resize:vertical;min-height:50px" placeholder="Especificaciones de proveedor">'+(sv.spec||'')+'</textarea></div>'+
+        '<div><label style="font-size:0.7rem;font-weight:600;color:var(--text);display:block;margin-bottom:0.2rem">Comentarios</label>'+
+          '<textarea id="cotf-com-'+i+'" style="width:100%;border:1px solid var(--border2);border-radius:6px;padding:0.35rem 0.5rem;font-size:0.75rem;outline:none;font-family:inherit;color:var(--text);background:var(--bg2);resize:vertical;min-height:50px">'+(sv.com||'')+'</textarea></div>'+
+      '</div></div>';
+  }).join('');
+  var el2=document.getElementById('cot-items-list');
+  if(el2)el2.innerHTML=html||'<div style="color:var(--text3);font-size:0.75rem;padding:0.5rem">Sin items — ingresa tu precio en despacho</div>';
+  calcCotTotales();
+  _cotDocsArr=[];
+  var dl=document.getElementById('cot-docs-lista');if(dl)dl.innerHTML='';
+}
+function calcCotTotales(){
+  var neto=0;
+  (_cotItems||[]).forEach(function(it,i){
+    var el=document.getElementById('cotf-precio-'+i);
+    if(el)neto+=(parseFloat(el.value)||0)*(parseFloat(it.cantidad)||1);
+  });
+  var desp=parseFloat((document.getElementById('cot-despacho')||{}).value||0)||0;
+  neto+=desp;
+  var iva=Math.round(neto*0.19);var total=neto+iva;
+  var fmt=function(n){return '$'+n.toLocaleString('es-CL');};
+  var ne=document.getElementById('cot-neto');if(ne)ne.textContent=fmt(neto);
+  var iv=document.getElementById('cot-iva');if(iv)iv.textContent=fmt(iva);
+  var to=document.getElementById('cot-total');if(to)to.textContent=fmt(total);
+  var at=document.getElementById('cot-autosave-txt');if(at)at.textContent='Sin guardar';
+}
+function guardarCotForm(){
+  if(!_licNow)return;
+  var data={
+    nombre:(document.getElementById('cot-nombre-cot')||{}).value||'',
+    detalle:(document.getElementById('cot-detalle')||{}).value||'',
+    resp:(document.getElementById('cot-responsable')||{}).value||'Young',
+    cot:(document.getElementById('cot-cotizador')||{}).value||'Young'
+  };
+  localStorage.setItem('cotf_'+_licNow.codigo,JSON.stringify(data));
+  (_cotItems||[]).forEach(function(it,i){
+    var d={
+      precio:(document.getElementById('cotf-precio-'+i)||{}).value||0,
+      spec:(document.getElementById('cotf-spec-'+i)||{}).value||'',
+      com:(document.getElementById('cotf-com-'+i)||{}).value||''
+    };
+    localStorage.setItem('cotf_item_'+_licNow.codigo+'_'+i,JSON.stringify(d));
+  });
+  var at=document.getElementById('cot-autosave-txt');if(at)at.textContent='Guardado ✓';
+  toast('Borrador guardado ✓','green');
+}
+function agregarDocsCot(input){
+  var files=Array.from(input.files);
+  _cotDocsArr=_cotDocsArr.concat(files);
+  var dl=document.getElementById('cot-docs-lista');
+  if(!dl)return;
+  dl.innerHTML=_cotDocsArr.map(function(f,i){
+    return '<div style="display:flex;align-items:center;gap:0.5rem;padding:0.4rem 0;border-bottom:1px solid var(--border)">'+
+      '<span>📄</span><span style="flex:1;font-size:0.75rem;color:var(--text)">'+f.name+'</span>'+
+      '<button onclick="_cotDocsArr.splice('+i+',1);agregarDocsCot({files:[]})" style="background:none;border:none;color:var(--red);cursor:pointer">✕</button>'+
+    '</div>';
+  }).join('');
+}
+
 function renderCotEnTab() {
 if(!_licNow) return;
 fetch('/api/detalle/'+_licNow.codigo)
