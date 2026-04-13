@@ -522,6 +522,47 @@ function guardarCot(){if(!_licNow)return;localStorage.setItem('cot_'+_licNow.cod
 function irAPostular(){guardarCot();if(_licNow&&_licNow.link){window.open(_licNow.link,'_blank');toast('Abriendo Mercado Público...','blue');}}
 function agregarDocs(input){var files=Array.from(input.files);_cotDocs=_cotDocs.concat(files);document.getElementById('cot-docs-list').innerHTML=_cotDocs.map(function(f,i){return '<div style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid #e5e7eb"><span>📄</span><span style="flex:1;font-size:.78rem">'+f.name+'</span><button onclick="_cotDocs.splice('+i+',1);agregarDocs({files:[]})" style="background:none;border:none;color:#dc2626;cursor:pointer">✕</button></div>';}).join('');}
 function abrirCotizacionDesdeDetalle(){if(!_licNow)return;fetch('/api/detalle/'+_licNow.codigo).then(function(r){return r.json();}).then(function(d){abrirCotizacion(_licNow,d.items||[]);}).catch(function(){abrirCotizacion(_licNow,[]);});}
+function switchTab(tab,btn){
+  document.querySelectorAll('.det-tab').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.det-pane').forEach(function(p){p.classList.remove('active');});
+  if(btn)btn.classList.add('active');
+  var pane=document.getElementById('pane-'+tab);
+  if(pane)pane.classList.add('active');
+  if(tab==='post')renderPostTab();
+  if(tab==='analisis')renderAnalisisTab();
+  if(tab==='hist')renderHistTab();
+}
+function renderAnalisisTab(){
+  if(!_licNow)return;
+  var montos=allLics.filter(function(l){return l.organismo===_licNow.organismo;}).map(function(l){return parseMonto(l.monto);}).filter(function(m){return m>0;});
+  if(montos.length){
+    var mn=Math.min.apply(null,montos),mx=Math.max.apply(null,montos),av=Math.round(montos.reduce(function(a,b){return a+b;},0)/montos.length);
+    document.getElementById('an-min').textContent=fmtMonto(mn);
+    document.getElementById('an-avg').textContent=fmtMonto(av);
+    document.getElementById('an-max').textContent=fmtMonto(mx);
+  } else {
+    ['an-min','an-avg','an-max'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='Sin datos';});
+  }
+  var org=allLics.filter(function(l){return l.organismo===_licNow.organismo&&l.codigo!==_licNow.codigo;}).slice(0,5);
+  var oLista=document.getElementById('an-org-lista');
+  if(oLista)oLista.innerHTML=org.length?'<div class="ll">'+org.map(lic).join('')+'</div>':'<div style="padding:1.5rem;text-align:center;color:var(--text3);font-size:.75rem">Sin otras licitaciones de este organismo</div>';
+  var rec=allLics.filter(function(l){return l.codigo!==_licNow.codigo;}).slice(0,5);
+  var rLista=document.getElementById('an-recientes');
+  if(rLista)rLista.innerHTML=rec.length?'<div class="ll">'+rec.map(lic).join('')+'</div>':'<div style="padding:1.5rem;text-align:center;color:var(--text3);font-size:.75rem">Sin datos</div>';
+}
+function renderHistTab(){
+  if(!_licNow)return;
+  var words=(_licNow.nombre||'').toLowerCase().split(' ').filter(function(w){return w.length>4;});
+  var sim=allLics.filter(function(l){
+    if(l.codigo===_licNow.codigo)return false;
+    if(l.organismo===_licNow.organismo)return true;
+    var n=(l.nombre||'').toLowerCase();
+    return words.some(function(w){return n.includes(w);});
+  }).slice(0,20);
+  var hLista=document.getElementById('hist-lista');
+  if(hLista)hLista.innerHTML=sim.length?'<div class="ll">'+sim.map(lic).join('')+'</div>':empty('Sin licitaciones similares en el historial');
+}
+
 function renderPostTab(){
 if(!_licNow)return;
 var el=document.getElementById('pane-post-content');
@@ -561,7 +602,7 @@ html+='<div style="margin-bottom:1rem"><label style="font-size:.78rem;font-weigh
 html+='<div style="border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:1.5rem"><div style="display:flex;justify-content:space-between;padding:.6rem 1rem;border-bottom:1px solid var(--border);font-size:0.85rem"><span style="color:var(--text2)">Total neto</span><span id="ti-neto" style="font-family:var(--mono);font-weight:600">$ 0</span></div><div style="display:flex;justify-content:space-between;padding:.6rem 1rem;border-bottom:1px solid var(--border);font-size:0.85rem"><span style="color:var(--text2)">IVA (19%)</span><span id="ti-iva" style="font-family:var(--mono)">$ 0</span></div><div style="display:flex;justify-content:space-between;padding:.7rem 1rem;font-size:0.95rem;font-weight:700;background:#111;color:#fff"><span>TOTAL</span><span id="ti-total" style="font-family:var(--mono)">$ 0</span></div></div>';
 html+='<div style="font-size:1rem;font-weight:700;margin-bottom:.2rem">Documentos <span style="font-size:.62rem;padding:0.1rem 0.4rem;border-radius:4px;background:rgba(26,127,75,0.1);color:var(--green)">Opcional</span></div>';
 html+='<div style="font-size:.72rem;color:var(--text2);margin-bottom:.75rem">Puedes subir archivos que especifiquen tu cotización.</div>';
-html+='<div onclick="document.getElementById('ti-file').click()" style="border:2px dashed var(--border2);border-radius:8px;padding:2rem;text-align:center;color:var(--text2);font-size:.82rem;cursor:pointer"><div style="font-size:1.5rem;margin-bottom:.5rem">⊕</div><div>Arrastra y suelta un archivo</div><div>o <span style="color:var(--green);text-decoration:underline">cárgalo desde tus archivos</span></div></div>';
+html+='<div onclick="document.getElementById(\'ti-file\').click()" style="border:2px dashed var(--border2);border-radius:8px;padding:2rem;text-align:center;color:var(--text2);font-size:.82rem;cursor:pointer"><div style="font-size:1.5rem;margin-bottom:.5rem">⊕</div><div>Arrastra y suelta un archivo</div><div>o <span style="color:var(--green);text-decoration:underline">cárgalo desde tus archivos</span></div></div>';
 html+='<input type="file" id="ti-file" style="display:none" multiple>';
 html+='<div id="ti-docs" style="margin-top:0.5rem"></div>';
 html+='<div style="display:flex;align-items:center;justify-content:space-between;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border)"><div style="font-size:.72rem;color:var(--text3)">💾 Guardado automáticamente en el navegador</div><div style="display:flex;gap:0.75rem"><button onclick="guardarTabCot()" style="background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:0.55rem 1.1rem;font-size:.82rem;cursor:pointer;font-family:inherit;color:var(--text)">Guardar borrador</button><a href="'+(_licNow.link||'#')+'" target="_blank" style="background:#dc2626;color:#fff;border-radius:8px;padding:0.55rem 1.3rem;font-size:.82rem;font-weight:700;text-decoration:none;display:inline-flex;align-items:center">+ Postular en Mercado Público</a></div></div></div>';
