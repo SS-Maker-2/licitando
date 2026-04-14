@@ -457,46 +457,61 @@ function verDiaC(dia){var lics=allLics.filter(function(l){if(!l.cierre)return fa
 
 async function cargarKW(){try{var r=await fetch('/api/keywords');var d=await r.json();_kwIncluir=d.palabras_clave||[];_kwExcluir=d.palabras_excluir||[];renderKW();}catch(e){}}
 setInterval(cargarTodo,5*60*1000);cargarKW();checkRedirect();cargarTodo();
-</script>n nombre para tu cotización"></div>
- <div class="cot-field"><label class="cot-label">Detalle de cotización <span class="cot-badge obl">Obligatorio</span></label><textarea class="cot-textarea" id="cot-detalle" placeholder="Ingresa información breve que describa y complemente tu cotización"></textarea></div>
- <div class="cot-row">
- <div class="cot-field" style="margin:0"><label class="cot-label">Responsable</label><input class="cot-input" id="cot-responsable" value="Young"></div>
- <div class="cot-field" style="margin:0"><label class="cot-label">Cotizador</label><input class="cot-input" id="cot-cotizador" value="Young"></div>
- <div class="cot-field" style="margin:0"><label class="cot-label">Fecha vigencia <span class="cot-badge obl">Obligatorio</span></label><input class="cot-input" type="date" id="cot-fvigencia"></div>
- <div class="cot-field" style="margin:0"><label class="cot-label">Fecha límite</label><input class="cot-input" type="date" id="cot-flimite"></div>
- <div class="cot-field" style="margin:0"><label class="cot-label">Fecha de cierre</label><input class="cot-input" id="cot-fcierre" readonly style="background:#f3f4f6;color:#6b7280"></div>
- </div>
- </div>
- <div class="cot-section">
- <div class="cot-section-title">Items</div>
- <div class="cot-section-sub">Completa la información de precios por cada item al cual deseas postular.</div>
- <div id="cot-items-list"></div>
- <div class="cot-field"><label class="cot-label">Valor de despacho</label><div class="cot-price-prefix"><span class="cot-price-sym">$</span><input class="cot-price-input" type="number" id="cot-despacho" value="0" oninput="calcTotales()" style="flex:1"></div></div>
- <div class="cot-totals">
- <div class="cot-total-row sub"><span>Total neto</span><span id="cot-neto">$ 0</span></div>
- <div class="cot-total-row sub"><span>IVA (19%)</span><span id="cot-iva">$ 0</span></div>
- <div class="cot-total-row"><span>TOTAL</span><span id="cot-total">$ 0</span></div>
- </div>
- </div>
- <div class="cot-section">
- <div class="cot-section-title">Documentos <span class="cot-badge opt" style="font-size:0.7rem">Opcional</span></div>
- <div class="cot-section-sub">Puedes subir archivos que especifiquen tu cotización.</div>
- <div class="cot-docs" onclick="document.getElementById('cot-file-input').click()"><div style="font-size:1.5rem;margin-bottom:0.5rem">⊕</div><div>Arrastra y suelta un archivo</div><div>o <span style="color:#dc2626;text-decoration:underline">cárgalo desde tus archivos</span></div></div>
- <input type="file" id="cot-file-input" style="display:none" multiple onchange="agregarDocs(this)">
- <div id="cot-docs-list" style="margin-top:0.75rem"></div>
- </div>
- </div>
- <div class="cot-footer">
- <div class="cot-autosave">💾 Guardado automáticamente en el navegador</div>
- <div style="display:flex;gap:0.75rem;align-items:center">
- <button class="btn-guardar-cot" onclick="guardarCot()">Guardar borrador</button>
- <button class="btn-postular" onclick="irAPostular()">+ Postular en Mercado Público</button>
- </div>
- </div>
- </div>
+</script>
+
+<!-- MODAL COTIZACIÓN -->
+<div class="cot-modal" id="modal-cot" style="display:none">
+  <div class="cot-box">
+    <div class="cot-head">
+      <div><div class="cot-head-title" id="cot-id">—</div><div class="cot-head-name" id="cot-nombre">—</div><div class="cot-head-org" id="cot-org">—</div></div>
+      <button onclick="cerrarCot()" style="background:none;border:1px solid #e5e7eb;border-radius:6px;padding:0.3rem 0.7rem;cursor:pointer;font-size:0.82rem;color:#374151">✕ Cerrar</button>
+    </div>
+    <div class="cot-body">
+      <div class="cot-section">
+        <div class="cot-section-title">Información general</div>
+        <div class="cot-section-sub">En esta sección puedes completar información general de tu postulación.</div>
+        <div class="cot-field"><label class="cot-label">Nombre Cotización <span class="cot-badge opt">Opcional</span></label><input class="cot-input" id="cot-nombre-cot" placeholder="Escribe un nombre para tu cotización"></div>
+        <div class="cot-field"><label class="cot-label">Detalle de cotización <span class="cot-badge obl">Obligatorio</span></label><textarea class="cot-textarea" id="cot-detalle" placeholder="Ingresa información breve que describa y complemente tu cotización"></textarea></div>
+        <div class="cot-row">
+          <div class="cot-field" style="margin:0"><label class="cot-label">Responsable</label><input class="cot-input" id="cot-responsable" value="Young"></div>
+          <div class="cot-field" style="margin:0"><label class="cot-label">Cotizador</label><input class="cot-input" id="cot-cotizador" value="Young"></div>
+          <div class="cot-field" style="margin:0"><label class="cot-label">Fecha vigencia <span class="cot-badge obl">Obligatorio</span></label><input class="cot-input" type="date" id="cot-fvigencia"></div>
+          <div class="cot-field" style="margin:0"><label class="cot-label">Fecha límite</label><input class="cot-input" type="date" id="cot-flimite"></div>
+          <div class="cot-field" style="margin:0"><label class="cot-label">Fecha de cierre</label><input class="cot-input" id="cot-fcierre" readonly style="background:#f3f4f6;color:#6b7280"></div>
+        </div>
+      </div>
+      <div class="cot-section">
+        <div class="cot-section-title">Items</div>
+        <div class="cot-section-sub">Completa la información de precios por cada item al cual deseas postular.</div>
+        <div id="cot-items-list"></div>
+        <div class="cot-field"><label class="cot-label">Valor de despacho</label><div class="cot-price-prefix"><span class="cot-price-sym">$</span><input class="cot-price-input" type="number" id="cot-despacho" value="0" oninput="calcTotales()" style="flex:1"></div></div>
+        <div class="cot-totals">
+          <div class="cot-total-row sub"><span>Total neto</span><span id="cot-neto">$ 0</span></div>
+          <div class="cot-total-row sub"><span>IVA (19%)</span><span id="cot-iva">$ 0</span></div>
+          <div class="cot-total-row"><span>TOTAL</span><span id="cot-total">$ 0</span></div>
+        </div>
+      </div>
+      <div class="cot-section">
+        <div class="cot-section-title">Documentos <span class="cot-badge opt" style="font-size:0.7rem">Opcional</span></div>
+        <div class="cot-section-sub">Puedes subir archivos que especifiquen tu cotización.</div>
+        <div class="cot-docs" onclick="document.getElementById('cot-file-input').click()"><div style="font-size:1.5rem;margin-bottom:0.5rem">⊕</div><div>Arrastra y suelta un archivo</div><div>o <span style="color:#dc2626;text-decoration:underline">cárgalo desde tus archivos</span></div></div>
+        <input type="file" id="cot-file-input" style="display:none" multiple onchange="agregarDocs(this)">
+        <div id="cot-docs-list" style="margin-top:0.75rem"></div>
+      </div>
+    </div>
+    <div class="cot-footer">
+      <div class="cot-autosave">💾 Guardado automáticamente en el navegador</div>
+      <div style="display:flex;gap:0.75rem;align-items:center">
+        <button class="btn-guardar-cot" onclick="guardarCot()">Guardar borrador</button>
+        <button class="btn-postular" onclick="irAPostular()">+ Postular en Mercado Público</button>
+      </div>
+    </div>
+  </div>
 </div>
+
 <div id="bia-panel" style="display:none;position:fixed;top:0;right:0;bottom:0;width:820px;max-width:95vw;background:var(--bg2);border-left:1px solid var(--border);z-index:500;flex-direction:column;box-shadow:-4px 0 24px rgba(0,0,0,0.08)"><div style="display:flex;align-items:center;justify-content:space-between;padding:.85rem 1.1rem;border-bottom:1px solid var(--border)"><div style="display:flex;align-items:center;gap:.6rem"><div style="width:28px;height:28px;background:linear-gradient(135deg,#1a7f4b,#15a058);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:800;color:#fff">B</div><div><div style="font-size:.88rem;font-weight:700">BIA</div><div style="font-size:.62rem;color:var(--text3)" id="bia-panel-doc">Sin documento seleccionado</div></div></div><div style="display:flex;align-items:center;gap:.5rem"><div style="position:relative"><button onclick="togglePlantillas()" style="background:var(--bg3);border:1px solid var(--border2);border-radius:7px;padding:.32rem .7rem;font-size:.75rem;cursor:pointer;font-family:inherit;color:var(--text)">📋 Plantillas ▾</button><div id="bia-plantillas" style="display:none;position:absolute;right:0;top:calc(100% + 4px);background:var(--bg2);border:1px solid var(--border2);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,0.1);z-index:100;min-width:210px;padding:.4rem 0"><button onclick="usarPlantilla('competencia')" style="display:block;width:100%;text-align:left;padding:.45rem 1rem;font-size:.77rem;background:none;border:none;cursor:pointer;font-family:inherit;color:var(--text)">🏆 Análisis de Competencia</button><button onclick="usarPlantilla('estrategia')" style="display:block;width:100%;text-align:left;padding:.45rem 1rem;font-size:.77rem;background:none;border:none;cursor:pointer;font-family:inherit;color:var(--text)">🎯 Estrategia para Ganar</button><button onclick="usarPlantilla('checklist')" style="display:block;width:100%;text-align:left;padding:.45rem 1rem;font-size:.77rem;background:none;border:none;cursor:pointer;font-family:inherit;color:var(--text)">✅ Checklist de Requisitos</button></div></div><button onclick="cerrarBiaPanel()" style="background:none;border:1px solid var(--border2);border-radius:7px;padding:.32rem .65rem;font-size:.82rem;cursor:pointer;color:var(--text2)">✕</button></div></div><div style="display:flex;flex:1;overflow:hidden"><div style="flex:1;border-right:1px solid var(--border);display:flex;flex-direction:column;background:var(--bg3)" id="bia-pdf-col"><div style="padding:.55rem .85rem;border-bottom:1px solid var(--border);font-size:.7rem;color:var(--text2);display:flex;align-items:center;justify-content:space-between"><span id="bia-pdf-nombre">Sin archivo</span><a id="bia-pdf-link" href="#" target="_blank" style="font-size:.65rem;color:var(--green);text-decoration:none">↗ Abrir</a></div><iframe id="bia-iframe" src="" style="flex:1;border:none;background:#fff;display:none"></iframe><div id="bia-no-pdf" style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.5rem;color:var(--text3)"><div style="font-size:2rem">📄</div><div style="font-size:.78rem">Selecciona un adjunto con ✨ IA</div></div></div><div style="width:340px;display:flex;flex-direction:column;flex-shrink:0"><div style="flex:1;overflow-y:auto;padding:.85rem" id="bia-panel-chat"><div style="text-align:center;color:var(--text3);font-size:.77rem;margin-top:1.5rem"><div style="font-size:1.5rem;margin-bottom:.4rem">✨</div><div style="font-weight:600;color:var(--text);margin-bottom:.2rem">¡Hola! Soy BIA</div><div>Tu asistente para licitaciones</div></div></div><div style="padding:.65rem;border-top:1px solid var(--border)"><div style="font-size:.62rem;color:var(--text3);margin-bottom:.35rem;font-weight:600;letter-spacing:.05em">PREGUNTAS FRECUENTES</div><button class="bia-qbtn" onclick="biaPanelPregunta(this.textContent)">¿Cuáles son las especificaciones técnicas?</button><button class="bia-qbtn" onclick="biaPanelPregunta(this.textContent)">¿Hay requisitos de admisibilidad?</button><button class="bia-qbtn" onclick="biaPanelPregunta(this.textContent)">¿Cuáles son los criterios de evaluación?</button><button class="bia-qbtn" onclick="biaPanelPregunta(this.textContent)">¿Qué documentos debo presentar?</button><button class="bia-qbtn" onclick="biaPanelPregunta(this.textContent)">¿Vale la pena postular?</button></div><div style="padding:.65rem;border-top:1px solid var(--border);background:var(--bg2);display:flex;gap:.4rem"><input id="bia-panel-input" type="text" placeholder="Haz una pregunta..." onkeydown="if(event.key==='Enter')biaPanelPregunta()" style="flex:1;border:1px solid var(--border2);border-radius:8px;padding:.42rem .65rem;font-size:.78rem;outline:none;font-family:inherit;color:var(--text);background:var(--bg3)"><button onclick="biaPanelPregunta()" style="background:#1a7f4b;color:#fff;border:none;border-radius:8px;padding:.42rem .8rem;cursor:pointer;font-size:.82rem;font-weight:600">→</button></div></div></div></div></div>
 <div id="bia-overlay" onclick="cerrarBiaPanel()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.25);z-index:499"></div>
 <button onclick="abrirBiaPanel()" id="bia-fab" title="Abrir BIA" style="position:fixed;bottom:1.5rem;right:1.5rem;width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#1a7f4b,#15a058);border:none;cursor:pointer;z-index:498;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(26,127,75,0.4)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M12 2a7 7 0 0 1 7 7c0 4-3 6-3 9H8c0-3-3-5-3-9a7 7 0 0 1 7-7z"/><line x1="8" y1="22" x2="16" y2="22"/><line x1="12" y1="22" x2="12" y2="18"/></svg></button>
+
 </body>
 </html>
