@@ -265,6 +265,79 @@ def get_ia():
     except Exception as e:
         return jsonify({'respuesta': f'Error: {str(e)}'}), 500
 
+@app.route('/api/bia', methods=['POST'])
+@require_auth
+def get_bia():
+    if not ANTHROPIC_KEY:
+        return jsonify({'respuesta': '⚠️ Agrega ANTHROPIC_API_KEY en Railway para activar BIA.'})
+    data = request.json or {}
+    pregunta = data.get('pregunta', '').strip()
+    adjunto_url = data.get('adjunto_url', '').strip()
+    licitacion = data.get('licitacion', {})
+
+    if not pregunta:
+        return jsonify({'respuesta': 'Sin pregunta'}), 400
+
+    # Construir contexto de la licitación
+    ctx = f"""Eres BIA, asistente experto en licitaciones públicas chilenas de señalética y rotulación.
+
+INFORMACIÓN DE LA LICITACIÓN:
+- Código: {licitacion.get('codigo', '—')}
+- Nombre: {licitacion.get('nombre', '—')}
+- Organismo: {licitacion.get('organismo', '—')}
+- Monto disponible: {licitacion.get('monto', '—')}
+- Cierre: {licitacion.get('cierre', '—')}
+- Región: {licitacion.get('region', '—')}
+- Descripción: {licitacion.get('descripcion', '—')}
+- Items: {licitacion.get('items', '—')}
+
+Responde de forma clara, práctica y directa. Si hay un documento adjunto, úsalo como referencia principal."""
+
+    try:
+        # Si hay PDF adjunto, descargarlo y enviarlo a Claude
+        content_list = []
+
+        if adjunto_url:
+            try:
+                headers_adj = {'user_key': USER_KEY} if USER_KEY else {}
+                pdf_resp = requests.get(adjunto_url, headers=headers_adj, timeout=15)
+                if pdf_resp.status_code == 200:
+                    import base64
+                    pdf_b64 = base64.b64encode(pdf_resp.content).decode('utf-8')
+                    content_list.append({
+                        'type': 'document',
+                        'source': {
+                            'type': 'base64',
+                            'media_type': 'application/pdf',
+                            'data': pdf_b64
+                        }
+                    })
+            except Exception:
+                pass  # Si falla la descarga del PDF, continúa sin él
+
+        content_list.append({'type': 'text', 'text': ctx + '\n\nPREGUNTA: ' + pregunta})
+
+        r = requests.post(
+            'https://api.anthropic.com/v1/messages',
+            headers={
+                'x-api-key': ANTHROPIC_KEY,
+                'anthropic-version': '2023-06-01',
+                'content-type': 'application/json'
+            },
+            json={
+                'model': 'claude-haiku-4-5-20251001',
+                'max_tokens': 1024,
+                'messages': [{'role': 'user', 'content': content_list}]
+            },
+            timeout=45
+        )
+        d = r.json()
+        respuesta = d.get('content', [{}])[0].get('text', 'Sin respuesta')
+        return jsonify({'respuesta': respuesta})
+    except Exception as e:
+        return jsonify({'respuesta': f'Error: {str(e)}'}), 500
+
+
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     app.run(host='0.0.0.0', port=port)
