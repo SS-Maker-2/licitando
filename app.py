@@ -349,10 +349,21 @@ PREGUNTA DEL USUARIO: {pregunta}"""
 
         if adjunto_url:
             try:
-                headers_adj = {'user_key': USER_KEY} if USER_KEY else {}
-                pdf_resp = requests.get(adjunto_url, headers=headers_adj, timeout=15)
-                if pdf_resp.status_code == 200:
-                    import base64
+                import base64
+                # Si es URL relativa /api/adjunto/codigo/file_id/nombre
+                # extraemos el file_id y descargamos directo desde Mercado Público
+                if adjunto_url.startswith('/api/adjunto/'):
+                    parts = adjunto_url.strip('/').split('/')
+                    if len(parts) >= 4:
+                        file_id = parts[3]
+                        mp_url = f'https://adjunto.mercadopublico.cl/adjunto-compra-agil/v1/adjuntos-compra-agil/descargar/{file_id}'
+                        pdf_resp = requests.get(mp_url, headers=ADJUNTO_HEADERS, timeout=15)
+                    else:
+                        pdf_resp = None
+                else:
+                    pdf_resp = requests.get(adjunto_url, headers=ADJUNTO_HEADERS, timeout=15)
+
+                if pdf_resp and pdf_resp.status_code == 200:
                     pdf_b64 = base64.b64encode(pdf_resp.content).decode('utf-8')
                     content_list.append({
                         'type': 'document',
@@ -363,7 +374,7 @@ PREGUNTA DEL USUARIO: {pregunta}"""
                         }
                     })
             except Exception:
-                pass  # Si falla la descarga del PDF, continúa sin él
+                pass
 
         content_list.append({'type': 'text', 'text': ctx})
 
