@@ -272,6 +272,15 @@ def pdf_proxy():
     if not url:
         return 'URL requerida', 400
     try:
+        # Si la URL es relativa (/api/adjunto/...), llamamos internamente al endpoint
+        if url.startswith('/api/adjunto/'):
+            parts = url.strip('/').split('/')
+            # parts = ['api', 'adjunto', codigo, file_id, nombre]
+            if len(parts) >= 5:
+                codigo = parts[2]
+                file_id = parts[3]
+                nombre = '/'.join(parts[4:])
+                return descargar_adjunto(codigo, file_id, nombre)
         headers = {}
         if USER_KEY:
             headers['user_key'] = USER_KEY
