@@ -329,8 +329,7 @@ INSTRUCCIONES:
 - No menciones marcas de IA externas bajo ninguna circunstancia.
 - Eres experto en todo tipo de licitaciones públicas: obras, servicios, suministros, tecnología, salud, educación, señalética, construcción, y cualquier otro rubro.
 - Si hay un documento adjunto, úsalo como referencia principal para responder.
-- Sé específico y accionable. Evita respuestas genéricas.
-- NO uses formato Markdown. No uses **negrita**, *cursiva*, ni # encabezados. Escribe en texto plano con saltos de línea para separar ideas."""
+- Sé específico y accionable. Evita respuestas genéricas."""
 
     ctx = f"""INFORMACIÓN DE LA LICITACIÓN ACTUAL:
 - Código: {licitacion.get('codigo', '—')}
