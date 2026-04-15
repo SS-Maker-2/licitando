@@ -415,7 +415,7 @@ _biaPanelAdjUrl=adj.url||'';
 var iframe=document.getElementById('bia-iframe');
 var noPdf=document.getElementById('bia-no-pdf');
 var esP=adj.nombre&&adj.nombre.toLowerCase().endsWith('.pdf')&&adj.url;
-if(iframe){iframe.style.display=esP?'block':'none';if(esP)iframe.src=adj.url;}
+if(iframe){iframe.style.display=esP?'block':'none';if(esP)iframe.src='/api/pdf-proxy?url='+encodeURIComponent(adj.url);}
 if(noPdf)noPdf.style.display=esP?'none':'flex';
 var pl=document.getElementById('bia-pdf-link');if(pl)pl.href=adj.url||'#';
 var pn=document.getElementById('bia-pdf-nombre');if(pn)pn.textContent=adj.nombre||'Sin archivo';
