@@ -265,6 +265,31 @@ def get_ia():
     except Exception as e:
         return jsonify({'respuesta': f'Error: {str(e)}'}), 500
 
+@app.route('/api/pdf-proxy', methods=['GET'])
+@require_auth
+def pdf_proxy():
+    url = request.args.get('url', '').strip()
+    if not url:
+        return 'URL requerida', 400
+    try:
+        headers = {}
+        if USER_KEY:
+            headers['user_key'] = USER_KEY
+        r = requests.get(url, headers=headers, timeout=20, stream=True)
+        if r.status_code != 200:
+            return f'Error descargando PDF: {r.status_code}', 502
+        from flask import Response
+        def generate():
+            for chunk in r.iter_content(chunk_size=8192):
+                yield chunk
+        resp = Response(generate(), content_type='application/pdf')
+        resp.headers['Content-Disposition'] = 'inline'
+        resp.headers['X-Frame-Options'] = 'SAMEORIGIN'
+        return resp
+    except Exception as e:
+        return f'Error: {str(e)}', 500
+
+
 @app.route('/api/bia', methods=['POST'])
 @require_auth
 def get_bia():
@@ -279,9 +304,19 @@ def get_bia():
         return jsonify({'respuesta': 'Sin pregunta'}), 400
 
     # Construir contexto de la licitación
-    ctx = f"""Eres BIA, asistente experto en licitaciones públicas chilenas de señalética y rotulación.
+    system_prompt = """Eres BIA, un asistente inteligente especializado en licitaciones públicas chilenas (Mercado Público / ChileCompra).
 
-INFORMACIÓN DE LA LICITACIÓN:
+Tu rol es ayudar a empresas a analizar licitaciones, preparar postulaciones y tomar decisiones estratégicas.
+
+INSTRUCCIONES:
+- Responde siempre en español, de forma clara, directa y práctica.
+- Nunca menciones que eres Claude, que usas Claude, ni ninguna tecnología de Anthropic. Si te preguntan quién eres, di que eres BIA.
+- No menciones marcas de IA externas bajo ninguna circunstancia.
+- Eres experto en todo tipo de licitaciones públicas: obras, servicios, suministros, tecnología, salud, educación, señalética, construcción, y cualquier otro rubro.
+- Si hay un documento adjunto, úsalo como referencia principal para responder.
+- Sé específico y accionable. Evita respuestas genéricas."""
+
+    ctx = f"""INFORMACIÓN DE LA LICITACIÓN ACTUAL:
 - Código: {licitacion.get('codigo', '—')}
 - Nombre: {licitacion.get('nombre', '—')}
 - Organismo: {licitacion.get('organismo', '—')}
@@ -291,7 +326,7 @@ INFORMACIÓN DE LA LICITACIÓN:
 - Descripción: {licitacion.get('descripcion', '—')}
 - Items: {licitacion.get('items', '—')}
 
-Responde de forma clara, práctica y directa. Si hay un documento adjunto, úsalo como referencia principal."""
+PREGUNTA DEL USUARIO: {pregunta}"""
 
     try:
         # Si hay PDF adjunto, descargarlo y enviarlo a Claude
@@ -315,7 +350,7 @@ Responde de forma clara, práctica y directa. Si hay un documento adjunto, úsal
             except Exception:
                 pass  # Si falla la descarga del PDF, continúa sin él
 
-        content_list.append({'type': 'text', 'text': ctx + '\n\nPREGUNTA: ' + pregunta})
+        content_list.append({'type': 'text', 'text': ctx})
 
         r = requests.post(
             'https://api.anthropic.com/v1/messages',
@@ -327,6 +362,7 @@ Responde de forma clara, práctica y directa. Si hay un documento adjunto, úsal
             json={
                 'model': 'claude-haiku-4-5-20251001',
                 'max_tokens': 1024,
+                'system': system_prompt,
                 'messages': [{'role': 'user', 'content': content_list}]
             },
             timeout=45
