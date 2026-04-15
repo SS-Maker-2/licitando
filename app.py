@@ -194,10 +194,16 @@ def descargar_adjunto(codigo, file_id, nombre):
         r = requests.get(url, headers=ADJUNTO_HEADERS, timeout=30, stream=True)
         if r.ok:
             content_type = r.headers.get('Content-Type', 'application/octet-stream')
+            is_pdf = nombre.lower().endswith('.pdf') or 'pdf' in content_type.lower()
+            disposition = f'inline; filename="{nombre}"' if is_pdf else f'attachment; filename="{nombre}"'
             return Response(
                 r.iter_content(chunk_size=8192),
-                content_type=content_type,
-                headers={'Content-Disposition': f'attachment; filename="{nombre}"'}
+                content_type='application/pdf' if is_pdf else content_type,
+                headers={
+                    'Content-Disposition': disposition,
+                    'X-Frame-Options': 'SAMEORIGIN',
+                    'Content-Security-Policy': "frame-ancestors 'self'"
+                }
             )
         return jsonify({'error': 'No se pudo descargar'}), 404
     except Exception as e:
