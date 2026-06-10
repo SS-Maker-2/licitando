@@ -150,10 +150,7 @@ function abrirDetalle(cod){
   else{cEl.textContent='—';}
   document.getElementById('d-estado').value=localStorage.getItem('e_'+l.codigo)||'';
   document.getElementById('d-notas').value=localStorage.getItem('n_'+l.codigo)||'';
-  var dsnInt=document.getElementById('dsn-int');
-  if(dsnInt)dsnInt.style.display=(ROL==='admin'||ROL==='socio')?'block':'none';
   ir('detalle',null);
-  switchDetPane('resumen',document.getElementById('dsn-resumen'));
   cargarDet(l.codigo);
 }
 async function cargarDet(cod){
@@ -188,6 +185,8 @@ async function cargarDet(cod){
     document.getElementById('d-items').innerHTML='<div style="color:var(--text3);font-size:0.75rem">Error</div>';
     document.getElementById('d-adj').innerHTML='<div style="color:var(--text3);font-size:0.75rem">Error</div>';
   }
+  renderAnalisisTab();
+  renderHistTab();
 }
 function volverDetalle(){ir(_secPrev,document.getElementById('nav-'+_secPrev));}
 function guardarDet(){if(!_licNow)return;localStorage.setItem('e_'+_licNow.codigo,document.getElementById('d-estado').value);localStorage.setItem('n_'+_licNow.codigo,document.getElementById('d-notas').value);toast('Guardado ✓','green');}

@@ -108,139 +108,69 @@
  <div class="sec" id="s-detalle">
   <div class="det-bar">
    <button class="btn" onclick="volverDetalle()">← Volver</button>
-   <div class="det-bar-info">
-    <span id="dtag-tipo" class="tag agil">Ágil</span>
-    <span id="dtag-prio" class="tag pa" style="display:none">Alta</span>
-    <span id="dtag-alerta" class="tag post" style="display:none">Alerta ✓</span>
-   </div>
+   <span id="dtag-tipo" class="tag agil">Ágil</span>
+   <span id="dtag-prio" class="tag pa" style="display:none">Alta</span>
+   <span id="dtag-alerta" class="tag post" style="display:none">Alerta ✓</span>
    <div style="flex:1"></div>
    <a id="d-link" href="#" target="_blank" class="btn p" style="text-decoration:none">Ver en MP →</a>
   </div>
-  <div class="det-layout">
-   <!-- LEFT SIDEBAR NAV -->
-   <div class="det-sidenav">
-    <div class="dsn-sec">
-     <div class="dsn-hdr">El Negocio</div>
-     <div class="dsn-item active" id="dsn-resumen" onclick="switchDetPane('resumen',this)">Resumen</div>
-     <div class="dsn-item" onclick="switchDetPane('fechas',this)">Fechas y Plazos</div>
-     <div class="dsn-item" onclick="switchDetPane('items',this)">Ítems y Cantidades</div>
-     <div class="dsn-item" onclick="switchDetPane('adjuntos',this)">Documentos y Bases</div>
-     <div class="dsn-item" onclick="switchDetPane('competencia',this)">Competencia</div>
+  <div class="det-scroll">
+   <!-- CABECERA -->
+   <div class="det-hero">
+    <div class="det-hero-id"><span class="det-hero-code" id="d-org">—</span></div>
+    <div class="det-hero-title" id="d-nombre">—</div>
+    <div class="det-hero-desc" id="d-desc">Cargando...</div>
+    <div class="det-fields">
+     <div class="det-field"><div class="det-field-lbl">Monto</div><div class="det-field-val hi" id="d-monto">—</div></div>
+     <div class="det-field"><div class="det-field-lbl">Cierre</div><div class="det-field-val" id="d-cierre">—</div></div>
+     <div class="det-field"><div class="det-field-lbl">Región</div><div class="det-field-val" id="d-region">—</div></div>
+     <div class="det-field"><div class="det-field-lbl">Tipo</div><div class="det-field-val" id="d-tipo">—</div></div>
+     <div class="det-field"><div class="det-field-lbl">Detectada</div><div class="det-field-val" id="d-fecha">—</div></div>
+     <div class="det-field"><div class="det-field-lbl">Competencia</div><div class="det-field-val" id="d-cotizaciones">—</div></div>
+     <div class="det-field"><div class="det-field-lbl">Cierre 2do</div><div class="det-field-val" id="d-cierre2">—</div></div>
+     <div class="det-field"><div class="det-field-lbl">Plazo entrega</div><div class="det-field-val" id="d-plazo">—</div></div>
+     <div class="det-field"><div class="det-field-lbl">Dirección entrega</div><div class="det-field-val" id="d-dir">—</div></div>
+     <div class="det-field"><div class="det-field-lbl">Criterio selección</div><div class="det-field-val" id="d-criterio">—</div></div>
+     <div class="det-field"><div class="det-field-lbl">RUT organismo</div><div class="det-field-val" id="d-rut">—</div></div>
     </div>
-    <div class="dsn-sec" id="dsn-int" style="display:none">
-     <div class="dsn-hdr">Inteligencia</div>
-     <div class="dsn-item" onclick="switchDetPane('analisis',this)">Análisis de mercado</div>
-     <div class="dsn-item" onclick="switchDetPane('similares',this)">Licitaciones similares</div>
-     <div class="dsn-item" onclick="switchDetPane('bia',this)">Análisis con IA</div>
-    </div>
-    <div class="dsn-sec">
-     <div class="dsn-hdr-link" onclick="switchDetPane('seguimiento',this)">Seguimiento →</div>
+    <div class="det-actions-bar">
+     <button class="btn" onclick="abrirCotizacionDesdeDetalle()" style="border-color:rgba(220,38,38,0.3);color:var(--red)">+ Preparar cotización</button>
+     <button class="btn g" onclick="abrirBiaPanel()">Analizar con BIA</button>
     </div>
    </div>
-   <!-- CONTENT AREA -->
-   <div class="det-content">
-    <!-- RESUMEN -->
-    <div class="det-pane active" id="dpane-resumen">
-     <div class="det-hero">
-      <div class="det-hero-id">
-       <span class="det-hero-code" id="d-org">—</span>
-      </div>
-      <div class="det-hero-title" id="d-nombre">—</div>
-      <div class="det-hero-desc" id="d-desc">Cargando descripción...</div>
-      <div class="det-fields">
-       <div class="det-field"><div class="det-field-lbl">Monto</div><div class="det-field-val hi" id="d-monto">—</div></div>
-       <div class="det-field"><div class="det-field-lbl">Cierre</div><div class="det-field-val" id="d-cierre">—</div></div>
-       <div class="det-field"><div class="det-field-lbl">Región</div><div class="det-field-val" id="d-region">—</div></div>
-       <div class="det-field"><div class="det-field-lbl">Tipo</div><div class="det-field-val" id="d-tipo">—</div></div>
-       <div class="det-field"><div class="det-field-lbl">Detectada</div><div class="det-field-val" id="d-fecha">—</div></div>
-       <div class="det-field"><div class="det-field-lbl">Competencia</div><div class="det-field-val" id="d-cotizaciones">—</div></div>
-      </div>
-      <div class="det-actions-bar">
-       <button class="btn" onclick="abrirCotizacionDesdeDetalle()" style="border-color:rgba(220,38,38,0.3);color:var(--red)">+ Preparar cotización</button>
-       <button class="btn g" onclick="abrirBiaPanel()">Analizar con BIA</button>
-      </div>
-     </div>
-    </div>
-    <!-- FECHAS -->
-    <div class="det-pane" id="dpane-fechas">
-     <div class="det-hero">
-      <div style="font-size:.9rem;font-weight:700;font-family:var(--display);margin-bottom:1rem">Fechas y Plazos</div>
-      <div class="det-fields" style="grid-template-columns:repeat(2,1fr)">
-       <div class="det-field"><div class="det-field-lbl">1er cierre</div><div class="det-field-val" id="d-cierre-f">—</div></div>
-       <div class="det-field"><div class="det-field-lbl">2do cierre</div><div class="det-field-val" id="d-cierre2">—</div></div>
-       <div class="det-field"><div class="det-field-lbl">Detectada</div><div class="det-field-val" id="d-fecha-f">—</div></div>
-       <div class="det-field"><div class="det-field-lbl">Plazo entrega</div><div class="det-field-val" id="d-plazo">—</div></div>
-       <div class="det-field" style="grid-column:span 2"><div class="det-field-lbl">Dirección de entrega</div><div class="det-field-val" id="d-dir">—</div></div>
-       <div class="det-field" style="grid-column:span 2"><div class="det-field-lbl">Criterio de selección</div><div class="det-field-val" id="d-criterio">—</div></div>
-      </div>
-     </div>
-    </div>
-    <!-- ITEMS -->
-    <div class="det-pane" id="dpane-items">
-     <div class="det-hero">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
-       <div style="font-size:.9rem;font-weight:700;font-family:var(--display)">Ítems y Cantidades</div>
-       <span class="tag" id="d-items-n">—</span>
-      </div>
-      <div id="d-items"><div class="spinner"></div></div>
-     </div>
-    </div>
-    <!-- ADJUNTOS -->
-    <div class="det-pane" id="dpane-adjuntos">
-     <div class="det-hero">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
-       <div style="font-size:.9rem;font-weight:700;font-family:var(--display)">Documentos y Bases</div>
-       <span class="tag" id="d-adj-n">—</span>
-      </div>
-      <div id="d-adj"><div class="spinner"></div></div>
-     </div>
-    </div>
-    <!-- COMPETENCIA -->
-    <div class="det-pane" id="dpane-competencia">
-     <div class="det-hero">
-      <div style="font-size:.9rem;font-weight:700;font-family:var(--display);margin-bottom:1rem">Competencia</div>
-      <div style="font-size:.75rem;color:var(--text2);margin-bottom:.85rem">Cotizaciones presentadas por otros proveedores</div>
-      <div class="det-field" style="margin-bottom:.65rem"><div class="det-field-lbl">Total cotizaciones</div><div class="det-field-val" id="d-cotizaciones-detail" style="font-size:1.2rem">—</div></div>
-      <div class="det-field"><div class="det-field-lbl">RUT Organismo</div><div class="det-field-val" id="d-rut">—</div></div>
-     </div>
-    </div>
-    <!-- ANÁLISIS -->
-    <div class="det-pane" id="dpane-analisis">
-     <div class="g3" style="margin-bottom:.85rem">
-      <div class="metric green"><div class="ml">Mín. organismo</div><div class="mv green" id="an-min">—</div></div>
-      <div class="metric blue"><div class="ml">Promedio</div><div class="mv blue" id="an-avg">—</div></div>
-      <div class="metric orange"><div class="ml">Máximo</div><div class="mv orange" id="an-max">—</div></div>
+   <!-- DOS COLUMNAS: items+adjuntos | analisis+seguimiento -->
+   <div class="g2">
+    <div style="display:flex;flex-direction:column;gap:.85rem">
+     <div class="card">
+      <div class="ch"><div><div class="ct">Ítems</div><div class="cs" id="d-items-n">—</div></div></div>
+      <div style="padding:.75rem 1.3rem" id="d-items"><div class="spinner"></div></div>
      </div>
      <div class="card">
-      <div class="ch"><div><div class="ct">Mismo organismo</div></div></div>
-      <div id="an-org-lista"><div style="padding:1.5rem;text-align:center"><div class="spinner"></div></div></div>
+      <div class="ch"><div><div class="ct">Adjuntos</div><div class="cs" id="d-adj-n">—</div></div></div>
+      <div style="padding:.5rem 1.3rem" id="d-adj"><div class="spinner"></div></div>
      </div>
     </div>
-    <!-- SIMILARES -->
-    <div class="det-pane" id="dpane-similares">
+    <div style="display:flex;flex-direction:column;gap:.85rem">
+     <div class="card" id="card-analisis">
+      <div class="ch"><div><div class="ct">Análisis del organismo</div></div></div>
+      <div style="padding:.75rem 1.3rem;display:flex;flex-direction:column;gap:.65rem">
+       <div class="g3">
+        <div class="metric green"><div class="ml">Mínimo</div><div class="mv green" id="an-min">—</div></div>
+        <div class="metric blue"><div class="ml">Promedio</div><div class="mv blue" id="an-avg">—</div></div>
+        <div class="metric orange"><div class="ml">Máximo</div><div class="mv orange" id="an-max">—</div></div>
+       </div>
+       <div id="an-org-lista"></div>
+      </div>
+     </div>
      <div class="card">
       <div class="ch"><div><div class="ct">Licitaciones similares</div></div></div>
-      <div id="hist-lista"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div>
+      <div id="hist-lista"><div style="padding:1.5rem;text-align:center"><div class="spinner"></div></div></div>
      </div>
-    </div>
-    <!-- BIA -->
-    <div class="det-pane" id="dpane-bia">
-     <div class="det-hero" style="display:flex;flex-direction:column;align-items:center;gap:.85rem;padding:2rem;text-align:center">
-      <div style="width:52px;height:52px;background:linear-gradient(135deg,var(--green),#10b981);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.25rem;font-weight:800;color:#fff;font-family:var(--display)">B</div>
-      <div>
-       <div style="font-size:1rem;font-weight:800;margin-bottom:.35rem;font-family:var(--display)">BIA — Inteligencia Artificial</div>
-       <div style="font-size:.8rem;color:var(--text2)">Analiza documentos y responde preguntas sobre esta licitación</div>
-      </div>
-      <button onclick="abrirBiaPanel()" class="btn g" style="padding:.55rem 1.5rem">Abrir BIA</button>
-     </div>
-    </div>
-    <!-- SEGUIMIENTO -->
-    <div class="det-pane" id="dpane-seguimiento">
-     <div class="det-hero">
-      <div style="font-size:.9rem;font-weight:700;font-family:var(--display);margin-bottom:1rem">Seguimiento</div>
-      <div style="display:flex;flex-direction:column;gap:.85rem">
+     <div class="card">
+      <div class="ch"><div class="ct">Seguimiento</div></div>
+      <div style="padding:.75rem 1.3rem;display:flex;flex-direction:column;gap:.65rem">
        <div>
-        <div style="font-size:.68rem;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.4rem">Estado</div>
+        <div style="font-size:.68rem;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.35rem">Estado</div>
         <select id="d-estado" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:7px;padding:.42rem .7rem;color:var(--text);font-family:var(--body);font-size:.8rem;outline:none">
          <option value="">Sin revisar</option>
          <option value="revisando">Revisando bases</option>
@@ -250,18 +180,22 @@
         </select>
        </div>
        <div>
-        <div style="font-size:.68rem;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.4rem">Notas internas</div>
-        <textarea id="d-notas" placeholder="Precio a ofertar, contacto, observaciones..." style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:7px;padding:.55rem .75rem;color:var(--text);font-family:var(--body);font-size:.8rem;outline:none;resize:vertical;min-height:100px"></textarea>
+        <div style="font-size:.68rem;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.35rem">Notas</div>
+        <textarea id="d-notas" placeholder="Precio a ofertar, contacto, observaciones..." style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:7px;padding:.5rem .7rem;color:var(--text);font-family:var(--body);font-size:.78rem;outline:none;resize:vertical;min-height:85px"></textarea>
        </div>
        <button class="btn p" onclick="guardarDet()" style="width:100%">Guardar</button>
       </div>
      </div>
     </div>
-    <!-- keep old pane IDs for backward compat with switchTab() -->
-    <div id="pane-vista" style="display:none"></div>
-    <div id="pane-analisis" style="display:none"></div>
-    <div id="pane-hist" style="display:none"></div>
    </div>
+   <!-- IDs de compatibilidad -->
+   <div id="pane-vista" style="display:none"></div>
+   <div id="pane-analisis" style="display:none"></div>
+   <div id="pane-hist" style="display:none"></div>
+   <div id="dsn-resumen" style="display:none"></div>
+   <div id="d-cierre-f" style="display:none"></div>
+   <div id="d-fecha-f" style="display:none"></div>
+   <div id="d-cotizaciones-detail" style="display:none"></div>
   </div>
  </div>
 <div class="sec" id="s-calendario"><div class="card"><div class="ch"><div><div class="ct" id="cal-titulo">📅 Calendario</div></div><div style="display:flex;gap:.5rem"><button class="btn" onclick="calMes(-1)">← Ant</button><button class="btn" onclick="calMes(1)">Sig →</button></div></div><div style="padding:1rem 1.2rem"><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:4px" id="cal-header"></div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px" id="cal-grid"></div></div></div><div class="card" id="cal-dia-card" style="display:none"><div class="ch"><div><div class="ct" id="cal-dia-tit">—</div><div class="cs" id="cal-dia-sub">—</div></div><button class="btn" onclick="document.getElementById('cal-dia-card').style.display='none'">✕</button></div><div class="ll" id="cal-dia-lista"></div></div></div>
