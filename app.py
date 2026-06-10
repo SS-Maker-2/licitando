@@ -90,14 +90,14 @@ def logout():
 def get_licitaciones():
     db = get_db()
     limit = request.args.get('limit', 300)
-    result = db.table('licitaciones').select('*').order('fecha_scraping', desc=True).limit(int(limit)).execute()
+    result = db.table('licitaciones').select('*').gte('fecha_scraping', '2026-06-10').order('fecha_scraping', desc=True).limit(int(limit)).execute()
     return jsonify(result.data)
 
 @app.route('/api/stats')
 @require_auth
 def get_stats():
     db = get_db()
-    result = db.table('licitaciones').select('*').order('fecha_scraping', desc=True).limit(500).execute()
+    result = db.table('licitaciones').select('*').gte('fecha_scraping', '2026-06-10').order('fecha_scraping', desc=True).limit(500).execute()
     lics = result.data or []
     from datetime import datetime, timedelta
     hoy = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
