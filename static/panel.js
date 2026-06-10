@@ -1,0 +1,296 @@
+let allLics=[];let filtro='todas';
+async function api(url){const r=await fetch(url);if(r.status===401){location.href='/';return null;}return r.json();}
+async function cargarTodo(){
+  document.getElementById('last-update').textContent='Actualizando...';
+  const[lics,stats]=await Promise.all([api('/api/licitaciones'),api('/api/stats')]);
+  if(!lics||!stats)return;
+  allLics=lics;
+  const hoy=new Date();hoy.setHours(0,0,0,0);
+  const ahora=new Date();const en3d=new Date(ahora);en3d.setDate(en3d.getDate()+3);
+  const cierran=lics.filter(l=>l.cierre&&new Date(l.cierre)>ahora&&new Date(l.cierre)<=en3d).length;
+  document.getElementById('d-total').textContent=stats.total;
+  document.getElementById('d-rel').textContent=stats.relevantes;
+  document.getElementById('d-hoy').textContent=stats.nuevas_hoy;
+  document.getElementById('d-cierran').textCon;
+  var _sd=function(id,v,c){var e=document.getElementById(id);if(e){e.className='sb-dot'+(c?' '+c:'');if(!v)e.className+=' hidden';}};_sd('nb-lics-dot',lics.length,'');_sd('nb-nuevas-dot',stats.nuevas_hoy,'red');_sd('nb-cierres-dot',cierran,'orange');_sd('nb-alertas-dot',stats.alertas,'');
+  renderDash(lics.slice(0,5));renderLics();renderNuevas();renderCierres();renderAlertas();
+  document.getElementById('last-update').textContent='Actualizado '+new Date().toLocaleTimeString('es-CL');
+}
+function lic(l){
+  const p=l.prioridad||'baja';const pc=p==='alta'?'a':p==='media'?'m':'b';
+  const pt=p==='alta'?'<span class="tag pa">🔴 ALTA</span>':p==='media'?'<span class="tag pm">🟡 MEDIA</span>':'<span class="tag pb">🔵 BAJA</span>';
+  const tc=(l.tipo||'').includes('agil')?'agil':'lp';const tl=(l.tipo||'').includes('agil')?'Ágil':'LP';
+  const al=l.alerta_enviada?'<span class="tag post">● Alerta ✓</span>':'';
+  let cs='',cc='';if(l.cierre){const d=(new Date(l.cierre)-new Date())/(1000*60*60*24);cs=new Date(l.cierre).toLocaleDateString('es-CL');cc=d<1?'u':d<3?'p':'';}
+  const est=localStorage.getItem('e_'+l.codigo);
+  const estMap={postulado:'✅ Postulado',adjudicado:'🏆 Adjudicado',no_adj:'❌ No adj.',revisando:'👁 Revisando'};
+  const estTag=est?'<span class="estado-badge '+est+'">'+(estMap[est]||est)+'</span>':'';
+  return '<div class="li" onclick="abrirDetalle(\''+l.codigo+'\')"><div class="prio '+pc+'"></div><div><div class="lc">'+(l.codigo||'—')+'</div><div class="ln">'+(l.nombre||'Sin nombre')+'</div><div class="lo">🏛 '+(l.organismo||'—')+'</div><div class="ltags"><span class="tag '+tc+'">'+tl+'</span>'+pt+al+estTag+'</div><div class="lacts"><a href="'+(l.link||'#')+'" target="_blank" class="ab p">Ver en portal →</a></div></div><div class="lr"><div class="lm">'+(l.monto||'N/E')+'</div><div class="lcl '+cc+'">'+cs+'</div></div></div>';
+}
+function empty(txt){return '<div class="empty"><div style="font-size:2rem;opacity:0.3">◎</div><div style="font-family:var(--mono);font-size:0.75rem;color:var(--text3)">'+txt+'</div></div>';}
+function renderDash(lics){document.getElementById('dash-lics').innerHTML=lics.length?lics.map(lic).join(''):empty('El scraper aún no ha detectado licitaciones');}
+function renderLics(){
+  const q=document.getElementById('search-input').value.toLowerCase();
+  const dia=document.getElementById('f-dia').value;
+  let lics=[...allLics];
+  if(q)lics=lics.filter(l=>(l.nombre||'').toLowerCase().includes(q)||(l.organismo||'').toLowerCase().includes(q)||(l.codigo||'').toLowerCase().includes(q));
+  if(filtro==='relevantes')lics=lics.filter(l=>l.es_relevante);
+  if(filtro==='agil')lics=lics.filter(l=>(l.tipo||'').includes('agil'));
+  if(dia!==''){const ahora=new Date();const dNum=parseInt(dia);lics=lics.filter(l=>{if(!l.fecha_scraping)return false;const fs=new Date(l.fecha_scraping);const diffDias=(ahora-fs)/(864e5);if(dNum===0)return diffDias<1;if(dNum===1)return diffDias>=1&&diffDias<2;return diffDias<dNum;});}
+  document.getElementById('lista-lics').innerHTML=lics.length?lics.map(lic).join(''):empty('Sin resultados');
+}
+function renderNuevas(){const hoy=new Date();hoy.setHours(0,0,0,0);const lics=allLics.filter(l=>new Date(l.fecha_scraping)>=hoy);document.getElementById('lista-nuevas').innerHTML=lics.length?lics.map(lic).join(''):empty('Sin licitaciones nuevas hoy');}
+function renderCierres(){const ahora=new Date();const lics=allLics.filter(l=>l.cierre&&new Date(l.cierre)>ahora).sort((a,b)=>new Date(a.cierre)-new Date(b.cierre)).slice(0,15);if(!lics.length){document.getElementById('lista-cierres').innerHTML=empty('Sin licitaciones próximas a cerrar');return;}document.getElementById('lista-cierres').innerHTML=lics.map(l=>{const d=Math.ceil((new Date(l.cierre)-ahora)/(1000*60*60*24));const c=d<=1?'u':d<=3?'p':'n';const lb=d<=0?'HOY':d+'d';return '<div class="ci"><div class="cd '+c+'">'+lb+'</div><div style="flex:1;min-width:0"><div style="font-size:0.78rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(l.nombre||'Sin nombre')+'</div><div style="font-size:0.65rem;color:var(--text2);margin-top:1px">'+(l.organismo||'—')+'</div><div style="font-family:var(--mono);font-size:0.65rem;color:var(--green);margin-top:2px">'+(l.monto||'N/E')+'</div></div><a href="'+(l.link||'#')+'" target="_blank" class="btn p" style="font-size:0.68rem;text-decoration:none">Ver →</a></div>';}).join('');}
+function renderAlertas(){const lics=allLics.filter(l=>l.alerta_enviada);document.getElementById('lista-alertas').innerHTML=lics.length?lics.map(l=>'<div style="padding:0.85rem 1.3rem;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:0.7rem"><div style="width:30px;height:30px;border-radius:7px;background:rgba(16,185,129,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0">✅</div><div><div style="font-size:0.78rem;font-weight:500">'+(l.nombre||'Sin nombre')+'<span style="font-size:0.58rem;padding:0.1rem 0.38rem;border-radius:4px;background:rgba(37,211,102,0.1);color:#25d366;margin-left:0.4rem">📱 WhatsApp</span></div><div style="font-size:0.65rem;color:var(--text2);margin-top:2px;font-family:var(--mono)">'+new Date(l.fecha_scraping).toLocaleString('es-CL')+' · '+(l.organismo||'—')+'</div></div></div>').join(''):empty('Aún no se han enviado alertas');}
+function setF(f,el){filtro=f;['todas','rel','agil'].forEach(x=>{const b=document.getElementById('f-'+x);if(b)b.className='btn';});el.className='btn p';renderLics();}
+const T={dashboard:['Dashboard','Datos en tiempo real'],detalle:['Detalle licitación','Información completa y seguimiento'],calendario:['Calendario','Cierres por mes'],gestion:['Mis postulaciones','Seguimiento y resultados'],inteligencia:['Inteligencia','Análisis del mercado'],keywords:['Keywords','Gestiona las palabras clave'],licitaciones:['Licitaciones','Todas las detectadas por el scraper'],nuevas:['Nuevas hoy','Últimas 24 horas'],cierres:['Próximos cierres','Ordenados por urgencia'],alertas:['Alertas WhatsApp','Historial de mensajes'],estado:['Estado sistema','Conexiones y estadísticas']};
+function ir(sec,btn){document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));const s=document.getElementById('s-'+sec);if(s)s.classList.add('active');if(btn)btn.classList.add('active');if(T[sec]){document.getElementById('PT').innerHTML='<div class="pt">'+T[sec][0]+'</div><div class="ps">'+T[sec][1]+'</div>';}if(sec==='gestion')renderGestion();if(sec==='inteligencia')renderInteligencia();if(sec==='calendario')renderCalendario();}
+async function logout(){await fetch('/api/logout',{method:'POST'});location.href='/';}
+const C={green:'var(--green)',blue:'var(--blue)',orange:'var(--orange)',red:'var(--red)'};
+function toast(msg,color){color=color||'green';const w=document.getElementById('TW');const t=document.createElement('div');t.className='toast';t.innerHTML='<div class="tdot" style="background:'+C[color]+'"></div><div class="tmsg">'+msg+'</div>';w.appendChild(t);setTimeout(function(){t.remove();},3200);}
+
+var _secPrev='licitaciones';var _licNow=null;
+var _kwIncluir=[];var _kwExcluir=[];
+
+function abrirDetalle(cod){
+  var l=allLics.find(function(x){return x.codigo===cod;});
+  if(!l)return;
+  _licNow=l;
+  var activa=document.querySelector('.sec.active');
+  if(activa&&activa.id!=='s-detalle')_secPrev=activa.id.replace('s-','');
+  document.getElementById('d-nombre').textContent=l.nombre||'Sin nombre';
+  document.getElementById('d-org').textContent=(l.codigo||'—')+' · '+(l.organismo||'—');
+  document.getElementById('d-monto').textContent=l.monto||'N/E';
+  document.getElementById('d-region').textContent=l.region||'Sin región';
+  document.getElementById('d-tipo').textContent=(l.tipo||'').includes('agil')?'Compra Ágil':'Licitación';
+  document.getElementById('d-fecha').textContent=new Date(l.fecha_scraping).toLocaleString('es-CL');
+  document.getElementById('d-link').href=l.link||'#';
+  document.getElementById('dtag-alerta').style.display=l.alerta_enviada?'inline-flex':'none';
+  var cEl=document.getElementById('d-cierre');
+  if(l.cierre){var dv=(new Date(l.cierre)-new Date())/(864e5);cEl.textContent=new Date(l.cierre).toLocaleString('es-CL',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+(dv<1?' ⚠️ HOY':dv<3?' ('+Math.ceil(dv)+'d)':'');cEl.style.color=dv<1?'var(--red)':dv<3?'var(--orange)':'var(--text)';}
+  else{cEl.textContent='—';}
+  document.getElementById('d-estado').value=localStorage.getItem('e_'+l.codigo)||'';
+  document.getElementById('d-notas').value=localStorage.getItem('n_'+l.codigo)||'';
+  ir('detalle',null);
+  cargarDet(l.codigo);
+}
+async function cargarDet(cod){
+  document.getElementById('d-desc').textContent='Cargando...';
+  document.getElementById('d-items').innerHTML='<div style="padding:1rem 0;text-align:center"><div class="spinner"></div></div>';
+  document.getElementById('d-adj').innerHTML='<div style="padding:1rem 0;text-align:center"><div class="spinner"></div></div>';
+  try{
+    var r=await fetch('/api/detalle/'+cod);
+    if(!r.ok)throw new Error(r.status);
+    var d=await r.json();
+    document.getElementById('d-desc').textContent=d.descripcion||'Sin descripción disponible.';
+    var tot=d.total_ofertas||0;
+    var cb=document.getElementById('d-cotizaciones');
+    if(cb){cb.textContent=tot+' cotizacion'+(tot!==1?'es':'');cb.style.color=tot>5?'var(--red)':tot>2?'var(--orange)':'var(--green)';}
+    if(d.direccion_entrega){var el=document.getElementById('d-dir');if(el)el.textContent=d.direccion_entrega;}
+    if(d.plazo_entrega){var el=document.getElementById('d-plazo');if(el)el.textContent=d.plazo_entrega+' días hábiles';}
+    if(d.fecha_cierre_2do){var el=document.getElementById('d-cierre2');if(el)el.textContent=d.fecha_cierre_2do;}
+    if(d.criterio_seleccion){var el=document.getElementById('d-criterio');if(el)el.textContent=d.criterio_seleccion;}
+    if(d.organismo_rut){var el=document.getElementById('d-rut');if(el)el.textContent=d.organismo_rut;}
+    var items=d.items||[];
+    document.getElementById('d-items-n').textContent=items.length+' item'+(items.length!==1?'s':'');
+    document.getElementById('d-items').innerHTML=items.length?items.map(function(it){return '<div class="item-card"><div style="font-size:0.62rem;color:var(--text3);font-family:var(--mono);margin-bottom:0.25rem">'+(it.nombre?'<b style=\'color:var(--text2)\'>'+it.nombre+'</b> · ':'')+' Cant: '+it.cantidad+' '+it.unidad+(it.codigo?' · Cód: '+it.codigo:'')+'</div><div style="font-size:0.77rem;line-height:1.5">'+it.descripcion+'</div></div>';}).join(''):'<div style="color:var(--text3);font-size:0.75rem">Sin items</div>';
+    var adjs=d.adjuntos||[];
+    document.getElementById('d-adj-n').textContent=adjs.length+' archivo'+(adjs.length!==1?'s':'');
+    _adjsList=adjs;document.getElementById('d-adj').innerHTML=adjs.length?adjs.map(function(a,i){return '<div class="adj-row"><span style="font-size:0.85rem">📄</span><span class="adj-name" title="'+a.nombre+'">'+a.nombre+'</span><div style="display:flex;gap:0.3rem;flex-shrink:0"><button class="ab" onclick="abrirBiaIdx('+i+',event)" style="background:rgba(26,127,75,0.1);border-color:rgba(26,127,75,0.3);color:var(--green)">✨ IA</button><a href="'+a.url+'" target="_blank" class="ab p">Ver</a><a href="'+a.url+'" download class="ab">↓</a></div></div>';}).join(''):'<div style="color:var(--text3);font-size:0.75rem;padding:0.5rem 0">Sin adjuntos disponibles</div>';
+  }catch(e){
+    document.getElementById('d-desc').textContent='No se pudo cargar el detalle.';
+    document.getElementById('d-items').innerHTML='<div style="color:var(--text3);font-size:0.75rem">Error</div>';
+    document.getElementById('d-adj').innerHTML='<div style="color:var(--text3);font-size:0.75rem">Error</div>';
+  }
+}
+function volverDetalle(){var idx={licitaciones:1,nuevas:2,cierres:3,alertas:4,calendario:5,gestion:6,inteligencia:7,keywords:8};ir(_secPrev,document.querySelectorAll('.ni')[idx[_secPrev]||1]);}
+function guardarDet(){if(!_licNow)return;localStorage.setItem('e_'+_licNow.codigo,document.getElementById('d-estado').value);localStorage.setItem('n_'+_licNow.codigo,document.getElementById('d-notas').value);toast('Guardado ✓','green');}
+function renderKW(){document.getElementById('kw-incluir').innerHTML=_kwIncluir.map(function(w,i){return '<span class="kw-tag">'+w+'<button onclick="_kwIncluir.splice('+i+',1);renderKW()">×</button></span>';}).join('');document.getElementById('kw-excluir').innerHTML=_kwExcluir.map(function(w,i){return '<span class="kw-tag" style="border-color:rgba(239,68,68,0.3);color:var(--red)">'+w+'<button onclick="_kwExcluir.splice('+i+',1);renderKW()">×</button></span>';}).join('');}
+function addKW(){var v=document.getElementById('kw-nueva').value.trim().toLowerCase();if(v&&!_kwIncluir.includes(v)){_kwIncluir.push(v);renderKW();document.getElementById('kw-nueva').value='';}}
+function addKWExc(){var v=document.getElementById('kw-exc-nueva').value.trim().toLowerCase();if(v&&!_kwExcluir.includes(v)){_kwExcluir.push(v);renderKW();document.getElementById('kw-exc-nueva').value='';}}
+async function guardarKW(){try{var r=await fetch('/api/keywords',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({palabras_clave:_kwIncluir,palabras_excluir:_kwExcluir})});var d=await r.json();if(d.ok)toast('Keywords guardadas. Reinicia el scraper para aplicar.','green');else toast('Error','red');}catch(e){toast('Error','red');}}
+
+// CALENDARIO
+var _calMes=new Date().getMonth();var _calAnio=new Date().getFullYear();
+function calMes(dir){_calMes+=dir;if(_calMes>11){_calMes=0;_calAnio++;}if(_calMes<0){_calMes=11;_calAnio--;}renderCalendario();}
+function renderCalendario(){
+  var meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  document.getElementById('cal-titulo').textContent='📅 Calendario de cierres — '+meses[_calMes]+' '+_calAnio;
+  var ultimoDia=new Date(_calAnio,_calMes+1,0).getDate();
+  var hoy=new Date();
+  var licsXDia={};
+  allLics.forEach(function(l){if(!l.cierre)return;var d=new Date(l.cierre);if(d.getFullYear()===_calAnio&&d.getMonth()===_calMes){var k=d.getDate();if(!licsXDia[k])licsXDia[k]=[];licsXDia[k].push(l);}});
+  var startDow=(new Date(_calAnio,_calMes,1).getDay()+6)%7;
+  var html='';
+  for(var i=0;i<startDow;i++)html+='<div class="cal-empty"></div>';
+  for(var d=1;d<=ultimoDia;d++){
+    var esHoy=hoy.getDate()===d&&hoy.getMonth()===_calMes&&hoy.getFullYear()===_calAnio;
+    var lics=licsXDia[d]||[];
+    var cls='cal-day'+(esHoy?' today':'');
+    var dStr=String(d);
+    html+='<div class="'+cls+'" onclick="verDia('+d+')">';
+    html+='<div class="cal-num'+(esHoy?' today':'')+'">'+d+'</div>';
+    lics.slice(0,3).forEach(function(l){var dv=(new Date(l.cierre)-hoy)/864e5;var cl=dv<1?'red':dv<7?'orange':'blue';html+='<div class="cal-event '+cl+'">'+l.nombre.substring(0,22)+'</div>';});
+    if(lics.length>3)html+='<div style="font-size:0.48rem;color:var(--text3);font-family:var(--mono)">+' +(lics.length-3)+' más</div>';
+    html+='</div>';
+  }
+  document.getElementById('cal-grid').innerHTML=html;
+}
+function verDia(dia){
+  var lics=allLics.filter(function(l){if(!l.cierre)return false;var d=new Date(l.cierre);return d.getDate()===dia&&d.getMonth()===_calMes&&d.getFullYear()===_calAnio;});
+  var meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  var card=document.getElementById('cal-dia-card');
+  document.getElementById('cal-dia-titulo').textContent=dia+' de '+meses[_calMes]+' '+_calAnio;
+  document.getElementById('cal-dia-sub').textContent=lics.length+' licitacion'+(lics.length!==1?'es':'')+' cierran este día';
+  document.getElementById('cal-dia-lista').innerHTML=lics.length?lics.map(lic).join(''):empty('Sin licitaciones este día');
+  card.style.display=lics.length?'block':'none';
+  if(lics.length)card.scrollIntoView({behavior:'smooth'});
+}
+
+// GESTIÓN
+function parseMonto(m){if(!m)return 0;return parseInt((m+'').replace(/[^0-9]/g,''))||0;}
+function fmtMonto(n){if(!n)return '—';return '$'+n.toLocaleString('es-CL');}
+function getMisLics(){return allLics.filter(function(l){return localStorage.getItem('e_'+l.codigo);});}
+function renderGestion(){
+  var fEst=document.getElementById('g-filtro').value;
+  var fDia=document.getElementById('g-dia').value;
+  var all=getMisLics();
+  var lics=fEst?all.filter(function(l){return localStorage.getItem('e_'+l.codigo)===fEst;}):all;
+  if(fDia!==''){var ahora=new Date();var dNum=parseInt(fDia);lics=lics.filter(function(l){if(!l.fecha_scraping)return false;var fs=new Date(l.fecha_scraping);var diff=(ahora-fs)/864e5;if(dNum===0)return diff<1;if(dNum===1)return diff>=1&&diff<2;return diff<dNum;});}
+  document.getElementById('g-post').textContent=all.filter(function(l){return localStorage.getItem('e_'+l.codigo)==='postulado';}).length;
+  document.getElementById('g-gan').textContent=all.filter(function(l){return localStorage.getItem('e_'+l.codigo)==='adjudicado';}).length;
+  document.getElementById('g-noadj').textContent=all.filter(function(l){return localStorage.getItem('e_'+l.codigo)==='no_adj';}).length;
+  document.getElementById('g-rev').textContent=all.filter(function(l){return localStorage.getItem('e_'+l.codigo)==='revisando';}).length;
+  var postuladas=all.filter(function(l){return ['postulado','adjudicado','no_adj'].includes(localStorage.getItem('e_'+l.codigo));});
+  var ganadas=all.filter(function(l){return localStorage.getItem('e_'+l.codigo)==='adjudicado';});
+  var mPost=postuladas.reduce(function(s,l){return s+parseMonto(l.monto);},0);
+  var mGan=ganadas.reduce(function(s,l){return s+parseMonto(l.monto);},0);
+  var tasa=postuladas.length?Math.round(ganadas.length/postuladas.length*100):0;
+  var prom=ganadas.length?Math.round(mGan/ganadas.length):0;
+  document.getElementById('g-total-post').textContent=fmtMonto(mPost);
+  document.getElementById('g-total-gan').textContent=fmtMonto(mGan);
+  document.getElementById('g-tasa').textContent=tasa+'%';
+  document.getElementById('g-prom').textContent=fmtMonto(prom);
+  var estMap={postulado:'✅ Postulado',adjudicado:'🏆 Adjudicado',no_adj:'❌ No adjudicado',revisando:'👁 Revisando'};
+  document.getElementById('g-lista').innerHTML=lics.length?lics.map(function(l){
+    var est=localStorage.getItem('e_'+l.codigo)||'';
+    var nota=localStorage.getItem('n_'+l.codigo)||'';
+    var cs='';if(l.cierre){var dv=(new Date(l.cierre)-new Date())/864e5;cs=dv<1?'lcl u':dv<3?'lcl p':'lcl';}
+    return '<div class="li" onclick="abrirDetalle(\''+l.codigo+'\')"><div class="prio '+(est==='adjudicado'?'b':est==='postulado'?'m':'a')+'"></div><div><div class="lc">'+l.codigo+'</div><div class="ln">'+l.nombre+'</div><div class="lo">🏛 '+l.organismo+'</div><div class="ltags"><span class="estado-badge '+est+'">'+(estMap[est]||est)+'</span>'+(nota?'<span class="tag pb">📝 Notas</span>':'')+'</div>'+(nota?'<div style="font-size:0.7rem;color:var(--text2);margin-top:0.2rem;font-style:italic">'+nota.substring(0,70)+(nota.length>70?'...':'')+'</div>':'')+'</div><div class="lr"><div class="lm">'+l.monto+'</div>'+(l.cierre?'<div class="'+cs+'">'+new Date(l.cierre).toLocaleDateString('es-CL')+'</div>':'')+'</div></div>';
+  }).join(''):'<div style="padding:2rem;text-align:center;color:var(--text3);font-size:0.75rem">Sin licitaciones con ese filtro</div>';
+  var ahora=new Date();
+  var prox=all.filter(function(l){return localStorage.getItem('e_'+l.codigo)==='postulado'&&l.cierre&&new Date(l.cierre)>ahora;}).sort(function(a,b){return new Date(a.cierre)-new Date(b.cierre);}).slice(0,5);
+  document.getElementById('g-proximas').innerHTML=prox.length?prox.map(function(l){var dv=Math.ceil((new Date(l.cierre)-ahora)/864e5);var c=dv<=1?'u':dv<=3?'p':'n';return '<div class="ci" onclick="abrirDetalle(\''+l.codigo+'\')"><div class="cd '+c+'">'+(dv<=0?'HOY':dv+'d')+'</div><div style="flex:1;min-width:0"><div style="font-size:0.75rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+l.nombre+'</div><div style="font-size:0.65rem;color:var(--green);font-family:var(--mono)">'+l.monto+'</div></div></div>';}).join(''):'<div style="padding:1rem 1.3rem;color:var(--text3);font-size:0.75rem">Sin postulaciones activas próximas a cerrar</div>';
+}
+
+// INTELIGENCIA
+function renderInteligencia(){
+  if(!allLics.length)return;
+  var orgs={};allLics.forEach(function(l){var o=l.organismo||'—';orgs[o]=(orgs[o]||0)+1;});
+  var orgsSorted=Object.entries(orgs).sort(function(a,b){return b[1]-a[1];});
+  document.getElementById('i-orgs').textContent=orgsSorted.length;
+  document.getElementById('i-total').textContent=allLics.length;
+  var montos=allLics.map(function(l){return parseMonto(l.monto);}).filter(function(m){return m>0;});
+  var prom=montos.length?Math.round(montos.reduce(function(a,b){return a+b;},0)/montos.length):0;
+  document.getElementById('i-prom').textContent=fmtMonto(prom);
+  document.getElementById('i-orgs-lista').innerHTML=orgsSorted.slice(0,10).map(function(e){var pct=Math.round(e[1]/allLics.length*100);return '<div class="comp-row"><div style="flex:1"><div style="font-size:0.78rem;font-weight:500;margin-bottom:3px">'+e[0]+'</div><div style="height:3px;background:var(--border);border-radius:2px"><div style="height:3px;background:var(--blue);border-radius:2px;width:'+Math.min(pct*4,100)+'%"></div></div></div><div style="font-family:var(--mono);font-size:0.72rem;color:var(--blue);margin-left:0.75rem;white-space:nowrap">'+e[1]+' lic.</div></div>';}).join('');
+  var hoy=new Date();var dias={};
+  for(var i=13;i>=0;i--){var d=new Date(hoy);d.setDate(d.getDate()-i);dias[d.toISOString().split('T')[0]]=0;}
+  allLics.forEach(function(l){if(!l.fecha_scraping)return;var d=l.fecha_scraping.split('T')[0];if(dias.hasOwnProperty(d))dias[d]++;});
+  var vals=Object.values(dias);var keys=Object.keys(dias);var maxV=Math.max.apply(null,vals)||1;
+  document.getElementById('i-bars').innerHTML=vals.map(function(v,i){var h=Math.max(Math.round(v/maxV*100),2);var color=v>3?'var(--blue)':v>0?'var(--cyan)':'var(--border2)';return '<div title="'+keys[i]+': '+v+' lic." style="flex:1;height:'+h+'%;background:'+color+';border-radius:2px 2px 0 0"></div>';}).join('');
+  document.getElementById('i-bar-labels').innerHTML=keys.filter(function(_,i){return i%2===0;}).map(function(k){var d=new Date(k);return '<span>'+(d.getDate())+'/'+(d.getMonth()+1)+'</span>';}).join('');
+}
+
+// COTIZACIÓN
+var _cotItems=[];var _cotDocs=[];
+function abrirCotizacion(lic,items){
+  _licNow=lic;_cotItems=items||[];
+  document.getElementById('cot-id').textContent='ID '+lic.codigo+' · Ágil 1°';
+  document.getElementById('cot-nombre').textContent=lic.nombre;
+  document.getElementById('cot-org').textContent=lic.organismo;
+  document.getElementById('cot-fcierre').value=lic.cierre?new Date(lic.cierre).toLocaleDateString('es-CL'):'—';
+  var fv=new Date();fv.setDate(fv.getDate()+30);document.getElementById('cot-fvigencia').value=fv.toISOString().split('T')[0];
+  var fl=new Date();fl.setDate(fl.getDate()+7);document.getElementById('cot-flimite').value=fl.toISOString().split('T')[0];
+  var borrador=localStorage.getItem('cot_'+lic.codigo);
+  if(borrador){var b=JSON.parse(borrador);document.getElementById('cot-nombre-cot').value=b.nombre_cot||'';document.getElementById('cot-detalle').value=b.detalle||'';document.getElementById('cot-responsable').value=b.responsable||'Young';document.getElementById('cot-cotizador').value=b.cotizador||'Young';}
+  renderCotItems();document.getElementById('cot-docs-list').innerHTML='';_cotDocs=[];
+  document.getElementById('modal-cot').style.display='flex';
+}
+function cerrarCot(){document.getElementById('modal-cot').style.display='none';}
+function renderCotItems(){
+  if(!_cotItems.length){document.getElementById('cot-items-list').innerHTML='<div style="color:#6b7280;font-size:0.82rem;padding:1rem;text-align:center">Sin items — ingresa tu precio en despacho</div>';return;}
+  document.getElementById('cot-items-list').innerHTML=_cotItems.map(function(it,i){var saved=localStorage.getItem('cot_item_'+(_licNow?_licNow.codigo:'')+'_'+i);var sv=saved?JSON.parse(saved):{};return '<div class="cot-item-card"><div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem">'+(it.codigo?'<span class="cot-item-code">Cód.: '+it.codigo+'</span>':'')+'<span class="cot-item-cant">Cant.: '+it.cantidad+'</span></div><div class="cot-item-name" style="margin-bottom:0.75rem">'+(it.nombre||'')+' '+it.descripcion+'</div><div class="cot-item-fields"><div><label style="font-size:0.72rem;color:#374151;font-weight:600;display:block;margin-bottom:0.25rem">Valor unitario</label><div class="cot-price-prefix"><span class="cot-price-sym">$</span><input class="cot-price-input" type="number" id="cot-precio-'+i+'" value="'+(sv.precio||0)+'" oninput="calcTotales()" style="flex:1"></div></div><div><label style="font-size:0.72rem;color:#374151;font-weight:600;display:block;margin-bottom:0.25rem">Especificaciones</label><textarea class="cot-textarea" id="cot-spec-'+i+'" style="min-height:50px">'+(sv.spec||'')+'</textarea></div><div><label style="font-size:0.72rem;color:#374151;font-weight:600;display:block;margin-bottom:0.25rem">Comentarios</label><textarea class="cot-textarea" id="cot-com-'+i+'" style="min-height:50px">'+(sv.com||'')+'</textarea></div></div></div>';}).join('');
+  calcTotales();
+}
+function calcTotales(){var neto=0;_cotItems.forEach(function(it,i){var p=parseFloat(document.getElementById('cot-precio-'+i)?.value||0)||0;neto+=p*(parseFloat(it.cantidad)||1);});var desp=parseFloat(document.getElementById('cot-despacho')?.value||0)||0;neto+=desp;var iva=Math.round(neto*0.19);var total=neto+iva;var fmt=function(n){return '$ '+n.toLocaleString('es-CL');};document.getElementById('cot-neto').textContent=fmt(neto);document.getElementById('cot-iva').textContent=fmt(iva);document.getElementById('cot-total').textContent=fmt(total);}
+function guardarCot(){if(!_licNow)return;localStorage.setItem('cot_'+_licNow.codigo,JSON.stringify({nombre_cot:document.getElementById('cot-nombre-cot').value,detalle:document.getElementById('cot-detalle').value,responsable:document.getElementById('cot-responsable').value,cotizador:document.getElementById('cot-cotizador').value}));_cotItems.forEach(function(it,i){localStorage.setItem('cot_item_'+_licNow.codigo+'_'+i,JSON.stringify({precio:document.getElementById('cot-precio-'+i)?.value||0,spec:document.getElementById('cot-spec-'+i)?.value||'',com:document.getElementById('cot-com-'+i)?.value||''}));});toast('Borrador guardado ✓','green');}
+function irAPostular(){guardarCot();if(_licNow&&_licNow.link){window.open(_licNow.link,'_blank');toast('Abriendo Mercado Público...','blue');}}
+function agregarDocs(input){var files=Array.from(input.files);_cotDocs=_cotDocs.concat(files);document.getElementById('cot-docs-list').innerHTML=_cotDocs.map(function(f,i){return '<div style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid #e5e7eb"><span>📄</span><span style="flex:1;font-size:0.78rem">'+f.name+'</span><button onclick="_cotDocs.splice('+i+',1);agregarDocs({files:[]})" style="background:none;border:none;color:#dc2626;cursor:pointer">✕</button></div>';}).join('');}
+function abrirCotizacionDesdeDetalle(){if(!_licNow)return;fetch('/api/detalle/'+_licNow.codigo).then(function(r){return r.json();}).then(function(d){abrirCotizacion(_licNow,d.items||[]);}).catch(function(){abrirCotizacion(_licNow,[]);});}
+
+async function checkRedirect(){try{var r=await fetch('/api/redirect-codigo');var d=await r.json();if(d.codigo){setTimeout(function(){var l=allLics.find(function(x){return x.codigo===d.codigo;});if(l)abrirDetalle(d.codigo);else toast('Licitación no encontrada','orange');},2000);}}catch(e){}}
+
+
+var _adjsList=[];var _biaPanelAdjUrl='';var _biaPanelDetalle={};
+var _plantillas={competencia:'Actúa como analista de inteligencia de negocios en mercado público. Analiza el documento y responde: 1. Perfil del Ganador: ¿Quién ganó y por qué? 2. Criterios Determinantes: ¿Dónde hubo mayor diferencia de puntaje? 3. Brechas: ¿Cuáles fueron los errores de los que perdieron? 4. Lección Aprendida: principal lección estratégica para ganar licitaciones similares.',estrategia:'Actúa como consultor experto en licitaciones públicas. Analiza las bases y entrega: 1. Tabla de Criterios de Evaluación con ponderación exacta (%). 2. Exigencias Críticas técnicas y comerciales. 3. Al menos 3 estrategias específicas para obtener el máximo puntaje.',checklist:'Actúa como auditor de cumplimiento en compras públicas. Elabora: 1. Checklist de documentos por categoría (Administrativos, Técnicos, Económicos). 2. Certificaciones y requisitos especiales. 3. Causales de inadmisibilidad exactas.'};
+function abrirBiaIdx(i,ev){if(ev)ev.stopPropagation();abrirBia(_adjsList[i]||{});}
+function abrirBia(adj){
+_biaPanelAdjUrl=adj.url||'';
+var iframe=document.getElementById('bia-iframe');
+var noPdf=document.getElementById('bia-no-pdf');
+var esP=adj.nombre&&adj.nombre.toLowerCase().endsWith('.pdf')&&adj.url;
+if(iframe){iframe.style.display=esP?'block':'none';if(esP)iframe.src='/api/pdf-proxy?url='+encodeURIComponent(adj.url);}
+if(noPdf)noPdf.style.display=esP?'none':'flex';
+var pl=document.getElementById('bia-pdf-link');if(pl)pl.href=adj.url||'#';
+var pn=document.getElementById('bia-pdf-nombre');if(pn)pn.textContent=adj.nombre||'Sin archivo';
+var dl=document.getElementById('bia-panel-doc');if(dl)dl.textContent=adj.nombre?'📄 '+adj.nombre:'Sin documento';
+var chat=document.getElementById('bia-panel-chat');
+if(chat&&adj.nombre)chat.innerHTML+='<div style="text-align:center;color:var(--text3);font-size:.75rem;margin:.5rem 0;padding:.4rem;background:var(--bg3);border-radius:6px">📄 <b style="color:var(--text)">'+adj.nombre+'</b></div>';
+abrirBiaPanel();
+}
+function abrirBiaPanel(){
+var p=document.getElementById('bia-panel');if(p)p.style.display='flex';
+var o=document.getElementById('bia-overlay');if(o)o.style.display='block';
+if(_licNow&&!_biaPanelDetalle.descripcion){fetch('/api/detalle/'+_licNow.codigo).then(function(r){return r.json();}).then(function(d){_biaPanelDetalle=d;});}
+}
+function cerrarBiaPanel(){
+var p=document.getElementById('bia-panel');if(p)p.style.display='none';
+var o=document.getElementById('bia-overlay');if(o)o.style.display='none';
+var pl=document.getElementById('bia-plantillas');if(pl)pl.style.display='none';
+}
+function togglePlantillas(){var el=document.getElementById('bia-plantillas');if(el)el.style.display=el.style.display==='none'?'block':'none';}
+function usarPlantilla(tipo){var i=document.getElementById('bia-panel-input');if(i)i.value=_plantillas[tipo]||'';var pl=document.getElementById('bia-plantillas');if(pl)pl.style.display='none';if(i)i.focus();}
+function biaPanelPregunta(texto){
+var input=document.getElementById('bia-panel-input');
+var pregunta=texto||(input?input.value.trim():'');
+if(!pregunta)return;
+if(input&&!texto)input.value='';
+document.getElementById('bia-plantillas').style.display='none';
+var chat=document.getElementById('bia-panel-chat');if(!chat)return;
+chat.innerHTML+='<div class="bia-bubble-user"><div>'+pregunta+'</div></div>';
+chat.innerHTML+='<div class="bia-bubble-bot" id="bia-p-typing"><div class="bia-avatar">B</div><div style="color:var(--text3);font-size:.75rem;padding:.5rem">BIA está pensando...</div></div>';
+chat.scrollTop=chat.scrollHeight;
+var licit={codigo:_licNow?_licNow.codigo:'',nombre:_licNow?_licNow.nombre:'',organismo:_licNow?_licNow.organismo:'',monto:_licNow?_licNow.monto:'',cierre:_licNow?_licNow.cierre:'',region:_licNow?_licNow.region:'',descripcion:_biaPanelDetalle.descripcion||'',items:_biaPanelDetalle.items?_biaPanelDetalle.items.map(function(it){return it.nombre+': '+it.descripcion;}).join(' | '):''};
+fetch('/api/bia',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pregunta:pregunta,adjunto_url:_biaPanelAdjUrl,licitacion:licit})}).then(function(r){return r.json();}).then(function(d){var t=document.getElementById('bia-p-typing');if(t)t.remove();chat.innerHTML+='<div class="bia-bubble-bot"><div class="bia-avatar">B</div><div>'+(d.respuesta||'Sin respuesta')+'</div></div>';var _lastB=chat.querySelector('.bia-bubble-bot:last-child');if(_lastB){var _ld=_lastB.lastElementChild;if(_ld)_ld.innerHTML=parseMd(_ld.textContent);}chat.scrollTop=chat.scrollHeight;}).catch(function(){var t=document.getElementById('bia-p-typing');if(t)t.remove();chat.innerHTML+='<div style="color:var(--red);font-size:.75rem;padding:.5rem">Error conectando con BIA.</div>';});
+}
+function switchTab(tab,btn){document.querySelectorAll('.det-tab').forEach(function(t){t.classList.remove('active');});document.querySelectorAll('.det-pane').forEach(function(p){p.classList.remove('active');});if(btn)btn.classList.add('active');var pane=document.getElementById('pane-'+tab);if(pane)pane.classList.add('active');if(tab==='analisis')renderAnalisisTab();if(tab==='hist')renderHistTab();}
+function renderAnalisisTab(){if(!_licNow)return;var montos=allLics.filter(function(l){return l.organismo===_licNow.organismo;}).map(function(l){return parseMonto(l.monto);}).filter(function(m){return m>0;});if(montos.length){var mn=Math.min.apply(null,montos),mx=Math.max.apply(null,montos),av=Math.round(montos.reduce(function(a,b){return a+b;},0)/montos.length);document.getElementById('an-min').textContent=fmtMonto(mn);document.getElementById('an-avg').textContent=fmtMonto(av);document.getElementById('an-max').textContent=fmtMonto(mx);}else{['an-min','an-avg','an-max'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='Sin datos';});}var org=allLics.filter(function(l){return l.organismo===_licNow.organismo&&l.codigo!==_licNow.codigo;}).slice(0,5);var oEl=document.getElementById('an-org-lista');if(oEl)oEl.innerHTML=org.length?'<div class="ll">'+org.map(lic).join('')+'</div>':'<div style="padding:1.5rem;text-align:center;color:var(--text3);font-size:.75rem">Sin otras licitaciones</div>';if(_licNow&&!_biaPanelDetalle.descripcion){fetch('/api/detalle/'+_licNow.codigo).then(function(r){return r.json();}).then(function(d){_biaPanelDetalle=d;});}}
+function renderHistTab(){if(!_licNow)return;var words=(_licNow.nombre||'').toLowerCase().split(' ').filter(function(w){return w.length>4;});var sim=allLics.filter(function(l){if(l.codigo===_licNow.codigo)return false;return l.organismo===_licNow.organismo||words.some(function(w){return(l.nombre||'').toLowerCase().includes(w);});}).slice(0,20);var el=document.getElementById('hist-lista');if(el)el.innerHTML=sim.length?'<div class="ll">'+sim.map(lic).join('')+'</div>':empty('Sin licitaciones similares');}
+var _calMes=new Date().getMonth();var _calAnio=new Date().getFullYear();
+function verDiaC(dia){var lics=allLics.filter(function(l){if(!l.cierre)return false;var d=new Date(l.cierre);return d.getDate()===dia&&d.getMonth()===_calMes&&d.getFullYear()===_calAnio;});var meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];var card=document.getElementById('cal-dia-card');var tit=document.getElementById('cal-dia-tit');if(tit)tit.textContent=dia+' de '+meses[_calMes]+' '+_calAnio;var sub=document.getElementById('cal-dia-sub');if(sub)sub.textContent=lics.length+' licitacion'+(lics.length!==1?'es':'')+' cierran este día';var lista=document.getElementById('cal-dia-lista');if(lista)lista.innerHTML=lics.length?lics.map(lic).join(''):empty('Sin licitaciones este día');if(card)card.style.display=lics.length?'block':'none';if(lics.length&&card)card.scrollIntoView({behavior:'smooth'});}
+
+async function cargarKW(){try{var r=await fetch('/api/keywords');var d=await r.json();_kwIncluir=d.palabras_clave||[];_kwExcluir=d.palabras_excluir||[];renderKW();}catch(e){}}
+
+
+function parseMd(s){
+if(!s)return s;
+s=s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+s=s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+s=s.replace(/\*(.+?)\*/g,'<em>$1</em>');
+s=s.replace(/^#{1,3} (.+)$/gm,'<b>$1</b>');
+s=s.replace(/^[\-\*] (.+)$/gm,'• $1');
+s=s.replace(/\n/g,'<br>');
+return s;
+}
+setInterval(cargarTodo,5*60*1000);cargarKW();checkRedirect();cargarTodo();
