@@ -9,8 +9,7 @@ app.secret_key = os.environ.get('SECRET_KEY', 'licitando-secret-2026')
 
 SUPA_URL = os.environ.get('SUPABASE_URL')
 SUPA_KEY = os.environ.get('SUPABASE_KEY')
-PANEL_USER = os.environ.get('PANEL_USER', 'young')
-PANEL_PASS = os.environ.get('PANEL_PASS', 'licitando2026')
+SUPA_SERVICE_KEY = os.environ.get('SUPABASE_SERVICE_KEY', '')
 ANTHROPIC_KEY = os.environ.get('ANTHROPIC_API_KEY', '')
 API_TICKET = 'B079F996-F069-4956-9758-6B7D3A75DA48'
 BUSCADOR_KEY = 'e93089e4-437c-4723-b343-4fa20045e3bc'
@@ -37,6 +36,9 @@ ADJUNTO_HEADERS = {
 def get_db():
     return create_client(SUPA_URL, SUPA_KEY)
 
+def get_admin_db():
+    return create_client(SUPA_URL, SUPA_SERVICE_KEY)
+
 def require_auth(f):
     @wraps(f)
     def decorated(*args, **kwargs):
@@ -51,12 +53,9 @@ def index():
         return send_from_directory('static', 'login.html')
     return send_from_directory('static', 'panel.html')
 
-
 @app.route('/detalle/<codigo>')
 def detalle_directo(codigo):
-    """Link directo desde WhatsApp — redirige al panel con el detalle abierto"""
     if not session.get('logged_in'):
-        # Guardar destino para redirigir después del login
         session['redirect_codigo'] = codigo
         return send_from_directory('static', 'login.html')
     return send_from_directory('static', 'panel.html')
@@ -64,7 +63,6 @@ def detalle_directo(codigo):
 @app.route('/api/redirect-codigo')
 @require_auth
 def get_redirect_codigo():
-    """Devuelve el código pendiente de abrir después del login"""
     codigo = session.pop('redirect_codigo', None)
     return jsonify({'codigo': codigo})
 
@@ -75,15 +73,56 @@ def ping():
 @app.route('/api/login', methods=['POST'])
 def login():
     data = request.json or {}
-    if data.get('user') == PANEL_USER and data.get('pass') == PANEL_PASS:
+    email = data.get('email', '').strip()
+    password = data.get('password', '').strip()
+    if not email or not password:
+        return jsonify({'error': 'Email y contraseña requeridos'}), 400
+    try:
+        r = requests.post(
+            f'{SUPA_URL}/auth/v1/token?grant_type=password',
+            headers={'Content-Type': 'application/json', 'apikey': SUPA_KEY},
+            json={'email': email, 'password': password},
+            timeout=15
+        )
+        if not r.ok:
+            return jsonify({'error': 'Credenciales incorrectas'}), 401
+        auth_data = r.json()
+        user_id = auth_data.get('user', {}).get('id')
+        if not user_id:
+            return jsonify({'error': 'Error de autenticación'}), 401
+        db = get_admin_db()
+        prof_result = db.table('profiles').select('*').eq('id', user_id).execute()
+        if not prof_result.data:
+            return jsonify({'error': 'Sin perfil asignado'}), 401
+        profile = prof_result.data[0]
+        if not profile.get('activo', True):
+            return jsonify({'error': 'Usuario desactivado'}), 401
         session['logged_in'] = True
-        return jsonify({'ok': True})
-    return jsonify({'error': 'Credenciales incorrectas'}), 401
+        session['user_id'] = user_id
+        session['email'] = email
+        session['rol'] = profile.get('rol', 'readonly')
+        session['nombre'] = profile.get('nombre', email)
+        return jsonify({'ok': True, 'rol': session['rol'], 'nombre': session['nombre']})
+    except Exception as e:
+        app.logger.error(f'Login error: {e}')
+        return jsonify({'error': 'Error al conectar con el servidor'}), 500
 
 @app.route('/api/logout', methods=['POST'])
 def logout():
     session.clear()
     return jsonify({'ok': True})
+
+@app.route('/api/me')
+@require_auth
+def get_me():
+    if not session.get('rol'):
+        session.clear()
+        return jsonify({'error': 'Sesión inválida'}), 401
+    return jsonify({
+        'email': session.get('email', ''),
+        'rol': session.get('rol', 'readonly'),
+        'nombre': session.get('nombre', '')
+    })
 
 @app.route('/api/licitaciones')
 @require_auth
@@ -91,7 +130,11 @@ def get_licitaciones():
     db = get_db()
     limit = request.args.get('limit', 300)
     result = db.table('licitaciones').select('*').gte('fecha_scraping', '2026-06-10').order('fecha_scraping', desc=True).limit(int(limit)).execute()
-    return jsonify(result.data)
+    lics = result.data or []
+    if session.get('rol') != 'admin':
+        for l in lics:
+            l['monto'] = '—'
+    return jsonify(lics)
 
 @app.route('/api/stats')
 @require_auth
@@ -133,7 +176,6 @@ def get_stats():
 def get_detalle(codigo):
     resultado = {'codigo': codigo, 'descripcion': '', 'items': [], 'adjuntos': []}
 
-    # 1. Detalle completo desde buscador (ficha)
     try:
         r = requests.get(
             'https://api.buscador.mercadopublico.cl/compra-agil',
@@ -163,7 +205,6 @@ def get_detalle(codigo):
     except Exception as e:
         app.logger.error(f'Error ficha {codigo}: {e}')
 
-    # 2. Adjuntos desde adjunto.mercadopublico.cl
     try:
         r2 = requests.get(
             f'https://adjunto.mercadopublico.cl/adjunto-compra-agil/v1/adjuntos-compra-agil/listar/{codigo}',
@@ -188,7 +229,6 @@ def get_detalle(codigo):
 @app.route('/api/adjunto/<codigo>/<file_id>/<nombre>')
 @require_auth
 def descargar_adjunto(codigo, file_id, nombre):
-    """Proxy para descargar adjuntos de Mercado Público"""
     try:
         url = f'https://adjunto.mercadopublico.cl/adjunto-compra-agil/v1/adjuntos-compra-agil/descargar/{file_id}'
         r = requests.get(url, headers=ADJUNTO_HEADERS, timeout=30, stream=True)
@@ -226,6 +266,8 @@ def get_keywords():
 @app.route('/api/keywords', methods=['POST'])
 @require_auth
 def save_keywords():
+    if session.get('rol') != 'admin':
+        return jsonify({'error': 'Sin permisos'}), 403
     import json
     data = request.json or {}
     try:
@@ -244,6 +286,8 @@ def save_keywords():
 @app.route('/api/ia', methods=['POST'])
 @require_auth
 def get_ia():
+    if session.get('rol') != 'admin':
+        return jsonify({'respuesta': '⚠️ Solo los administradores pueden usar el análisis con IA.'})
     if not ANTHROPIC_KEY:
         return jsonify({'respuesta': '⚠️ Agrega ANTHROPIC_API_KEY en las variables de Railway para activar el análisis con IA.'})
     data = request.json or {}
@@ -278,10 +322,8 @@ def pdf_proxy():
     if not url:
         return 'URL requerida', 400
     try:
-        # Si la URL es relativa (/api/adjunto/...), llamamos internamente al endpoint
         if url.startswith('/api/adjunto/'):
             parts = url.strip('/').split('/')
-            # parts = ['api', 'adjunto', codigo, file_id, nombre]
             if len(parts) >= 5:
                 codigo = parts[2]
                 file_id = parts[3]
@@ -304,10 +346,11 @@ def pdf_proxy():
     except Exception as e:
         return f'Error: {str(e)}', 500
 
-
 @app.route('/api/bia', methods=['POST'])
 @require_auth
 def get_bia():
+    if session.get('rol') != 'admin':
+        return jsonify({'respuesta': '⚠️ Solo los administradores pueden usar BIA.'})
     if not ANTHROPIC_KEY:
         return jsonify({'respuesta': '⚠️ Agrega ANTHROPIC_API_KEY en Railway para activar BIA.'})
     data = request.json or {}
@@ -318,7 +361,6 @@ def get_bia():
     if not pregunta:
         return jsonify({'respuesta': 'Sin pregunta'}), 400
 
-    # Construir contexto de la licitación
     system_prompt = """Eres BIA, un asistente inteligente especializado en licitaciones públicas chilenas (Mercado Público / ChileCompra).
 
 Tu rol es ayudar a empresas a analizar licitaciones, preparar postulaciones y tomar decisiones estratégicas.
@@ -344,14 +386,11 @@ INSTRUCCIONES:
 PREGUNTA DEL USUARIO: {pregunta}"""
 
     try:
-        # Si hay PDF adjunto, descargarlo y enviarlo a Claude
         content_list = []
 
         if adjunto_url:
             try:
                 import base64
-                # Si es URL relativa /api/adjunto/codigo/file_id/nombre
-                # extraemos el file_id y descargamos directo desde Mercado Público
                 if adjunto_url.startswith('/api/adjunto/'):
                     parts = adjunto_url.strip('/').split('/')
                     if len(parts) >= 4:
@@ -399,6 +438,84 @@ PREGUNTA DEL USUARIO: {pregunta}"""
     except Exception as e:
         return jsonify({'respuesta': f'Error: {str(e)}'}), 500
 
+# ── Admin: gestión de usuarios ──────────────────────────────────────────────
+
+@app.route('/api/admin/usuarios', methods=['GET'])
+@require_auth
+def get_usuarios():
+    if session.get('rol') != 'admin':
+        return jsonify({'error': 'Sin permisos'}), 403
+    db = get_admin_db()
+    result = db.table('profiles').select('*').order('created_at').execute()
+    return jsonify(result.data or [])
+
+@app.route('/api/admin/usuarios', methods=['POST'])
+@require_auth
+def crear_usuario():
+    if session.get('rol') != 'admin':
+        return jsonify({'error': 'Sin permisos'}), 403
+    data = request.json or {}
+    email = data.get('email', '').strip()
+    password = data.get('password', '').strip()
+    nombre = data.get('nombre', '').strip() or email
+    rol = data.get('rol', 'readonly')
+    if not email or not password:
+        return jsonify({'error': 'Email y contraseña requeridos'}), 400
+    if rol not in ('admin', 'operaciones', 'readonly'):
+        rol = 'readonly'
+    try:
+        r = requests.post(
+            f'{SUPA_URL}/auth/v1/admin/users',
+            headers={
+                'Authorization': f'Bearer {SUPA_SERVICE_KEY}',
+                'apikey': SUPA_SERVICE_KEY,
+                'Content-Type': 'application/json'
+            },
+            json={
+                'email': email,
+                'password': password,
+                'user_metadata': {'nombre': nombre, 'rol': rol},
+                'email_confirm': True
+            },
+            timeout=15
+        )
+        if not r.ok:
+            err = r.json()
+            msg = err.get('message') or err.get('msg') or 'Error creando usuario'
+            return jsonify({'error': msg}), 400
+        return jsonify({'ok': True})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/admin/usuarios/<user_id>', methods=['PATCH'])
+@require_auth
+def actualizar_usuario(user_id):
+    if session.get('rol') != 'admin':
+        return jsonify({'error': 'Sin permisos'}), 403
+    data = request.json or {}
+    update_data = {k: data[k] for k in ('rol', 'activo', 'nombre') if k in data}
+    if update_data:
+        db = get_admin_db()
+        db.table('profiles').update(update_data).eq('id', user_id).execute()
+    return jsonify({'ok': True})
+
+@app.route('/api/admin/usuarios/<user_id>', methods=['DELETE'])
+@require_auth
+def eliminar_usuario(user_id):
+    if session.get('rol') != 'admin':
+        return jsonify({'error': 'Sin permisos'}), 403
+    try:
+        r = requests.delete(
+            f'{SUPA_URL}/auth/v1/admin/users/{user_id}',
+            headers={
+                'Authorization': f'Bearer {SUPA_SERVICE_KEY}',
+                'apikey': SUPA_SERVICE_KEY
+            },
+            timeout=15
+        )
+        return jsonify({'ok': r.ok})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))

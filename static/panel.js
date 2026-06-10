@@ -1,4 +1,6 @@
 let allLics=[];let filtro='todas';
+let ROL='readonly';let NOMBRE_USER='';
+
 async function api(url){const r=await fetch(url);if(r.status===401){location.href='/';return null;}return r.json();}
 async function cargarTodo(){
   document.getElementById('last-update').textContent='Actualizando...';
@@ -11,10 +13,12 @@ async function cargarTodo(){
   document.getElementById('d-total').textContent=stats.total;
   document.getElementById('d-rel').textContent=stats.relevantes;
   document.getElementById('d-hoy').textContent=stats.nuevas_hoy;
-  document.getElementById('d-cierran').textCon;
+  document.getElementById('d-cierran').textContent=stats.cierran_pronto;
   var _sd=function(id,v,c){var e=document.getElementById(id);if(e){e.className='sb-dot'+(c?' '+c:'');if(!v)e.className+=' hidden';}};_sd('nb-lics-dot',lics.length,'');_sd('nb-nuevas-dot',stats.nuevas_hoy,'red');_sd('nb-cierres-dot',cierran,'orange');_sd('nb-alertas-dot',stats.alertas,'');
   renderDash(lics.slice(0,5));renderLics();renderNuevas();renderCierres();renderAlertas();
   document.getElementById('last-update').textContent='Actualizado '+new Date().toLocaleTimeString('es-CL');
+  var eTotal=document.getElementById('e-total');if(eTotal)eTotal.textContent=stats.total;
+  var eUlt=document.getElementById('e-ultima');if(eUlt&&stats.ultima)eUlt.textContent=new Date(stats.ultima).toLocaleString('es-CL');
 }
 function lic(l){
   const p=l.prioridad||'baja';const pc=p==='alta'?'a':p==='media'?'m':'b';
@@ -43,8 +47,25 @@ function renderNuevas(){const hoy=new Date();hoy.setHours(0,0,0,0);const lics=al
 function renderCierres(){const ahora=new Date();const lics=allLics.filter(l=>l.cierre&&new Date(l.cierre)>ahora).sort((a,b)=>new Date(a.cierre)-new Date(b.cierre)).slice(0,15);if(!lics.length){document.getElementById('lista-cierres').innerHTML=empty('Sin licitaciones próximas a cerrar');return;}document.getElementById('lista-cierres').innerHTML=lics.map(l=>{const d=Math.ceil((new Date(l.cierre)-ahora)/(1000*60*60*24));const c=d<=1?'u':d<=3?'p':'n';const lb=d<=0?'HOY':d+'d';return '<div class="ci"><div class="cd '+c+'">'+lb+'</div><div style="flex:1;min-width:0"><div style="font-size:0.78rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(l.nombre||'Sin nombre')+'</div><div style="font-size:0.65rem;color:var(--text2);margin-top:1px">'+(l.organismo||'—')+'</div><div style="font-family:var(--mono);font-size:0.65rem;color:var(--green);margin-top:2px">'+(l.monto||'N/E')+'</div></div><a href="'+(l.link||'#')+'" target="_blank" class="btn p" style="font-size:0.68rem;text-decoration:none">Ver →</a></div>';}).join('');}
 function renderAlertas(){const lics=allLics.filter(l=>l.alerta_enviada);document.getElementById('lista-alertas').innerHTML=lics.length?lics.map(l=>'<div style="padding:0.85rem 1.3rem;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:0.7rem"><div style="width:30px;height:30px;border-radius:7px;background:rgba(16,185,129,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0">✅</div><div><div style="font-size:0.78rem;font-weight:500">'+(l.nombre||'Sin nombre')+'<span style="font-size:0.58rem;padding:0.1rem 0.38rem;border-radius:4px;background:rgba(37,211,102,0.1);color:#25d366;margin-left:0.4rem">📱 WhatsApp</span></div><div style="font-size:0.65rem;color:var(--text2);margin-top:2px;font-family:var(--mono)">'+new Date(l.fecha_scraping).toLocaleString('es-CL')+' · '+(l.organismo||'—')+'</div></div></div>').join(''):empty('Aún no se han enviado alertas');}
 function setF(f,el){filtro=f;['todas','rel','agil'].forEach(x=>{const b=document.getElementById('f-'+x);if(b)b.className='btn';});el.className='btn p';renderLics();}
-const T={dashboard:['Dashboard','Datos en tiempo real'],detalle:['Detalle licitación','Información completa y seguimiento'],calendario:['Calendario','Cierres por mes'],gestion:['Mis postulaciones','Seguimiento y resultados'],inteligencia:['Inteligencia','Análisis del mercado'],keywords:['Keywords','Gestiona las palabras clave'],licitaciones:['Licitaciones','Todas las detectadas por el scraper'],nuevas:['Nuevas hoy','Últimas 24 horas'],cierres:['Próximos cierres','Ordenados por urgencia'],alertas:['Alertas WhatsApp','Historial de mensajes'],estado:['Estado sistema','Conexiones y estadísticas']};
-function ir(sec,btn){document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));const s=document.getElementById('s-'+sec);if(s)s.classList.add('active');if(btn)btn.classList.add('active');if(T[sec]){document.getElementById('PT').innerHTML='<div class="pt">'+T[sec][0]+'</div><div class="ps">'+T[sec][1]+'</div>';}if(sec==='gestion')renderGestion();if(sec==='inteligencia')renderInteligencia();if(sec==='calendario')renderCalendario();}
+
+const T={dashboard:['Dashboard','Datos en tiempo real'],detalle:['Detalle licitación','Información completa y seguimiento'],calendario:['Calendario','Cierres por mes'],gestion:['Mis postulaciones','Seguimiento y resultados'],inteligencia:['Inteligencia','Análisis del mercado'],keywords:['Keywords','Gestiona las palabras clave'],licitaciones:['Licitaciones','Todas las detectadas por el scraper'],nuevas:['Nuevas hoy','Últimas 24 horas'],cierres:['Próximos cierres','Ordenados por urgencia'],alertas:['Alertas WhatsApp','Historial de mensajes'],estado:['Estado sistema','Conexiones y estadísticas'],admin:['Panel Admin','Gestión de usuarios y roles']};
+
+const SECCION_ROLES={alertas:['admin'],inteligencia:['admin'],keywords:['admin'],estado:['admin'],admin:['admin'],gestion:['admin','operaciones']};
+
+function ir(sec,btn){
+  const req=SECCION_ROLES[sec];
+  if(req&&!req.includes(ROL)){toast('Sin acceso a esta sección','red');return;}
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  const s=document.getElementById('s-'+sec);if(s)s.classList.add('active');
+  if(btn)btn.classList.add('active');
+  if(T[sec]){document.getElementById('PT').innerHTML='<div class="pt">'+T[sec][0]+'</div><div class="ps">'+T[sec][1]+'</div>';}
+  if(sec==='gestion')renderGestion();
+  if(sec==='inteligencia')renderInteligencia();
+  if(sec==='calendario')renderCalendario();
+  if(sec==='admin')renderAdmin();
+}
+
 async function logout(){await fetch('/api/logout',{method:'POST'});location.href='/';}
 const C={green:'var(--green)',blue:'var(--blue)',orange:'var(--orange)',red:'var(--red)'};
 function toast(msg,color){color=color||'green';const w=document.getElementById('TW');const t=document.createElement('div');t.className='toast';t.innerHTML='<div class="tdot" style="background:'+C[color]+'"></div><div class="tmsg">'+msg+'</div>';w.appendChild(t);setTimeout(function(){t.remove();},3200);}
@@ -96,7 +117,7 @@ async function cargarDet(cod){
     document.getElementById('d-items').innerHTML=items.length?items.map(function(it){return '<div class="item-card"><div style="font-size:0.62rem;color:var(--text3);font-family:var(--mono);margin-bottom:0.25rem">'+(it.nombre?'<b style=\'color:var(--text2)\'>'+it.nombre+'</b> · ':'')+' Cant: '+it.cantidad+' '+it.unidad+(it.codigo?' · Cód: '+it.codigo:'')+'</div><div style="font-size:0.77rem;line-height:1.5">'+it.descripcion+'</div></div>';}).join(''):'<div style="color:var(--text3);font-size:0.75rem">Sin items</div>';
     var adjs=d.adjuntos||[];
     document.getElementById('d-adj-n').textContent=adjs.length+' archivo'+(adjs.length!==1?'s':'');
-    _adjsList=adjs;document.getElementById('d-adj').innerHTML=adjs.length?adjs.map(function(a,i){return '<div class="adj-row"><span style="font-size:0.85rem">📄</span><span class="adj-name" title="'+a.nombre+'">'+a.nombre+'</span><div style="display:flex;gap:0.3rem;flex-shrink:0"><button class="ab" onclick="abrirBiaIdx('+i+',event)" style="background:rgba(26,127,75,0.1);border-color:rgba(26,127,75,0.3);color:var(--green)">✨ IA</button><a href="'+a.url+'" target="_blank" class="ab p">Ver</a><a href="'+a.url+'" download class="ab">↓</a></div></div>';}).join(''):'<div style="color:var(--text3);font-size:0.75rem;padding:0.5rem 0">Sin adjuntos disponibles</div>';
+    _adjsList=adjs;document.getElementById('d-adj').innerHTML=adjs.length?adjs.map(function(a,i){return '<div class="adj-row"><span style="font-size:0.85rem">📄</span><span class="adj-name" title="'+a.nombre+'">'+a.nombre+'</span><div style="display:flex;gap:0.3rem;flex-shrink:0">'+(ROL==='admin'?'<button class="ab" onclick="abrirBiaIdx('+i+',event)" style="background:rgba(26,127,75,0.1);border-color:rgba(26,127,75,0.3);color:var(--green)">✨ IA</button>':'')+'<a href="'+a.url+'" target="_blank" class="ab p">Ver</a><a href="'+a.url+'" download class="ab">↓</a></div></div>';}).join(''):'<div style="color:var(--text3);font-size:0.75rem;padding:0.5rem 0">Sin adjuntos disponibles</div>';
   }catch(e){
     document.getElementById('d-desc').textContent='No se pudo cargar el detalle.';
     document.getElementById('d-items').innerHTML='<div style="color:var(--text3);font-size:0.75rem">Error</div>';
@@ -140,7 +161,7 @@ function verDia(dia){
   var lics=allLics.filter(function(l){if(!l.cierre)return false;var d=new Date(l.cierre);return d.getDate()===dia&&d.getMonth()===_calMes&&d.getFullYear()===_calAnio;});
   var meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
   var card=document.getElementById('cal-dia-card');
-  document.getElementById('cal-dia-titulo').textContent=dia+' de '+meses[_calMes]+' '+_calAnio;
+  document.getElementById('cal-dia-tit').textContent=dia+' de '+meses[_calMes]+' '+_calAnio;
   document.getElementById('cal-dia-sub').textContent=lics.length+' licitacion'+(lics.length!==1?'es':'')+' cierran este día';
   document.getElementById('cal-dia-lista').innerHTML=lics.length?lics.map(lic).join(''):empty('Sin licitaciones este día');
   card.style.display=lics.length?'block':'none';
@@ -192,7 +213,7 @@ function renderInteligencia(){
   document.getElementById('i-total').textContent=allLics.length;
   var montos=allLics.map(function(l){return parseMonto(l.monto);}).filter(function(m){return m>0;});
   var prom=montos.length?Math.round(montos.reduce(function(a,b){return a+b;},0)/montos.length):0;
-  document.getElementById('i-prom').textContent=fmtMonto(prom);
+  document.getElementById('i-prom').textContent=prom?fmtMonto(prom):'—';
   document.getElementById('i-orgs-lista').innerHTML=orgsSorted.slice(0,10).map(function(e){var pct=Math.round(e[1]/allLics.length*100);return '<div class="comp-row"><div style="flex:1"><div style="font-size:0.78rem;font-weight:500;margin-bottom:3px">'+e[0]+'</div><div style="height:3px;background:var(--border);border-radius:2px"><div style="height:3px;background:var(--blue);border-radius:2px;width:'+Math.min(pct*4,100)+'%"></div></div></div><div style="font-family:var(--mono);font-size:0.72rem;color:var(--blue);margin-left:0.75rem;white-space:nowrap">'+e[1]+' lic.</div></div>';}).join('');
   var hoy=new Date();var dias={};
   for(var i=13;i>=0;i--){var d=new Date(hoy);d.setDate(d.getDate()-i);dias[d.toISOString().split('T')[0]]=0;}
@@ -213,7 +234,7 @@ function abrirCotizacion(lic,items){
   var fv=new Date();fv.setDate(fv.getDate()+30);document.getElementById('cot-fvigencia').value=fv.toISOString().split('T')[0];
   var fl=new Date();fl.setDate(fl.getDate()+7);document.getElementById('cot-flimite').value=fl.toISOString().split('T')[0];
   var borrador=localStorage.getItem('cot_'+lic.codigo);
-  if(borrador){var b=JSON.parse(borrador);document.getElementById('cot-nombre-cot').value=b.nombre_cot||'';document.getElementById('cot-detalle').value=b.detalle||'';document.getElementById('cot-responsable').value=b.responsable||'Young';document.getElementById('cot-cotizador').value=b.cotizador||'Young';}
+  if(borrador){var b=JSON.parse(borrador);document.getElementById('cot-nombre-cot').value=b.nombre_cot||'';document.getElementById('cot-detalle').value=b.detalle||'';document.getElementById('cot-responsable').value=b.responsable||NOMBRE_USER||'';document.getElementById('cot-cotizador').value=b.cotizador||NOMBRE_USER||'';}
   renderCotItems();document.getElementById('cot-docs-list').innerHTML='';_cotDocs=[];
   document.getElementById('modal-cot').style.display='flex';
 }
@@ -230,7 +251,6 @@ function agregarDocs(input){var files=Array.from(input.files);_cotDocs=_cotDocs.
 function abrirCotizacionDesdeDetalle(){if(!_licNow)return;fetch('/api/detalle/'+_licNow.codigo).then(function(r){return r.json();}).then(function(d){abrirCotizacion(_licNow,d.items||[]);}).catch(function(){abrirCotizacion(_licNow,[]);});}
 
 async function checkRedirect(){try{var r=await fetch('/api/redirect-codigo');var d=await r.json();if(d.codigo){setTimeout(function(){var l=allLics.find(function(x){return x.codigo===d.codigo;});if(l)abrirDetalle(d.codigo);else toast('Licitación no encontrada','orange');},2000);}}catch(e){}}
-
 
 var _adjsList=[];var _biaPanelAdjUrl='';var _biaPanelDetalle={};
 var _plantillas={competencia:'Actúa como analista de inteligencia de negocios en mercado público. Analiza el documento y responde: 1. Perfil del Ganador: ¿Quién ganó y por qué? 2. Criterios Determinantes: ¿Dónde hubo mayor diferencia de puntaje? 3. Brechas: ¿Cuáles fueron los errores de los que perdieron? 4. Lección Aprendida: principal lección estratégica para ganar licitaciones similares.',estrategia:'Actúa como consultor experto en licitaciones públicas. Analiza las bases y entrega: 1. Tabla de Criterios de Evaluación con ponderación exacta (%). 2. Exigencias Críticas técnicas y comerciales. 3. Al menos 3 estrategias específicas para obtener el máximo puntaje.',checklist:'Actúa como auditor de cumplimiento en compras públicas. Elabora: 1. Checklist de documentos por categoría (Administrativos, Técnicos, Económicos). 2. Certificaciones y requisitos especiales. 3. Causales de inadmisibilidad exactas.'};
@@ -277,11 +297,8 @@ fetch('/api/bia',{method:'POST',headers:{'Content-Type':'application/json'},body
 function switchTab(tab,btn){document.querySelectorAll('.det-tab').forEach(function(t){t.classList.remove('active');});document.querySelectorAll('.det-pane').forEach(function(p){p.classList.remove('active');});if(btn)btn.classList.add('active');var pane=document.getElementById('pane-'+tab);if(pane)pane.classList.add('active');if(tab==='analisis')renderAnalisisTab();if(tab==='hist')renderHistTab();}
 function renderAnalisisTab(){if(!_licNow)return;var montos=allLics.filter(function(l){return l.organismo===_licNow.organismo;}).map(function(l){return parseMonto(l.monto);}).filter(function(m){return m>0;});if(montos.length){var mn=Math.min.apply(null,montos),mx=Math.max.apply(null,montos),av=Math.round(montos.reduce(function(a,b){return a+b;},0)/montos.length);document.getElementById('an-min').textContent=fmtMonto(mn);document.getElementById('an-avg').textContent=fmtMonto(av);document.getElementById('an-max').textContent=fmtMonto(mx);}else{['an-min','an-avg','an-max'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='Sin datos';});}var org=allLics.filter(function(l){return l.organismo===_licNow.organismo&&l.codigo!==_licNow.codigo;}).slice(0,5);var oEl=document.getElementById('an-org-lista');if(oEl)oEl.innerHTML=org.length?'<div class="ll">'+org.map(lic).join('')+'</div>':'<div style="padding:1.5rem;text-align:center;color:var(--text3);font-size:.75rem">Sin otras licitaciones</div>';if(_licNow&&!_biaPanelDetalle.descripcion){fetch('/api/detalle/'+_licNow.codigo).then(function(r){return r.json();}).then(function(d){_biaPanelDetalle=d;});}}
 function renderHistTab(){if(!_licNow)return;var words=(_licNow.nombre||'').toLowerCase().split(' ').filter(function(w){return w.length>4;});var sim=allLics.filter(function(l){if(l.codigo===_licNow.codigo)return false;return l.organismo===_licNow.organismo||words.some(function(w){return(l.nombre||'').toLowerCase().includes(w);});}).slice(0,20);var el=document.getElementById('hist-lista');if(el)el.innerHTML=sim.length?'<div class="ll">'+sim.map(lic).join('')+'</div>':empty('Sin licitaciones similares');}
-var _calMes=new Date().getMonth();var _calAnio=new Date().getFullYear();
-function verDiaC(dia){var lics=allLics.filter(function(l){if(!l.cierre)return false;var d=new Date(l.cierre);return d.getDate()===dia&&d.getMonth()===_calMes&&d.getFullYear()===_calAnio;});var meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];var card=document.getElementById('cal-dia-card');var tit=document.getElementById('cal-dia-tit');if(tit)tit.textContent=dia+' de '+meses[_calMes]+' '+_calAnio;var sub=document.getElementById('cal-dia-sub');if(sub)sub.textContent=lics.length+' licitacion'+(lics.length!==1?'es':'')+' cierran este día';var lista=document.getElementById('cal-dia-lista');if(lista)lista.innerHTML=lics.length?lics.map(lic).join(''):empty('Sin licitaciones este día');if(card)card.style.display=lics.length?'block':'none';if(lics.length&&card)card.scrollIntoView({behavior:'smooth'});}
 
 async function cargarKW(){try{var r=await fetch('/api/keywords');var d=await r.json();_kwIncluir=d.palabras_clave||[];_kwExcluir=d.palabras_excluir||[];renderKW();}catch(e){}}
-
 
 function parseMd(s){
 if(!s)return s;
@@ -293,4 +310,138 @@ s=s.replace(/^[\-\*] (.+)$/gm,'• $1');
 s=s.replace(/\n/g,'<br>');
 return s;
 }
-setInterval(cargarTodo,5*60*1000);cargarKW();checkRedirect();cargarTodo();
+
+// ── ROLES Y PERMISOS ────────────────────────────────────────────────────────
+
+async function cargarUsuario(){
+  try{
+    var r=await fetch('/api/me');
+    if(r.status===401){location.href='/';return;}
+    var d=await r.json();
+    if(!d.rol){location.href='/';return;}
+    ROL=d.rol;NOMBRE_USER=d.nombre||d.email||'';
+    var av=document.getElementById('sb-avatar');
+    if(av&&NOMBRE_USER)av.textContent=NOMBRE_USER[0].toUpperCase();
+    if(av)av.title='Cerrar sesión ('+NOMBRE_USER+')';
+    aplicarPermisos(ROL);
+  }catch(e){}
+}
+
+function aplicarPermisos(rol){
+  var PERMITIDO={
+    admin:['nav-licitaciones','nav-nuevas','nav-cierres','nav-alertas','nav-calendario','nav-gestion','nav-inteligencia','nav-keywords','nav-estado','nav-admin'],
+    operaciones:['nav-licitaciones','nav-nuevas','nav-cierres','nav-calendario','nav-gestion'],
+    readonly:['nav-licitaciones','nav-nuevas','nav-cierres']
+  };
+  var permitido=PERMITIDO[rol]||PERMITIDO.readonly;
+  document.querySelectorAll('.sb-btn[id^="nav-"]').forEach(function(btn){
+    btn.style.display=permitido.includes(btn.id)?'':'none';
+  });
+  // BIA solo para admin
+  var fab=document.getElementById('bia-fab');
+  if(fab)fab.style.display=rol==='admin'?'':'none';
+  // Botón BIA en detalle solo para admin
+  var biaBtn=document.querySelector('.btn.g[onclick="abrirBiaPanel()"]');
+}
+
+// ── ADMIN: GESTIÓN DE USUARIOS ──────────────────────────────────────────────
+
+async function renderAdmin(){
+  var el=document.getElementById('admin-tabla');
+  if(!el)return;
+  el.innerHTML='<div style="padding:2rem;text-align:center"><div class="spinner"></div></div>';
+  try{
+    var r=await fetch('/api/admin/usuarios');
+    if(!r.ok){el.innerHTML='<div style="padding:1rem;color:var(--red);font-size:0.75rem">Error cargando usuarios</div>';return;}
+    var usuarios=await r.json();
+    if(!usuarios.length){el.innerHTML='<div style="padding:2rem;text-align:center;color:var(--text3);font-size:0.75rem">Sin usuarios</div>';return;}
+    var rolLabel={admin:'🔑 Admin',operaciones:'⚙️ Operaciones',readonly:'👁 ReadOnly'};
+    el.innerHTML='<table style="width:100%;border-collapse:collapse">'+
+      '<thead><tr style="font-size:0.65rem;color:var(--text3);font-family:var(--mono)">'+
+      '<th style="padding:0.6rem 1.3rem;text-align:left;font-weight:500">NOMBRE</th>'+
+      '<th style="padding:0.6rem 0.5rem;text-align:left;font-weight:500">EMAIL</th>'+
+      '<th style="padding:0.6rem 0.5rem;text-align:left;font-weight:500">ROL</th>'+
+      '<th style="padding:0.6rem 0.5rem;text-align:left;font-weight:500">ESTADO</th>'+
+      '<th style="padding:0.6rem 0.5rem;text-align:right;font-weight:500">ACCIONES</th>'+
+      '</tr></thead><tbody>'+
+      usuarios.map(function(u){
+        return '<tr style="border-top:1px solid var(--border);font-size:0.78rem">'+
+          '<td style="padding:0.7rem 1.3rem;font-weight:600">'+(u.nombre||u.email)+'</td>'+
+          '<td style="padding:0.7rem 0.5rem;color:var(--text2);font-family:var(--mono);font-size:0.68rem">'+u.email+'</td>'+
+          '<td style="padding:0.7rem 0.5rem">'+
+            '<select onchange="actualizarRol(\''+u.id+'\',this.value)" style="background:var(--bg3);border:1px solid var(--border2);border-radius:5px;padding:0.2rem 0.4rem;color:var(--text);font-size:0.72rem;font-family:inherit">'+
+              '<option value="readonly"'+(u.rol==='readonly'?' selected':'')+'>ReadOnly</option>'+
+              '<option value="operaciones"'+(u.rol==='operaciones'?' selected':'')+'>Operaciones</option>'+
+              '<option value="admin"'+(u.rol==='admin'?' selected':'')+'>Admin</option>'+
+            '</select>'+
+          '</td>'+
+          '<td style="padding:0.7rem 0.5rem">'+
+            '<span style="font-size:0.7rem;padding:0.2rem 0.5rem;border-radius:4px;cursor:pointer;background:'+(u.activo?'rgba(16,185,129,0.1)':'rgba(239,68,68,0.1)')+';color:'+(u.activo?'var(--green)':'var(--red)')+'" onclick="toggleActivo(\''+u.id+'\','+u.activo+')">'+(u.activo?'● Activo':'○ Inactivo')+'</span>'+
+          '</td>'+
+          '<td style="padding:0.7rem 0.5rem;text-align:right">'+
+            '<button onclick="confirmarEliminar(\''+u.id+'\',\''+u.email+'\')" style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);color:var(--red);border-radius:5px;padding:0.2rem 0.6rem;cursor:pointer;font-size:0.72rem;font-family:inherit">Eliminar</button>'+
+          '</td>'+
+        '</tr>';
+      }).join('')+
+      '</tbody></table>';
+  }catch(e){el.innerHTML='<div style="padding:1rem;color:var(--red);font-size:0.75rem">Error cargando usuarios</div>';}
+}
+
+function abrirCrearUsuario(){
+  document.getElementById('adm-email').value='';
+  document.getElementById('adm-pass').value='';
+  document.getElementById('adm-nombre').value='';
+  document.getElementById('adm-rol').value='readonly';
+  document.getElementById('adm-err').textContent='';
+  document.getElementById('admin-modal').style.display='flex';
+}
+function cerrarAdminModal(){document.getElementById('admin-modal').style.display='none';}
+
+async function crearUsuario(){
+  var email=document.getElementById('adm-email').value.trim();
+  var pass=document.getElementById('adm-pass').value.trim();
+  var nombre=document.getElementById('adm-nombre').value.trim();
+  var rol=document.getElementById('adm-rol').value;
+  var errEl=document.getElementById('adm-err');
+  if(!email||!pass){errEl.textContent='Email y contraseña son requeridos';return;}
+  errEl.textContent='';
+  try{
+    var r=await fetch('/api/admin/usuarios',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email,password:pass,nombre:nombre,rol:rol})});
+    var d=await r.json();
+    if(d.ok){toast('Usuario creado ✓','green');cerrarAdminModal();renderAdmin();}
+    else errEl.textContent=d.error||'Error al crear usuario';
+  }catch(e){errEl.textContent='Error de conexión';}
+}
+
+async function actualizarRol(id,rol){
+  try{
+    await fetch('/api/admin/usuarios/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({rol:rol})});
+    toast('Rol actualizado ✓','green');
+  }catch(e){toast('Error al actualizar','red');}
+}
+
+async function toggleActivo(id,activo){
+  try{
+    var r=await fetch('/api/admin/usuarios/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({activo:!activo})});
+    var d=await r.json();
+    if(d.ok){toast('Estado actualizado ✓','green');renderAdmin();}
+    else toast('Error','red');
+  }catch(e){toast('Error','red');}
+}
+
+async function confirmarEliminar(id,email){
+  if(!confirm('¿Eliminar usuario '+email+'?\nEsta acción no se puede deshacer.'))return;
+  try{
+    var r=await fetch('/api/admin/usuarios/'+id,{method:'DELETE'});
+    var d=await r.json();
+    if(d.ok){toast('Usuario eliminado','orange');renderAdmin();}
+    else toast(d.error||'Error','red');
+  }catch(e){toast('Error','red');}
+}
+
+// ── INICIO ──────────────────────────────────────────────────────────────────
+setInterval(cargarTodo,5*60*1000);
+cargarUsuario();
+cargarKW();
+checkRedirect();
+cargarTodo();

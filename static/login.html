@@ -26,19 +26,19 @@ button:hover{background:#2563eb}
   <div class="logo">L</div>
   <h1>Lici<span>tando</span></h1>
   <p>Sistema de monitoreo de licitaciones</p>
-  <label>USUARIO</label>
-  <input id="u" type="text" placeholder="usuario" onkeypress="if(event.key==='Enter')login()">
+  <label>EMAIL</label>
+  <input id="u" type="email" placeholder="usuario@empresa.cl" onkeypress="if(event.key==='Enter')login()">
   <label>CONTRASEÑA</label>
   <input id="p" type="password" placeholder="••••••••" onkeypress="if(event.key==='Enter')login()">
   <button onclick="login()" id="btn">Ingresar</button>
-  <div class="err" id="err">Usuario o contraseña incorrectos</div>
+  <div class="err" id="err">Credenciales incorrectas</div>
 </div>
 <script>
 async function login(){
   const btn=document.getElementById('btn');
   const err=document.getElementById('err');
   btn.textContent='Ingresando...';btn.disabled=true;err.style.display='none';
-  const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:document.getElementById('u').value,pass:document.getElementById('p').value})});
+  const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:document.getElementById('u').value,password:document.getElementById('p').value})});
   if(r.ok){location.href='/';}
   else{err.style.display='block';btn.textContent='Ingresar';btn.disabled=false;}
 }
