@@ -22,11 +22,13 @@ def licitacion_es_relevante(licitacion, config):
     nombre = (licitacion.get("nombre") or "").lower()
     if not nombre:
         return False
-    for excluir in PALABRAS_EXCLUIR:
+    excluir_lista = config.get('palabras_excluir', PALABRAS_EXCLUIR)
+    incluir_lista = config.get('palabras_clave', PALABRAS_INCLUIR)
+    for excluir in excluir_lista:
         if excluir in nombre:
             logger.debug(f"Excluida por '{excluir}': {nombre[:60]}")
             return False
-    for incluir in PALABRAS_INCLUIR:
+    for incluir in incluir_lista:
         if incluir in nombre:
             logger.info(f"Relevante por '{incluir}': {nombre[:60]}")
             return True

@@ -13,11 +13,6 @@ logger = logging.getLogger(__name__)
 CHILE_TZ = timezone(timedelta(hours=-3))
 API_BASE = "https://api.buscador.mercadopublico.cl/compra-agil"
 
-PALABRAS_CLAVE = [
-    "señaletica", "señalética",
-    "letrero", "letreros",
-    "señalizacion", "señalización",
-]
 
 def hora_chile():
     return datetime.now(CHILE_TZ)
@@ -43,7 +38,7 @@ def get_intervalo_dinamico():
     else:
         return 60 * 60
 
-def get_compras_agiles():
+def get_compras_agiles(palabras):
     """Obtiene Compras Ágiles publicadas hoy desde el buscador oficial"""
     try:
         ahora = hora_chile()
@@ -52,7 +47,7 @@ def get_compras_agiles():
         date_to = ahora.strftime('%Y-%m-%d')
 
         todas = []
-        for palabra in PALABRAS_CLAVE:
+        for palabra in palabras:
             try:
                 params = {
                     'date_from': date_from,
@@ -144,6 +139,8 @@ def procesar_licitaciones(listado, config, db):
             continue
 
         lic = parsear_compra_agil(item)
+        if not licitacion_es_relevante(lic, config):
+            continue
         db.guardar_licitacion(lic)
         nuevas += 1
         logger.info(f"Nueva Compra Ágil: {lic['nombre'][:60]}")
@@ -164,15 +161,18 @@ def run_monitor():
     db = Database(config.get('supabase_url'), config.get('supabase_key'))
     logger.info("Licitando iniciado — Buscador Compra Ágil")
     logger.info(f"Hora Chile: {hora_chile().strftime('%H:%M')} — Horario: 08:00-20:00 L-V")
-    logger.info(f"Palabras clave: {PALABRAS_CLAVE}")
 
     while True:
         try:
+            # Re-leer config cada ciclo para capturar cambios del panel
+            with open('config.json', 'r', encoding='utf-8') as f:
+                config = json.load(f)
+            palabras = config.get('palabras_clave', [])
             ahora = hora_chile()
-            logger.info(f"Hora Chile: {ahora.strftime('%H:%M')} — Activo: {es_horario_activo()}")
+            logger.info(f"Hora Chile: {ahora.strftime('%H:%M')} — Activo: {es_horario_activo()} — Keywords: {palabras}")
             if es_horario_activo():
                 logger.info("Consultando Compras Ágiles...")
-                listado = get_compras_agiles()
+                listado = get_compras_agiles(palabras)
                 if listado:
                     procesar_licitaciones(listado, config, db)
                 else:
