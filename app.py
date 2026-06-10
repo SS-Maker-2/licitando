@@ -131,7 +131,7 @@ def get_licitaciones():
     limit = request.args.get('limit', 300)
     result = db.table('licitaciones').select('*').gte('fecha_scraping', '2026-06-10').order('fecha_scraping', desc=True).limit(int(limit)).execute()
     lics = result.data or []
-    if session.get('rol') != 'admin':
+    if session.get('rol') not in ('admin', 'socio'):
         for l in lics:
             l['monto'] = '—'
     return jsonify(lics)
@@ -286,8 +286,8 @@ def save_keywords():
 @app.route('/api/ia', methods=['POST'])
 @require_auth
 def get_ia():
-    if session.get('rol') != 'admin':
-        return jsonify({'respuesta': '⚠️ Solo los administradores pueden usar el análisis con IA.'})
+    if session.get('rol') not in ('admin', 'socio'):
+        return jsonify({'respuesta': '⚠️ Sin acceso a esta función.'})
     if not ANTHROPIC_KEY:
         return jsonify({'respuesta': '⚠️ Agrega ANTHROPIC_API_KEY en las variables de Railway para activar el análisis con IA.'})
     data = request.json or {}
@@ -349,8 +349,8 @@ def pdf_proxy():
 @app.route('/api/bia', methods=['POST'])
 @require_auth
 def get_bia():
-    if session.get('rol') != 'admin':
-        return jsonify({'respuesta': '⚠️ Solo los administradores pueden usar BIA.'})
+    if session.get('rol') not in ('admin', 'socio'):
+        return jsonify({'respuesta': '⚠️ Sin acceso a esta función.'})
     if not ANTHROPIC_KEY:
         return jsonify({'respuesta': '⚠️ Agrega ANTHROPIC_API_KEY en Railway para activar BIA.'})
     data = request.json or {}
@@ -461,7 +461,7 @@ def crear_usuario():
     rol = data.get('rol', 'readonly')
     if not email or not password:
         return jsonify({'error': 'Email y contraseña requeridos'}), 400
-    if rol not in ('admin', 'operaciones', 'readonly'):
+    if rol not in ('admin', 'socio', 'operaciones', 'readonly'):
         rol = 'readonly'
     try:
         r = requests.post(

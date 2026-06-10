@@ -50,7 +50,7 @@ function setF(f,el){filtro=f;['todas','rel','agil'].forEach(x=>{const b=document
 
 const T={dashboard:['Dashboard','Datos en tiempo real'],detalle:['Detalle licitación','Información completa y seguimiento'],calendario:['Calendario','Cierres por mes'],gestion:['Mis postulaciones','Seguimiento y resultados'],inteligencia:['Inteligencia','Análisis del mercado'],keywords:['Keywords','Gestiona las palabras clave'],licitaciones:['Licitaciones','Todas las detectadas por el scraper'],nuevas:['Nuevas hoy','Últimas 24 horas'],cierres:['Próximos cierres','Ordenados por urgencia'],alertas:['Alertas WhatsApp','Historial de mensajes'],estado:['Estado sistema','Conexiones y estadísticas'],admin:['Panel Admin','Gestión de usuarios y roles']};
 
-const SECCION_ROLES={alertas:['admin'],inteligencia:['admin'],keywords:['admin'],estado:['admin'],admin:['admin'],gestion:['admin','operaciones']};
+const SECCION_ROLES={alertas:['admin','socio'],inteligencia:['admin','socio'],keywords:['admin'],estado:['admin'],admin:['admin'],gestion:['admin','socio','operaciones']};
 
 function ir(sec,btn){
   const req=SECCION_ROLES[sec];
@@ -330,6 +330,7 @@ async function cargarUsuario(){
 function aplicarPermisos(rol){
   var PERMITIDO={
     admin:['nav-licitaciones','nav-nuevas','nav-cierres','nav-alertas','nav-calendario','nav-gestion','nav-inteligencia','nav-keywords','nav-estado','nav-admin'],
+    socio:['nav-licitaciones','nav-nuevas','nav-cierres','nav-alertas','nav-calendario','nav-gestion','nav-inteligencia'],
     operaciones:['nav-licitaciones','nav-nuevas','nav-cierres','nav-calendario','nav-gestion'],
     readonly:['nav-licitaciones','nav-nuevas','nav-cierres']
   };
@@ -339,7 +340,7 @@ function aplicarPermisos(rol){
   });
   // BIA solo para admin
   var fab=document.getElementById('bia-fab');
-  if(fab)fab.style.display=rol==='admin'?'':'none';
+  if(fab)fab.style.display=(rol==='admin'||rol==='socio')?'':'none';
   // Botón BIA en detalle solo para admin
   var biaBtn=document.querySelector('.btn.g[onclick="abrirBiaPanel()"]');
 }
