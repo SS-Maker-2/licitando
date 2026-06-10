@@ -124,7 +124,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:14
 .metric.red{border-left:3px solid var(--red)}
 .metric.cyan{border-left:3px solid var(--cyan)}
 .ml{font-size:.65rem;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;font-family:var(--mono);margin-bottom:.4rem}
-.mv{font-size:1.7rem;font-weight:800;font-family:var(--display);line-height:1}
+.mv{font-size:1.7rem;font-weight:600;font-family:var(--body);line-height:1}
 .mv.blue{color:var(--blue)}
 .mv.green{color:var(--green)}
 .mv.orange{color:var(--orange)}
@@ -475,7 +475,7 @@ select:focus{border-color:var(--blue)}
 .dm-icon.cy{background:#e0f2fe;color:var(--cyan)}
 .dm-arr{color:var(--border2);transition:color .15s;flex-shrink:0}
 .dash-metric:hover .dm-arr{color:var(--blue)}
-.dm-val{font-family:var(--display);font-size:1.9rem;font-weight:800;line-height:1;margin-bottom:.3rem;color:var(--text)}
+.dm-val{font-family:var(--body);font-size:1.9rem;font-weight:600;line-height:1;margin-bottom:.3rem;color:var(--text)}
 .dm-label{font-size:.7rem;color:var(--text3)}
 
 /* ── DASH BODY (tip + tabla) ──────────────────────────────────────── */
