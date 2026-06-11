@@ -520,13 +520,41 @@ def eliminar_usuario(user_id):
 
 # ── Generador de PDF cotización ─────────────────────────────────────────────
 
+def _ensure_cotizaciones_table():
+    """Crea la tabla cotizaciones si no existe, usando la API REST de Supabase."""
+    try:
+        svc = SUPA_SERVICE_KEY
+        url = SUPA_URL
+        if not svc or not url:
+            return
+        sql = """
+        CREATE TABLE IF NOT EXISTS cotizaciones (
+            id SERIAL PRIMARY KEY,
+            numero INTEGER NOT NULL,
+            codigo_licitacion TEXT,
+            municipalidad TEXT,
+            datos JSONB,
+            created_at TIMESTAMPTZ DEFAULT NOW()
+        );
+        """
+        requests.post(
+            f'{url}/rest/v1/rpc/exec_sql',
+            headers={'apikey': svc, 'Authorization': f'Bearer {svc}',
+                     'Content-Type': 'application/json'},
+            json={'sql': sql},
+            timeout=10
+        )
+    except Exception:
+        pass
+
 @app.route('/api/cotizacion-pdf', methods=['POST'])
 @require_auth
 def cotizacion_pdf():
     data = request.json or {}
     try:
+        _ensure_cotizaciones_table()
         db = get_admin_db()
-        # Número correlativo: contar filas existentes + 1 (o usar tabla cotizaciones)
+        # Número correlativo: contar filas existentes + 1
         try:
             res = db.table('cotizaciones').select('id', count='exact').execute()
             numero = (res.count or 0) + 1
@@ -541,7 +569,7 @@ def cotizacion_pdf():
                 'datos':             data,
             }).execute()
         except Exception:
-            pass  # si la tabla no existe, igual genera el PDF
+            pass
 
         from datetime import date
         fecha     = data.get('fecha') or date.today().strftime('%d de %B de %Y')
