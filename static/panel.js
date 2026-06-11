@@ -344,7 +344,8 @@ async function descargarPDF(){
   _pdfItems=baseItems.map(function(it,i){
     var stored=localStorage.getItem('cot_item_'+_licNow.codigo+'_'+i);
     var pu=stored?parseInt(JSON.parse(stored).precio||0)||0:0;
-    return{nombre:it.nombre||it.descripcion||'',cantidad:parseInt(it.cantidad)||1,precio_unitario:pu};
+    var nom=it.descripcion||it.nombre||'';
+    return{nombre:nom,cantidad:parseInt(it.cantidad)||1,precio_unitario:pu};
   });
   if(!_pdfItems.length) _pdfItems=[{nombre:'',cantidad:1,precio_unitario:0}];
   // Rellenar campos generales (base desde API)
