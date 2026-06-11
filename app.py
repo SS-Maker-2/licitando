@@ -1,8 +1,9 @@
 import os
 import requests
-from flask import Flask, request, jsonify, send_from_directory, session, Response
+from flask import Flask, request, jsonify, send_from_directory, session, Response, send_file
 from supabase import create_client
 from functools import wraps
+from pdf_cotizacion import generar_cotizacion
 
 app = Flask(__name__, static_folder='static')
 app.secret_key = os.environ.get('SECRET_KEY', 'licitando-secret-2026')
@@ -514,6 +515,48 @@ def eliminar_usuario(user_id):
             timeout=15
         )
         return jsonify({'ok': r.ok})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# ── Generador de PDF cotización ─────────────────────────────────────────────
+
+@app.route('/api/cotizacion-pdf', methods=['POST'])
+@require_auth
+def cotizacion_pdf():
+    data = request.json or {}
+    try:
+        db = get_admin_db()
+        # Número correlativo: contar filas existentes + 1 (o usar tabla cotizaciones)
+        try:
+            res = db.table('cotizaciones').select('id', count='exact').execute()
+            numero = (res.count or 0) + 1
+        except Exception:
+            numero = 1
+        # Guardar registro
+        try:
+            db.table('cotizaciones').insert({
+                'numero':            numero,
+                'codigo_licitacion': data.get('codigo', ''),
+                'municipalidad':     data.get('municipalidad', ''),
+                'datos':             data,
+            }).execute()
+        except Exception:
+            pass  # si la tabla no existe, igual genera el PDF
+
+        from datetime import date
+        fecha     = data.get('fecha') or date.today().strftime('%d de %B de %Y')
+        municipalidad = data.get('municipalidad', '')
+        descripcion   = data.get('descripcion', '')
+        items         = data.get('items', [])
+        ubicacion     = data.get('ubicacion', '')
+
+        buf = generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicacion)
+        return send_file(
+            buf,
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name=f'Cotizacion_{numero:04d}.pdf'
+        )
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 

@@ -328,6 +328,34 @@ function irAPostular(){guardarCot();if(_licNow&&_licNow.link){window.open(_licNo
 function agregarDocs(input){var files=Array.from(input.files);_cotDocs=_cotDocs.concat(files);document.getElementById('cot-docs-list').innerHTML=_cotDocs.map(function(f,i){return '<div style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid #e5e7eb"><span>📄</span><span style="flex:1;font-size:0.78rem">'+f.name+'</span><button onclick="_cotDocs.splice('+i+',1);agregarDocs({files:[]})" style="background:none;border:none;color:#dc2626;cursor:pointer">✕</button></div>';}).join('');}
 function abrirCotizacionDesdeDetalle(){if(!_licNow)return;fetch('/api/detalle/'+_licNow.codigo).then(function(r){return r.json();}).then(function(d){abrirCotizacion(_licNow,d.items||[]);}).catch(function(){abrirCotizacion(_licNow,[]);});}
 
+async function descargarPDF(){
+  if(!_licNow){toast('Abre una licitación primero','orange');return;}
+  toast('Generando PDF...','blue');
+  var items=[];
+  if(_cotItems&&_cotItems.length){
+    _cotItems.forEach(function(it,i){
+      var pu=parseInt(localStorage.getItem('cot_item_'+_licNow.codigo+'_'+i)?JSON.parse(localStorage.getItem('cot_item_'+_licNow.codigo+'_'+i)).precio||0:0)||0;
+      items.push({nombre:it.nombre||it.descripcion||'',cantidad:it.cantidad||1,precio_unitario:pu});
+    });
+  }
+  var payload={
+    codigo:_licNow.codigo||'',
+    municipalidad:_licNow.organismo||'',
+    descripcion:_licNow.nombre||'',
+    items:items,
+    ubicacion:_licNow.region||''
+  };
+  try{
+    var r=await fetch('/api/cotizacion-pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    if(!r.ok){toast('Error generando PDF','red');return;}
+    var blob=await r.blob();
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;a.download='Cotizacion.pdf';a.click();
+    URL.revokeObjectURL(url);
+    toast('PDF descargado ✓','green');
+  }catch(e){toast('Error: '+e.message,'red');}
+}
 async function checkRedirect(){try{var r=await fetch('/api/redirect-codigo');var d=await r.json();if(d.codigo){setTimeout(function(){var l=allLics.find(function(x){return x.codigo===d.codigo;});if(l)abrirDetalle(d.codigo);else toast('Licitación no encontrada','orange');},2000);}}catch(e){}}
 
 var _adjsList=[];var _biaPanelAdjUrl='';var _biaPanelDetalle={};
