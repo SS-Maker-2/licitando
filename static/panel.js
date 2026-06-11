@@ -436,14 +436,8 @@ function toggleBiaAdj(adj,i){
     _biaPanelSelectedAdjs.splice(idx,1);
   }else{
     _biaPanelSelectedAdjs.push(adj);
-    // Mostrar en iframe el último seleccionado
-    var iframe=document.getElementById('bia-iframe');
-    var noPdf=document.getElementById('bia-no-pdf');
-    var esP=adj.nombre&&adj.nombre.toLowerCase().endsWith('.pdf')&&adj.url;
-    if(iframe){iframe.style.display=esP?'block':'none';if(esP)iframe.src='/api/pdf-proxy?url='+encodeURIComponent(adj.url);}
-    if(noPdf)noPdf.style.display=esP?'none':'flex';
-    var pl=document.getElementById('bia-pdf-link');if(pl)pl.href=adj.url||'#';
-    var pn=document.getElementById('bia-pdf-nombre');if(pn)pn.textContent=adj.nombre||'Sin archivo';
+    _biaPreviewIdx=_biaPanelSelectedAdjs.length-1;
+    mostrarBiaPreview(_biaPreviewIdx);
   }
   // Actualizar botones en lista de adjuntos
   document.querySelectorAll('.adj-bia-btn').forEach(function(btn,bi){
@@ -457,17 +451,46 @@ function toggleBiaAdj(adj,i){
   abrirBiaPanel();
 }
 
+var _biaPreviewIdx=0;
+
+function mostrarBiaPreview(i){
+  _biaPreviewIdx=i;
+  var adj=_biaPanelSelectedAdjs[i];if(!adj)return;
+  var iframe=document.getElementById('bia-iframe');
+  var noPdf=document.getElementById('bia-no-pdf');
+  var esP=adj.nombre&&adj.nombre.toLowerCase().endsWith('.pdf')&&adj.url;
+  if(iframe){iframe.style.display=esP?'block':'none';if(esP)iframe.src='/api/pdf-proxy?url='+encodeURIComponent(adj.url);}
+  if(noPdf)noPdf.style.display=esP?'none':'flex';
+  var pl=document.getElementById('bia-pdf-link');if(pl)pl.href=adj.url||'#';
+  var pn=document.getElementById('bia-pdf-nombre');if(pn)pn.textContent=adj.nombre||'Sin archivo';
+  renderBiaSelectedChips();
+}
+
 function renderBiaSelectedChips(){
   var el=document.getElementById('bia-selected-chips');if(!el)return;
   if(!_biaPanelSelectedAdjs.length){el.innerHTML='<span style="font-size:.65rem;color:var(--text3)">Sin archivos seleccionados</span>';return;}
   el.innerHTML=_biaPanelSelectedAdjs.map(function(a,i){
     var nom=a.nombre||'Archivo';if(nom.length>22)nom=nom.substring(0,20)+'…';
-    return '<span style="display:inline-flex;align-items:center;gap:.3rem;background:var(--blue-bg);border:1px solid #bfdbfe;border-radius:4px;padding:.15rem .45rem;font-size:.65rem;color:var(--blue)">📄 '+nom+' <span style="cursor:pointer;font-size:.7rem" onclick="quitarBiaAdj('+i+')">×</span></span>';
+    var activo=i===_biaPreviewIdx;
+    var bg=activo?'var(--blue)':'var(--blue-bg)';
+    var col=activo?'#fff':'var(--blue)';
+    var border=activo?'var(--blue)':'#bfdbfe';
+    return '<span style="display:inline-flex;align-items:center;gap:0;border-radius:5px;border:1px solid '+border+';overflow:hidden;font-size:.65rem">'+
+      '<span style="display:inline-flex;align-items:center;gap:.25rem;background:'+bg+';color:'+col+';padding:.2rem .5rem;cursor:pointer" onclick="mostrarBiaPreview('+i+')">📄 '+nom+'</span>'+
+      '<span style="background:'+bg+';color:'+col+';padding:.2rem .4rem;cursor:pointer;border-left:1px solid rgba(255,255,255,0.3);opacity:.8" onclick="quitarBiaAdj('+i+')">×</span>'+
+    '</span>';
   }).join('');
 }
 
 function quitarBiaAdj(i){
   _biaPanelSelectedAdjs.splice(i,1);
+  if(_biaPreviewIdx>=_biaPanelSelectedAdjs.length)_biaPreviewIdx=Math.max(0,_biaPanelSelectedAdjs.length-1);
+  if(_biaPanelSelectedAdjs.length)mostrarBiaPreview(_biaPreviewIdx);
+  else{
+    var iframe=document.getElementById('bia-iframe');var noPdf=document.getElementById('bia-no-pdf');
+    if(iframe){iframe.style.display='none';iframe.src='';}
+    if(noPdf)noPdf.style.display='flex';
+  }
   renderBiaSelectedChips();
   document.querySelectorAll('.adj-bia-btn').forEach(function(btn,bi){
     var sel=_biaPanelSelectedAdjs.some(function(a){return a.url===(_adjsList[bi]||{}).url;});
