@@ -344,7 +344,7 @@ async function descargarPDF(){
   _pdfItems=baseItems.map(function(it,i){
     var stored=localStorage.getItem('cot_item_'+_licNow.codigo+'_'+i);
     var pu=stored?parseInt(JSON.parse(stored).precio||0)||0:0;
-    var nom=it.descripcion||it.nombre||'';
+    var nom=limpiarDescItem(it.descripcion||it.nombre||'');
     return{nombre:nom,cantidad:parseInt(it.cantidad)||1,precio_unitario:pu};
   });
   if(!_pdfItems.length) _pdfItems=[{nombre:'',cantidad:1,precio_unitario:0}];
@@ -430,6 +430,32 @@ function calcPdfTotales(){
 
 function fmtClp(n){return'$ '+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
 function escHtml(s){return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+
+function limpiarDescItem(desc){
+  if(!desc)return'';
+  // Quitar texto en asteriscos tipo ***IMPORTANTE***
+  var s=desc.replace(/\*{1,3}[^*]+\*{1,3}/g,'').trim();
+  // Cortar en frases administrativas (todo lo que sigue no es el producto)
+  var cortes=[
+    /\s+seg[uú]n\s+(el\s+)?detalle/i,
+    /\s+de\s+acuerdo\s+(al|a\s+lo\s+solicitado)/i,
+    /\s+ver\s+(el\s+)?(detalle|archivo|doc)/i,
+    /\s+leer\s+(el\s+)?archivo/i,
+    /\s+segun\s+(el\s+)?archivo/i,
+    /[.,\s]+adjunto[.,\s]/i,
+    /[,.\s]+\bimportante\b/i,
+    /[,.\s]+nota:/i,
+    /[,.\s]+se\s+adjunta\b/i,
+    /[,.\s]+dise[ñn]o\s+y\s+caracter/i,
+    /[,.\s]+archivo\s+adjunto/i,
+  ];
+  for(var i=0;i<cortes.length;i++){
+    var m=s.search(cortes[i]);
+    if(m>5)s=s.substring(0,m);
+  }
+  // Limpiar puntuación al final
+  return s.replace(/[.,;:\s*]+$/,'').trim();
+}
 
 async function generarPDFDesdeModal(){
   var municipalidad=document.getElementById('pdf-municipalidad').value.trim();
