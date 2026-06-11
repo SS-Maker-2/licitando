@@ -1,5 +1,6 @@
 import os
 import requests
+from datetime import timedelta
 from flask import Flask, request, jsonify, send_from_directory, session, Response, send_file
 from supabase import create_client
 from functools import wraps
@@ -7,6 +8,9 @@ from pdf_cotizacion import generar_cotizacion
 
 app = Flask(__name__, static_folder='static')
 app.secret_key = os.environ.get('SECRET_KEY', 'licitando-secret-2026')
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['SESSION_COOKIE_SECURE'] = True
 
 SUPA_URL = os.environ.get('SUPABASE_URL')
 SUPA_KEY = os.environ.get('SUPABASE_KEY')
@@ -98,6 +102,7 @@ def login():
         profile = prof_result.data[0]
         if not profile.get('activo', True):
             return jsonify({'error': 'Usuario desactivado'}), 401
+        session.permanent = True
         session['logged_in'] = True
         session['user_id'] = user_id
         session['email'] = email
