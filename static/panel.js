@@ -331,11 +331,16 @@ function abrirCotizacionDesdeDetalle(){if(!_licNow)return;fetch('/api/detalle/'+
 async function descargarPDF(){
   if(!_licNow){toast('Abre una licitación primero','orange');return;}
   toast('Generando PDF...','blue');
+  // Auto-cargar ítems si no están en memoria
+  if(!_cotItems||!_cotItems.length){
+    try{var rd=await fetch('/api/detalle/'+_licNow.codigo);var dd=await rd.json();_cotItems=dd.items||[];}catch(e){}
+  }
   var items=[];
   if(_cotItems&&_cotItems.length){
     _cotItems.forEach(function(it,i){
-      var pu=parseInt(localStorage.getItem('cot_item_'+_licNow.codigo+'_'+i)?JSON.parse(localStorage.getItem('cot_item_'+_licNow.codigo+'_'+i)).precio||0:0)||0;
-      items.push({nombre:it.nombre||it.descripcion||'',cantidad:it.cantidad||1,precio_unitario:pu});
+      var stored=localStorage.getItem('cot_item_'+_licNow.codigo+'_'+i);
+      var pu=stored?parseInt(JSON.parse(stored).precio||0)||0:0;
+      items.push({nombre:it.nombre||it.descripcion||'',cantidad:parseInt(it.cantidad)||1,precio_unitario:pu});
     });
   }
   var payload={
