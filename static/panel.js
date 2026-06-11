@@ -347,7 +347,7 @@ async function descargarPDF(){
   };
   try{
     var r=await fetch('/api/cotizacion-pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-    if(!r.ok){toast('Error generando PDF','red');return;}
+    if(!r.ok){var errData=await r.json().catch(function(){return{};});toast('Error PDF: '+(errData.error||r.status),'red');return;}
     var blob=await r.blob();
     var url=URL.createObjectURL(blob);
     var a=document.createElement('a');

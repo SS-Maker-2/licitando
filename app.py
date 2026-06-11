@@ -553,15 +553,11 @@ def cotizacion_pdf():
     data = request.json or {}
     try:
         _ensure_cotizaciones_table()
-        db = get_admin_db()
-        # Número correlativo: contar filas existentes + 1
+        numero = 1
         try:
+            db = get_admin_db()
             res = db.table('cotizaciones').select('id', count='exact').execute()
             numero = (res.count or 0) + 1
-        except Exception:
-            numero = 1
-        # Guardar registro
-        try:
             db.table('cotizaciones').insert({
                 'numero':            numero,
                 'codigo_licitacion': data.get('codigo', ''),
