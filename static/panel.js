@@ -564,6 +564,7 @@ async function renderAdmin(){
             '<select onchange="actualizarRol(\''+u.id+'\',this.value)" style="background:var(--bg3);border:1px solid var(--border2);border-radius:5px;padding:0.2rem 0.4rem;color:var(--text);font-size:0.72rem;font-family:inherit">'+
               '<option value="readonly"'+(u.rol==='readonly'?' selected':'')+'>ReadOnly</option>'+
               '<option value="operaciones"'+(u.rol==='operaciones'?' selected':'')+'>Operaciones</option>'+
+              '<option value="socio"'+(u.rol==='socio'?' selected':'')+'>Socio</option>'+
               '<option value="admin"'+(u.rol==='admin'?' selected':'')+'>Admin</option>'+
             '</select>'+
           '</td>'+
