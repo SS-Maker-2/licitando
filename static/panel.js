@@ -328,36 +328,98 @@ function irAPostular(){guardarCot();if(_licNow&&_licNow.link){window.open(_licNo
 function agregarDocs(input){var files=Array.from(input.files);_cotDocs=_cotDocs.concat(files);document.getElementById('cot-docs-list').innerHTML=_cotDocs.map(function(f,i){return '<div style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid #e5e7eb"><span>📄</span><span style="flex:1;font-size:0.78rem">'+f.name+'</span><button onclick="_cotDocs.splice('+i+',1);agregarDocs({files:[]})" style="background:none;border:none;color:#dc2626;cursor:pointer">✕</button></div>';}).join('');}
 function abrirCotizacionDesdeDetalle(){if(!_licNow)return;fetch('/api/detalle/'+_licNow.codigo).then(function(r){return r.json();}).then(function(d){abrirCotizacion(_licNow,d.items||[]);}).catch(function(){abrirCotizacion(_licNow,[]);});}
 
+// ── MODAL PDF ────────────────────────────────────────────────────────────
+var _pdfItems=[];
+
 async function descargarPDF(){
   if(!_licNow){toast('Abre una licitación primero','orange');return;}
+  // Cargar ítems base desde la API
+  var baseItems=_cotItems||[];
+  if(!baseItems.length){
+    try{var rd=await fetch('/api/detalle/'+_licNow.codigo);var dd=await rd.json();baseItems=dd.items||[];}catch(e){}
+  }
+  // Pre-llenar con precios guardados en localStorage
+  _pdfItems=baseItems.map(function(it,i){
+    var stored=localStorage.getItem('cot_item_'+_licNow.codigo+'_'+i);
+    var pu=stored?parseInt(JSON.parse(stored).precio||0)||0:0;
+    return{nombre:it.nombre||it.descripcion||'',cantidad:parseInt(it.cantidad)||1,precio_unitario:pu};
+  });
+  if(!_pdfItems.length) _pdfItems=[{nombre:'',cantidad:1,precio_unitario:0}];
+  // Rellenar campos generales
+  document.getElementById('pdf-titulo').textContent=_licNow.nombre||'';
+  document.getElementById('pdf-municipalidad').value=_licNow.organismo||'';
+  document.getElementById('pdf-descripcion').value=_licNow.nombre||'';
+  document.getElementById('pdf-ubicacion').value=_licNow.region||'';
+  renderPdfItems();
+  document.getElementById('modal-pdf').style.display='flex';
+}
+
+function cerrarModalPDF(){document.getElementById('modal-pdf').style.display='none';}
+
+function renderPdfItems(){
+  var list=document.getElementById('pdf-items-list');
+  list.innerHTML='';
+  _pdfItems.forEach(function(it,i){
+    var row=document.createElement('div');
+    row.className='pdf-item-row';
+    var total=it.cantidad*it.precio_unitario;
+    row.innerHTML='<input type="text" class="pdf-item-nombre" placeholder="Descripción del producto" value="'+escHtml(it.nombre||'')+'" oninput="_pdfItems['+i+'].nombre=this.value">'+
+      '<input type="number" class="pdf-item-cant" min="1" value="'+(it.cantidad||1)+'" oninput="_pdfItems['+i+'].cantidad=parseInt(this.value)||1;calcPdfTotales()">'+
+      '<input type="number" class="pdf-item-pu" min="0" value="'+(it.precio_unitario||0)+'" oninput="_pdfItems['+i+'].precio_unitario=parseInt(this.value)||0;calcPdfTotales()">'+
+      '<div class="pdf-item-total">'+fmtClp(total)+'</div>'+
+      '<button class="pdf-item-del" onclick="eliminarItemPDF('+i+')">✕</button>';
+    list.appendChild(row);
+  });
+  calcPdfTotales();
+}
+
+function agregarItemPDF(){
+  _pdfItems.push({nombre:'',cantidad:1,precio_unitario:0});
+  renderPdfItems();
+  var rows=document.querySelectorAll('.pdf-item-nombre');
+  if(rows.length) rows[rows.length-1].focus();
+}
+
+function eliminarItemPDF(i){
+  _pdfItems.splice(i,1);
+  renderPdfItems();
+}
+
+function calcPdfTotales(){
+  var neto=_pdfItems.reduce(function(s,it){return s+(it.cantidad||0)*(it.precio_unitario||0);},0);
+  var iva=Math.round(neto*0.19);
+  document.getElementById('pdf-neto').textContent=fmtClp(neto);
+  document.getElementById('pdf-iva').textContent=fmtClp(iva);
+  document.getElementById('pdf-total').textContent=fmtClp(neto+iva);
+  // Actualizar totales de cada fila
+  var totals=document.querySelectorAll('.pdf-item-total');
+  _pdfItems.forEach(function(it,i){if(totals[i])totals[i].textContent=fmtClp((it.cantidad||0)*(it.precio_unitario||0));});
+}
+
+function fmtClp(n){return'$ '+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+
+async function generarPDFDesdeModal(){
+  var municipalidad=document.getElementById('pdf-municipalidad').value.trim();
+  var descripcion=document.getElementById('pdf-descripcion').value.trim();
+  var ubicacion=document.getElementById('pdf-ubicacion').value.trim();
+  if(!municipalidad){toast('Ingresa el destinatario','orange');return;}
   toast('Generando PDF...','blue');
-  // Auto-cargar ítems si no están en memoria
-  if(!_cotItems||!_cotItems.length){
-    try{var rd=await fetch('/api/detalle/'+_licNow.codigo);var dd=await rd.json();_cotItems=dd.items||[];}catch(e){}
-  }
-  var items=[];
-  if(_cotItems&&_cotItems.length){
-    _cotItems.forEach(function(it,i){
-      var stored=localStorage.getItem('cot_item_'+_licNow.codigo+'_'+i);
-      var pu=stored?parseInt(JSON.parse(stored).precio||0)||0:0;
-      items.push({nombre:it.nombre||it.descripcion||'',cantidad:parseInt(it.cantidad)||1,precio_unitario:pu});
-    });
-  }
   var payload={
-    codigo:_licNow.codigo||'',
-    municipalidad:_licNow.organismo||'',
-    descripcion:_licNow.nombre||'',
-    items:items,
-    ubicacion:_licNow.region||''
+    codigo:_licNow?_licNow.codigo||'':'',
+    municipalidad:municipalidad,
+    descripcion:descripcion,
+    items:_pdfItems.filter(function(it){return it.nombre.trim();}),
+    ubicacion:ubicacion
   };
   try{
     var r=await fetch('/api/cotizacion-pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     if(!r.ok){var errData=await r.json().catch(function(){return{};});toast('Error PDF: '+(errData.error||r.status),'red');return;}
     var blob=await r.blob();
     var url=URL.createObjectURL(blob);
-    var a=document.createElement('a');
-    a.href=url;a.download='Cotizacion.pdf';a.click();
+    var a=document.createElement('a');a.href=url;a.download='Cotizacion.pdf';a.click();
     URL.revokeObjectURL(url);
+    cerrarModalPDF();
     toast('PDF descargado ✓','green');
   }catch(e){toast('Error: '+e.message,'red');}
 }

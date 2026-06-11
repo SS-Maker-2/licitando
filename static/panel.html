@@ -255,6 +255,51 @@
 </div>
 <div class="tw" id="TW"></div>
 
+<!-- MODAL PDF -->
+<div class="cot-modal" id="modal-pdf" style="display:none">
+  <div class="cot-box" style="max-width:780px">
+    <div class="cot-head">
+      <div>
+        <div class="cot-head-title">GENERAR COTIZACIÓN PDF</div>
+        <div class="cot-head-name" id="pdf-titulo">—</div>
+      </div>
+      <button onclick="cerrarModalPDF()" style="background:none;border:1px solid var(--border);border-radius:6px;padding:0.3rem 0.7rem;cursor:pointer;font-size:0.82rem;color:var(--text2)">✕ Cerrar</button>
+    </div>
+    <div class="cot-body">
+      <div class="cot-section">
+        <div class="cot-section-title">Datos generales</div>
+        <div class="cot-field"><label class="cot-label">Destinatario (Municipalidad / Organismo)</label><input class="cot-input" id="pdf-municipalidad" placeholder="Ej: MUNICIPALIDAD DE SANTIAGO"></div>
+        <div class="cot-field"><label class="cot-label">Descripción del trabajo</label><textarea class="cot-textarea" id="pdf-descripcion" placeholder="Descripción breve del servicio cotizado" style="min-height:60px"></textarea></div>
+        <div class="cot-field"><label class="cot-label">Ubicación / Región</label><input class="cot-input" id="pdf-ubicacion" placeholder="Ej: REGIÓN METROPOLITANA"></div>
+      </div>
+      <div class="cot-section">
+        <div class="cot-section-title">Ítems</div>
+        <div class="pdf-items-header">
+          <span style="flex:3">Producto / Descripción</span>
+          <span style="width:80px;text-align:center">Cantidad</span>
+          <span style="width:130px;text-align:right">Precio Unitario</span>
+          <span style="width:130px;text-align:right">Total</span>
+          <span style="width:32px"></span>
+        </div>
+        <div id="pdf-items-list"></div>
+        <button onclick="agregarItemPDF()" class="pdf-add-btn">+ Agregar ítem</button>
+      </div>
+      <div class="cot-totals" style="max-width:320px;margin-left:auto">
+        <div class="cot-total-row sub"><span>Total Neto</span><span id="pdf-neto">$ 0</span></div>
+        <div class="cot-total-row sub"><span>IVA (19%)</span><span id="pdf-iva">$ 0</span></div>
+        <div class="cot-total-row"><span>Total Oferta</span><span id="pdf-total">$ 0</span></div>
+      </div>
+    </div>
+    <div class="cot-footer">
+      <div class="cot-autosave">Los datos no se guardan — edita y genera el PDF directamente</div>
+      <div style="display:flex;gap:.75rem">
+        <button class="btn-guardar-cot" onclick="cerrarModalPDF()">Cancelar</button>
+        <button class="btn-postular" style="background:var(--blue)" onclick="generarPDFDesdeModal()">↓ Generar PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL COTIZACIÓN -->
 <div class="cot-modal" id="modal-cot" style="display:none">
   <div class="cot-box">

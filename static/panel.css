@@ -442,6 +442,21 @@ select:focus{border-color:var(--blue)}
 .btn-postular{background:var(--blue);border:none;border-radius:7px;padding:.45rem 1.2rem;font-size:.78rem;font-weight:600;cursor:pointer;color:#fff;font-family:var(--body);transition:all .12s}
 .btn-postular:hover{background:var(--blue2)}
 
+/* ── MODAL PDF ────────────────────────────────────────────────────── */
+.pdf-items-header{display:flex;align-items:center;gap:.5rem;padding:.35rem .5rem;font-size:.65rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border);margin-bottom:.4rem}
+.pdf-item-row{display:flex;align-items:center;gap:.5rem;margin-bottom:.45rem}
+.pdf-item-row input[type=text]{flex:3;padding:.42rem .6rem;font-size:.78rem;font-family:var(--body);background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);outline:none}
+.pdf-item-row input[type=text]:focus{border-color:var(--blue);background:var(--bg2)}
+.pdf-item-row input[type=number]{padding:.42rem .5rem;font-size:.78rem;font-family:var(--body);background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);outline:none;text-align:right}
+.pdf-item-row input[type=number]:focus{border-color:var(--blue);background:var(--bg2)}
+.pdf-item-cant{width:80px}
+.pdf-item-pu{width:130px}
+.pdf-item-total{width:130px;text-align:right;font-size:.78rem;color:var(--text2);font-family:var(--mono)}
+.pdf-item-del{width:32px;height:30px;background:none;border:1px solid var(--border);border-radius:6px;cursor:pointer;color:var(--text3);font-size:.85rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .12s}
+.pdf-item-del:hover{border-color:var(--red);color:var(--red);background:var(--red-bg)}
+.pdf-add-btn{background:none;border:1px dashed var(--border);border-radius:7px;padding:.4rem 1rem;font-size:.75rem;cursor:pointer;color:var(--text2);font-family:var(--body);width:100%;margin-top:.35rem;transition:all .12s}
+.pdf-add-btn:hover{border-color:var(--blue);color:var(--blue)}
+
 /* ── TOPBAR BRAND ─────────────────────────────────────────────────── */
 .tb-brand{display:flex;align-items:center;gap:.5rem}
 .tb-logo{width:28px;height:28px;background:linear-gradient(135deg,#2563eb,#7c3aed);border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:.75rem;font-weight:800;color:#fff;flex-shrink:0}
