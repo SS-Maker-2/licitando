@@ -467,6 +467,13 @@ select:focus{border-color:var(--blue)}
 .precio-ac-item{padding:.38rem .65rem;font-size:.76rem;cursor:pointer;display:flex;justify-content:space-between;gap:.5rem;color:var(--text)}
 .precio-ac-item:hover{background:var(--blue-bg);color:var(--blue)}
 .precio-ac-item span:last-child{color:var(--text2);font-family:var(--mono);font-size:.72rem;flex-shrink:0}
+/* sugerencias IA */
+.pdf-sug-row{display:grid;grid-template-columns:1fr auto;gap:.5rem;align-items:start;padding:.55rem .6rem;border-radius:6px;margin-bottom:.35rem;background:var(--bg2);border:1px solid var(--border)}
+.pdf-sug-match{font-size:.72rem;color:var(--text2);margin-top:.18rem;display:flex;align-items:center;gap:.3rem}
+.pdf-sug-razon{font-size:.68rem;color:var(--text3);margin-top:.12rem;font-style:italic;line-height:1.4}
+.pdf-sug-precio{font-family:var(--mono);font-weight:700;font-size:.82rem;color:var(--blue);white-space:nowrap}
+.pdf-sug-apply{background:var(--blue-bg);border:1px solid #bfdbfe;color:var(--blue);border-radius:5px;padding:.22rem .6rem;font-size:.7rem;cursor:pointer;font-family:inherit;white-space:nowrap;transition:all .12s}
+.pdf-sug-apply:hover{background:var(--blue);color:#fff}
 
 /* ── MODAL PDF ────────────────────────────────────────────────────── */
 .pdf-items-header{display:flex;align-items:center;gap:.5rem;padding:.35rem .5rem;font-size:.65rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border);margin-bottom:.4rem}

@@ -782,6 +782,95 @@ async function guardarPreciosExtraidos(){
   }catch(e){toast('Error de conexión','red');}
 }
 
+// ── SUGERENCIA DE PRECIOS CON IA ─────────────────────────────────────────────
+var _pdfSugerencias=[];
+
+async function sugerirPreciosIA(){
+  if(!_licNow){toast('Abre una licitación primero','orange');return;}
+  if(!_pdfItems.length){toast('Agrega ítems primero','orange');return;}
+  var btn=document.getElementById('btn-sugerir-ia');
+  var panel=document.getElementById('pdf-sugerencias');
+  var titulo=document.getElementById('pdf-sug-titulo');
+  var lista=document.getElementById('pdf-sug-lista');
+  var footer=document.getElementById('pdf-sug-footer');
+  if(btn){btn.disabled=true;btn.textContent='Analizando...';}
+  if(panel)panel.style.display='block';
+  if(titulo)titulo.textContent='Analizando especificaciones y catálogo...';
+  if(lista)lista.innerHTML='<div style="padding:1rem;text-align:center"><div class="spinner" style="display:inline-block"></div><div style="font-size:.72rem;color:var(--text3);margin-top:.5rem">Leyendo archivos adjuntos y buscando precios…</div></div>';
+  if(footer)footer.style.display='none';
+  try{
+    var payload={
+      codigo:_licNow.codigo,
+      items:_pdfItems.map(function(it){return{nombre:it.nombre,cantidad:it.cantidad};}),
+      licitacion:{nombre:_licNow.nombre,organismo:_licNow.organismo,descripcion:_licDetDesc||''}
+    };
+    var r=await fetch('/api/precios/sugerir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    var d=await r.json();
+    if(d.error){toast('Error: '+d.error,'red');if(panel)panel.style.display='none';return;}
+    _pdfSugerencias=d.sugerencias||[];
+    renderSugerenciasIA();
+  }catch(e){
+    toast('Error conectando con IA','red');
+    if(panel)panel.style.display='none';
+  }finally{
+    if(btn){btn.disabled=false;btn.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/></svg> Sugerir precios con IA';}
+  }
+}
+
+function renderSugerenciasIA(){
+  var titulo=document.getElementById('pdf-sug-titulo');
+  var lista=document.getElementById('pdf-sug-lista');
+  var footer=document.getElementById('pdf-sug-footer');
+  var conPrecio=_pdfSugerencias.filter(function(s){return s.precio_unitario>0;});
+  if(titulo)titulo.textContent='IA encontró precio para '+conPrecio.length+' de '+_pdfSugerencias.length+' ítems';
+  if(!lista)return;
+  lista.innerHTML=_pdfSugerencias.map(function(s,i){
+    var tieneP=s.precio_unitario>0;
+    return '<div class="pdf-sug-row">'+
+      '<div>'+
+        '<div style="font-size:.78rem;font-weight:600;color:var(--text)">'+escHtml(s.item_nombre||'Ítem '+(i+1))+'</div>'+
+        (s.catalogo_match?'<div class="pdf-sug-match">→ <b>'+escHtml(s.catalogo_match)+'</b></div>':'<div class="pdf-sug-match" style="color:var(--orange)">→ Sin match exacto en catálogo</div>')+
+        '<div class="pdf-sug-razon">'+escHtml(s.razon||'')+'</div>'+
+      '</div>'+
+      '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:.35rem">'+
+        (tieneP?'<div class="pdf-sug-precio">'+fmtClp(s.precio_unitario)+'</div>':'<div style="font-size:.72rem;color:var(--text3)">Sin precio</div>')+
+        (tieneP?'<button class="pdf-sug-apply" onclick="aplicarSugerencia('+i+')">Aplicar</button>':'')+
+      '</div>'+
+    '</div>';
+  }).join('');
+  if(footer)footer.style.display=conPrecio.length?'flex':'none';
+}
+
+function aplicarSugerencia(i){
+  var s=_pdfSugerencias[i];if(!s||!s.precio_unitario)return;
+  var itemIdx=s.item_idx;
+  if(itemIdx>=0&&itemIdx<_pdfItems.length){
+    _pdfItems[itemIdx].precio_unitario=s.precio_unitario;
+    if(s.catalogo_match&&!_pdfItems[itemIdx].nombre)_pdfItems[itemIdx].nombre=s.catalogo_match;
+    renderPdfItems();
+    toast('Precio aplicado ✓','green');
+  }
+}
+
+function aplicarTodasSugerencias(){
+  var aplicados=0;
+  _pdfSugerencias.forEach(function(s){
+    if(s.precio_unitario>0&&s.item_idx>=0&&s.item_idx<_pdfItems.length){
+      _pdfItems[s.item_idx].precio_unitario=s.precio_unitario;
+      aplicados++;
+    }
+  });
+  renderPdfItems();
+  cerrarSugerencias();
+  toast(aplicados+' precios aplicados ✓','green');
+}
+
+function cerrarSugerencias(){
+  var panel=document.getElementById('pdf-sugerencias');
+  if(panel)panel.style.display='none';
+  _pdfSugerencias=[];
+}
+
 // Autocomplete en modal PDF
 async function _cargarCatalogoPDF(){
   if(_preciosCatalogo.length)return;

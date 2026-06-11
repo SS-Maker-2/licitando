@@ -606,6 +606,130 @@ def delete_precio(precio_id):
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+@app.route('/api/precios/sugerir', methods=['POST'])
+@require_auth
+def sugerir_precios():
+    if session.get('rol') not in ('admin', 'socio'):
+        return jsonify({'error': 'Sin permisos'}), 403
+    if not ANTHROPIC_KEY:
+        return jsonify({'error': 'ANTHROPIC_API_KEY no configurada'}), 400
+    data = request.json or {}
+    codigo   = data.get('codigo', '')
+    items    = data.get('items', [])
+    licitacion = data.get('licitacion', {})
+    if not items:
+        return jsonify({'error': 'Sin ítems para analizar'}), 400
+    try:
+        import base64, json as _json
+        # 1. Cargar catálogo completo
+        catalogo = []
+        try:
+            db = get_admin_db()
+            res = db.table('precios_catalogo').select('*').order('producto').execute()
+            catalogo = res.data or []
+        except Exception:
+            pass
+        catalogo_txt = '\n'.join(
+            f"- {c['producto']} | Precio: ${c['precio_unitario']:,} | Unidad: {c.get('unidad','UN')} | Proveedor: {c.get('proveedor','')}"
+            for c in catalogo
+        ) or 'Catálogo vacío'
+
+        # 2. Descargar adjuntos de la licitación (hasta 4 PDFs más relevantes)
+        content_list = []
+        try:
+            adj_resp = requests.get(
+                f'https://buscador.mercadopublico.cl/busquedaOC/api/v1/licitacion/{codigo}/adjuntos',
+                headers=ADJUNTO_HEADERS, timeout=10
+            )
+            if adj_resp.ok:
+                adjs = adj_resp.json() if isinstance(adj_resp.json(), list) else adj_resp.json().get('adjuntos', [])
+                # Priorizar bases, especificaciones, requisitos
+                def prioridad(a):
+                    nom = (a.get('nombre') or '').lower()
+                    if any(k in nom for k in ['base','especif','requisit','tecni','plano']):
+                        return 0
+                    if nom.endswith('.pdf'):
+                        return 1
+                    return 2
+                adjs_sorted = sorted(adjs, key=prioridad)[:4]
+                for adj in adjs_sorted:
+                    try:
+                        url = adj.get('url', '')
+                        if not url:
+                            continue
+                        pr = requests.get(url, headers=ADJUNTO_HEADERS, timeout=15)
+                        if pr.ok and len(pr.content) < 8 * 1024 * 1024:
+                            b64 = base64.b64encode(pr.content).decode('utf-8')
+                            content_list.append({'type': 'document',
+                                'source': {'type': 'base64', 'media_type': 'application/pdf', 'data': b64},
+                                'title': adj.get('nombre', 'adjunto')})
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+
+        # 3. Construir prompt
+        items_txt = '\n'.join(
+            f"{i}. {it.get('nombre','(sin nombre)')} — Cantidad: {it.get('cantidad',1)}"
+            for i, it in enumerate(items)
+        )
+        prompt = f"""Eres un experto en licitaciones públicas chilenas de señalética, estructuras metálicas y servicios publicitarios.
+
+LICITACIÓN:
+- Nombre: {licitacion.get('nombre','—')}
+- Organismo: {licitacion.get('organismo','—')}
+- Descripción: {licitacion.get('descripcion','—')}
+
+ÍTEMS QUE NECESITO COTIZAR (índices 0 a {len(items)-1}):
+{items_txt}
+
+CATÁLOGO DE PRECIOS DISPONIBLE:
+{catalogo_txt}
+
+TAREA:
+Analiza los archivos adjuntos (bases, especificaciones técnicas) y los ítems de la licitación.
+Para cada ítem, encuentra el producto más apropiado del catálogo o sugiere un precio razonable.
+
+Considera:
+- "Letrero PARE" = señal de stop, señalética de detención
+- "Letrero CEDA" = señal de ceda el paso
+- Analiza dimensiones, materiales, cantidades en los documentos adjuntos
+- Si el ítem no está en el catálogo, sugiere precio basado en similares o en contexto de mercado público chileno
+
+Responde ÚNICAMENTE con JSON array (sin texto extra):
+[
+  {{
+    "item_idx": 0,
+    "item_nombre": "nombre del ítem de la licitación",
+    "catalogo_match": "nombre exacto del producto del catálogo o null si no hay match",
+    "precio_unitario": 45000,
+    "razon": "explicación breve de por qué este precio/producto calza"
+  }}
+]
+Un objeto por cada ítem (índice 0 a {len(items)-1}). precio_unitario en pesos chilenos entero, 0 si no hay información suficiente."""
+
+        content_list.append({'type': 'text', 'text': prompt})
+
+        # 4. Llamar a Claude Sonnet (más inteligente para este análisis)
+        r = requests.post(
+            'https://api.anthropic.com/v1/messages',
+            headers={'x-api-key': ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'},
+            json={
+                'model': 'claude-sonnet-4-6',
+                'max_tokens': 2048,
+                'messages': [{'role': 'user', 'content': content_list}]
+            },
+            timeout=90
+        )
+        text = r.json().get('content', [{}])[0].get('text', '[]').strip()
+        start = text.find('['); end = text.rfind(']') + 1
+        if start >= 0 and end > start:
+            text = text[start:end]
+        sugerencias = _json.loads(text)
+        return jsonify({'sugerencias': sugerencias})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 @app.route('/api/precios/extraer', methods=['POST'])
 @require_auth
 def extraer_precios():

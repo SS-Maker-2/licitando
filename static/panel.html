@@ -313,7 +313,28 @@
         <div class="cot-field"><label class="cot-label">Ubicación / Región</label><input class="cot-input" id="pdf-ubicacion" placeholder="Ej: REGIÓN METROPOLITANA"></div>
       </div>
       <div class="cot-section">
-        <div class="cot-section-title">Ítems</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:.4rem;margin-bottom:.6rem">
+          <div class="cot-section-title" style="border:none;padding:0;margin:0">Ítems</div>
+          <button id="btn-sugerir-ia" onclick="sugerirPreciosIA()" style="display:flex;align-items:center;gap:.35rem;background:linear-gradient(135deg,#2563eb,#7c3aed);border:none;border-radius:7px;padding:.38rem .85rem;font-size:.75rem;font-weight:600;color:#fff;cursor:pointer;font-family:inherit">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/></svg>
+            Sugerir precios con IA
+          </button>
+        </div>
+        <!-- Panel sugerencias IA -->
+        <div id="pdf-sugerencias" style="display:none;background:linear-gradient(135deg,rgba(37,99,235,.04),rgba(124,58,237,.04));border:1px solid #bfdbfe;border-radius:8px;padding:.85rem;margin-bottom:.85rem">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.65rem">
+            <div style="display:flex;align-items:center;gap:.5rem">
+              <div style="width:20px;height:20px;background:linear-gradient(135deg,#2563eb,#7c3aed);border-radius:5px;display:flex;align-items:center;justify-content:center"><svg width="10" height="10" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/></svg></div>
+              <span style="font-size:.78rem;font-weight:700;color:var(--text)" id="pdf-sug-titulo">Analizando...</span>
+            </div>
+            <button onclick="cerrarSugerencias()" style="background:none;border:none;cursor:pointer;color:var(--text3);font-size:.85rem">✕</button>
+          </div>
+          <div id="pdf-sug-lista"></div>
+          <div id="pdf-sug-footer" style="display:none;margin-top:.65rem;display:flex;gap:.5rem;justify-content:flex-end">
+            <button class="btn-guardar-cot" onclick="cerrarSugerencias()">Cancelar</button>
+            <button class="btn-postular" onclick="aplicarTodasSugerencias()">Aplicar todo</button>
+          </div>
+        </div>
         <div class="pdf-items-header">
           <span style="flex:3">Producto / Descripción</span>
           <span style="width:80px;text-align:center">Cantidad</span>
