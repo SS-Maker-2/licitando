@@ -108,7 +108,7 @@ function setF(f,el){filtro=f;['todas','rel','agil'].forEach(x=>{const b=document
 
 const T={dashboard:['Dashboard','Datos en tiempo real'],detalle:['Detalle licitación','Información completa y seguimiento'],calendario:['Calendario','Cierres por mes'],gestion:['Mis postulaciones','Seguimiento y resultados'],inteligencia:['Inteligencia','Análisis del mercado'],keywords:['Keywords','Gestiona las palabras clave'],licitaciones:['Licitaciones','Todas las detectadas por el scraper'],nuevas:['Nuevas hoy','Últimas 24 horas'],cierres:['Próximos cierres','Ordenados por urgencia'],alertas:['Alertas WhatsApp','Historial de mensajes'],estado:['Estado sistema','Conexiones y estadísticas'],admin:['Panel Admin','Gestión de usuarios y roles']};
 
-const SECCION_ROLES={alertas:['admin','socio'],inteligencia:['admin','socio'],keywords:['admin'],estado:['admin'],admin:['admin'],gestion:['admin','socio','operaciones']};
+const SECCION_ROLES={alertas:['admin','socio'],inteligencia:['admin','socio'],precios:['admin','socio'],keywords:['admin'],estado:['admin'],admin:['admin'],gestion:['admin','socio','operaciones']};
 
 function ir(sec,btn){
   const req=SECCION_ROLES[sec];
@@ -119,6 +119,7 @@ function ir(sec,btn){
   if(btn)btn.classList.add('active');
   if(T[sec]){document.getElementById('PT').innerHTML='<div class="pt">'+T[sec][0]+'</div><div class="ps">'+T[sec][1]+'</div>';}
   if(sec==='gestion')renderGestion();
+  if(sec==='precios')renderPrecios();
   if(sec==='inteligencia')renderInteligencia();
   if(sec==='calendario')renderCalendario();
   if(sec==='admin')renderAdmin();
@@ -393,7 +394,7 @@ function renderPdfItems(){
     var row=document.createElement('div');
     row.className='pdf-item-row';
     var total=it.cantidad*it.precio_unitario;
-    row.innerHTML='<input type="text" class="pdf-item-nombre" placeholder="Descripción del producto" value="'+escHtml(it.nombre||'')+'" oninput="_pdfItems['+i+'].nombre=this.value">'+
+    row.innerHTML='<input type="text" class="pdf-item-nombre" placeholder="Descripción del producto" value="'+escHtml(it.nombre||'')+'" oninput="_pdfItems['+i+'].nombre=this.value;buscarAutocompletePrecio(this,'+i+')">'+
       '<input type="number" class="pdf-item-cant" min="1" value="'+(it.cantidad||1)+'" oninput="_pdfItems['+i+'].cantidad=parseInt(this.value)||1;calcPdfTotales()">'+
       '<input type="number" class="pdf-item-pu" min="0" value="'+(it.precio_unitario||0)+'" oninput="_pdfItems['+i+'].precio_unitario=parseInt(this.value)||0;calcPdfTotales()">'+
       '<div class="pdf-item-total">'+fmtClp(total)+'</div>'+
@@ -652,8 +653,8 @@ async function cargarUsuario(){
 
 function aplicarPermisos(rol){
   var PERMITIDO={
-    admin:['nav-licitaciones','nav-nuevas','nav-cierres','nav-alertas','nav-calendario','nav-gestion','nav-inteligencia','nav-keywords','nav-estado','nav-admin'],
-    socio:['nav-licitaciones','nav-nuevas','nav-cierres','nav-alertas','nav-calendario','nav-gestion','nav-inteligencia'],
+    admin:['nav-licitaciones','nav-nuevas','nav-cierres','nav-alertas','nav-calendario','nav-gestion','nav-precios','nav-inteligencia','nav-keywords','nav-estado','nav-admin'],
+    socio:['nav-licitaciones','nav-nuevas','nav-cierres','nav-alertas','nav-calendario','nav-gestion','nav-precios','nav-inteligencia'],
     operaciones:['nav-licitaciones','nav-nuevas','nav-cierres','nav-calendario','nav-gestion'],
     readonly:['nav-licitaciones','nav-nuevas','nav-cierres']
   };
@@ -666,6 +667,151 @@ function aplicarPermisos(rol){
   if(fab)fab.style.display=(rol==='admin'||rol==='socio')?'':'none';
   // Botón BIA en detalle solo para admin
   var biaBtn=document.querySelector('.btn.g[onclick="abrirBiaPanel()"]');
+}
+
+// ── LISTADO DE PRECIOS ───────────────────────────────────────────────────────
+
+var _preciosCatalogo=[];var _preciosExtraccion=[];var _preciosFiltro='';
+
+async function renderPrecios(){
+  var tabla=document.getElementById('precios-tabla');
+  var toolbar=document.getElementById('precios-toolbar');
+  if(!tabla)return;
+  tabla.innerHTML='<div style="padding:2rem;text-align:center"><div class="spinner"></div></div>';
+  try{
+    var r=await fetch('/api/precios');
+    var d=await r.json();
+    _preciosCatalogo=d||[];
+    if(toolbar)toolbar.style.display=_preciosCatalogo.length?'flex':'none';
+    document.getElementById('precios-extraccion').style.display='none';
+    renderTablaPrecios();
+  }catch(e){tabla.innerHTML='<div style="color:var(--red);font-size:.75rem;padding:1rem">Error cargando catálogo</div>';}
+}
+
+function renderTablaPrecios(){
+  var tabla=document.getElementById('precios-tabla');if(!tabla)return;
+  var q=_preciosFiltro.toLowerCase();
+  var filtrados=_preciosCatalogo.filter(function(p){return !q||p.producto.toLowerCase().includes(q)||(p.proveedor||'').toLowerCase().includes(q);});
+  var cnt=document.getElementById('precios-count');
+  if(cnt)cnt.textContent=filtrados.length+' producto'+(filtrados.length!==1?'s':'');
+  if(!filtrados.length){tabla.innerHTML='<div style="padding:2rem;text-align:center;color:var(--text3);font-size:.78rem)">'+(q?'Sin resultados para "'+q+'"':'El catálogo está vacío — importa una orden de compra')+'</div>';return;}
+  tabla.innerHTML='<div class="precios-ext-hdr"><span>Producto</span><span style="text-align:right">Precio Unit.</span><span style="text-align:center">Unidad</span><span>Proveedor</span><span></span></div>'+
+    filtrados.map(function(p){
+      return '<div class="precios-row">'+
+        '<div class="precios-row-prod">'+escHtml(p.producto)+'</div>'+
+        '<div class="precios-row-precio">'+fmtClp(p.precio_unitario)+'</div>'+
+        '<div class="precios-row-un">'+(p.unidad||'UN')+'</div>'+
+        '<div class="precios-row-prov">'+(p.proveedor||'—')+'</div>'+
+        '<button class="precios-del" onclick="eliminarPrecio('+p.id+')">✕</button>'+
+      '</div>';
+    }).join('');
+}
+
+function filtrarPrecios(){
+  _preciosFiltro=document.getElementById('precios-search').value||'';
+  renderTablaPrecios();
+}
+
+async function eliminarPrecio(id){
+  if(!confirm('¿Eliminar este producto del catálogo?'))return;
+  await fetch('/api/precios/'+id,{method:'DELETE'});
+  _preciosCatalogo=_preciosCatalogo.filter(function(p){return p.id!==id;});
+  renderTablaPrecios();
+  var toolbar=document.getElementById('precios-toolbar');
+  if(toolbar)toolbar.style.display=_preciosCatalogo.length?'flex':'none';
+  toast('Producto eliminado','orange');
+}
+
+async function subirOrdenesCompra(files){
+  if(!files||!files.length)return;
+  var total=files.length;
+  var todos=[];
+  for(var fi=0;fi<total;fi++){
+    var file=files[fi];
+    toast('Extrayendo precios de '+file.name+'...','blue');
+    var fd=new FormData();fd.append('file',file);
+    try{
+      var r=await fetch('/api/precios/extraer',{method:'POST',body:fd});
+      var d=await r.json();
+      if(d.items&&d.items.length){
+        d.items.forEach(function(it){it._fuente=file.name;});
+        todos=todos.concat(d.items);
+      }else{toast('Sin precios encontrados en '+file.name,'orange');}
+    }catch(e){toast('Error procesando '+file.name,'red');}
+  }
+  document.getElementById('precio-file-input').value='';
+  if(!todos.length){toast('No se extrajeron precios','orange');return;}
+  _preciosExtraccion=todos;
+  renderExtraccionPrecios();
+}
+
+function renderExtraccionPrecios(){
+  var sec=document.getElementById('precios-extraccion');
+  var lista=document.getElementById('precios-ext-lista');
+  var titulo=document.getElementById('precios-ext-titulo');
+  if(!sec||!lista)return;
+  if(titulo)titulo.textContent=_preciosExtraccion.length+' productos extraídos — revisa y edita antes de guardar';
+  lista.innerHTML='<div class="precios-ext-hdr"><span>Producto</span><span>Precio Unit.</span><span>Unidad</span><span>Proveedor</span></div>'+
+    _preciosExtraccion.map(function(it,i){
+      return '<div class="precios-ext-row">'+
+        '<input type="text" value="'+escHtml(it.producto||'')+'" oninput="_preciosExtraccion['+i+'].producto=this.value" placeholder="Nombre producto">'+
+        '<input type="number" value="'+(it.precio_unitario||0)+'" oninput="_preciosExtraccion['+i+'].precio_unitario=parseInt(this.value)||0" style="text-align:right" placeholder="0">'+
+        '<input type="text" value="'+escHtml(it.unidad||'UN')+'" oninput="_preciosExtraccion['+i+'].unidad=this.value" placeholder="UN" style="text-align:center">'+
+        '<input type="text" value="'+escHtml(it.proveedor||'')+'" oninput="_preciosExtraccion['+i+'].proveedor=this.value" placeholder="Proveedor">'+
+      '</div>';
+    }).join('');
+  sec.style.display='block';
+}
+
+function cancelarExtraccion(){
+  _preciosExtraccion=[];
+  document.getElementById('precios-extraccion').style.display='none';
+}
+
+async function guardarPreciosExtraidos(){
+  var validos=_preciosExtraccion.filter(function(it){return it.producto&&it.producto.trim()&&it.precio_unitario>0;});
+  if(!validos.length){toast('No hay productos válidos para guardar','orange');return;}
+  try{
+    var r=await fetch('/api/precios',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:validos})});
+    var d=await r.json();
+    if(d.ok){
+      toast(validos.length+' productos guardados ✓','green');
+      cancelarExtraccion();
+      renderPrecios();
+    }else{toast(d.error||'Error guardando','red');}
+  }catch(e){toast('Error de conexión','red');}
+}
+
+// Autocomplete en modal PDF
+async function _cargarCatalogoPDF(){
+  if(_preciosCatalogo.length)return;
+  try{var r=await fetch('/api/precios');_preciosCatalogo=await r.json()||[];}catch(e){}
+}
+
+function buscarAutocompletePrecio(input,idx){
+  document.querySelectorAll('.precio-ac').forEach(function(el){el.remove();});
+  var q=input.value.trim().toLowerCase();
+  if(q.length<2){return;}
+  _cargarCatalogoPDF();
+  var matches=_preciosCatalogo.filter(function(p){return p.producto.toLowerCase().includes(q);}).slice(0,8);
+  if(!matches.length)return;
+  var wrap=input.parentElement;
+  wrap.style.position='relative';
+  var ac=document.createElement('div');ac.className='precio-ac';
+  ac.innerHTML=matches.map(function(p,i){
+    return '<div class="precio-ac-item" onmousedown="seleccionarPrecioAC(event,'+idx+','+JSON.stringify(p.producto).replace(/</g,'\\u003c')+','+p.precio_unitario+')">'+
+      '<span>'+escHtml(p.producto)+'</span><span>'+fmtClp(p.precio_unitario)+'</span></div>';
+  }).join('');
+  wrap.appendChild(ac);
+  input.onblur=function(){setTimeout(function(){ac.remove();},200);};
+}
+
+function seleccionarPrecioAC(ev,idx,producto,precio){
+  ev.preventDefault();
+  _pdfItems[idx].nombre=producto;
+  _pdfItems[idx].precio_unitario=precio;
+  renderPdfItems();
+  document.querySelectorAll('.precio-ac').forEach(function(el){el.remove();});
 }
 
 // ── ADMIN: GESTIÓN DE USUARIOS ──────────────────────────────────────────────

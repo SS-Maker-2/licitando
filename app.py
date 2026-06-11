@@ -541,6 +541,119 @@ def eliminar_usuario(user_id):
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+# ── Catálogo de precios ──────────────────────────────────────────────────────
+
+def _ensure_precios_table():
+    try:
+        svc = SUPA_SERVICE_KEY
+        if not svc or not SUPA_URL:
+            return
+        sql = """CREATE TABLE IF NOT EXISTS precios_catalogo (
+            id SERIAL PRIMARY KEY,
+            producto TEXT NOT NULL,
+            precio_unitario INTEGER NOT NULL,
+            unidad TEXT DEFAULT 'UN',
+            proveedor TEXT,
+            created_at TIMESTAMPTZ DEFAULT NOW()
+        );"""
+        requests.post(f'{SUPA_URL}/rest/v1/rpc/exec_sql',
+            headers={'apikey': svc, 'Authorization': f'Bearer {svc}', 'Content-Type': 'application/json'},
+            json={'sql': sql}, timeout=10)
+    except Exception:
+        pass
+
+@app.route('/api/precios', methods=['GET'])
+@require_auth
+def get_precios():
+    if session.get('rol') not in ('admin', 'socio'):
+        return jsonify({'error': 'Sin permisos'}), 403
+    try:
+        db = get_admin_db()
+        res = db.table('precios_catalogo').select('*').order('producto').execute()
+        return jsonify(res.data or [])
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/precios', methods=['POST'])
+@require_auth
+def save_precios():
+    if session.get('rol') not in ('admin', 'socio'):
+        return jsonify({'error': 'Sin permisos'}), 403
+    data = request.json or {}
+    items = data.get('items', [])
+    if not items:
+        return jsonify({'error': 'Sin items'}), 400
+    try:
+        _ensure_precios_table()
+        db = get_admin_db()
+        rows = [{'producto': it['producto'].strip(), 'precio_unitario': int(it.get('precio_unitario', 0)),
+                 'unidad': it.get('unidad', 'UN') or 'UN', 'proveedor': it.get('proveedor', '') or ''}
+                for it in items if it.get('producto', '').strip()]
+        db.table('precios_catalogo').insert(rows).execute()
+        return jsonify({'ok': True, 'guardados': len(rows)})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/precios/<int:precio_id>', methods=['DELETE'])
+@require_auth
+def delete_precio(precio_id):
+    if session.get('rol') not in ('admin', 'socio'):
+        return jsonify({'error': 'Sin permisos'}), 403
+    try:
+        db = get_admin_db()
+        db.table('precios_catalogo').delete().eq('id', precio_id).execute()
+        return jsonify({'ok': True})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/precios/extraer', methods=['POST'])
+@require_auth
+def extraer_precios():
+    if session.get('rol') not in ('admin', 'socio'):
+        return jsonify({'error': 'Sin permisos'}), 403
+    if not ANTHROPIC_KEY:
+        return jsonify({'error': 'ANTHROPIC_API_KEY no configurada'}), 400
+    file = request.files.get('file')
+    if not file:
+        return jsonify({'error': 'No se recibió archivo'}), 400
+    try:
+        import base64, json as _json
+        pdf_b64 = base64.b64encode(file.read()).decode('utf-8')
+        r = requests.post(
+            'https://api.anthropic.com/v1/messages',
+            headers={'x-api-key': ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'},
+            json={
+                'model': 'claude-haiku-4-5-20251001',
+                'max_tokens': 2048,
+                'messages': [{'role': 'user', 'content': [
+                    {'type': 'document', 'source': {'type': 'base64', 'media_type': 'application/pdf', 'data': pdf_b64}},
+                    {'type': 'text', 'text': (
+                        'Eres un extractor de datos de órdenes de compra chilenas.\n'
+                        'Extrae TODOS los productos/ítems con sus precios unitarios de este documento.\n'
+                        'Responde ÚNICAMENTE con un JSON array, sin texto adicional, con este formato exacto:\n'
+                        '[{"producto":"nombre del producto","precio_unitario":1234,"unidad":"UN","proveedor":"nombre empresa"}]\n'
+                        'Reglas:\n'
+                        '- precio_unitario debe ser entero en pesos chilenos (sin decimales)\n'
+                        '- Si no hay precio unitario claro, omite el ítem\n'
+                        '- unidad puede ser: UN, M2, ML, KG, HR, GL, etc.\n'
+                        '- proveedor es la empresa que vende, si aparece\n'
+                        '- Solo el JSON array, nada más'
+                    )}
+                ]}]
+            },
+            timeout=45
+        )
+        text = r.json().get('content', [{}])[0].get('text', '[]').strip()
+        # Extraer JSON del texto por si Claude agrega algo extra
+        start = text.find('[')
+        end = text.rfind(']') + 1
+        if start >= 0 and end > start:
+            text = text[start:end]
+        items = _json.loads(text)
+        return jsonify({'items': items})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 # ── Generador de PDF cotización ─────────────────────────────────────────────
 
 def _ensure_cotizaciones_table():

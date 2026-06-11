@@ -442,6 +442,32 @@ select:focus{border-color:var(--blue)}
 .btn-postular{background:var(--blue);border:none;border-radius:7px;padding:.45rem 1.2rem;font-size:.78rem;font-weight:600;cursor:pointer;color:#fff;font-family:var(--body);transition:all .12s}
 .btn-postular:hover{background:var(--blue2)}
 
+/* ── LISTADO DE PRECIOS ───────────────────────────────────────────── */
+.precios-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.2rem;flex-wrap:wrap}
+.precios-drop{border:2px dashed var(--border);border-radius:10px;padding:2rem;text-align:center;cursor:pointer;transition:all .15s;margin-bottom:1.2rem;background:var(--bg3)}
+.precios-drop:hover,.precios-drop.drag{border-color:var(--blue);background:var(--blue-bg)}
+.precios-ext-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:.85rem 1rem;margin-bottom:.75rem;flex-wrap:wrap}
+.precios-ext-row{display:grid;grid-template-columns:3fr 1fr 1fr 80px;gap:.5rem;align-items:center;padding:.4rem .5rem;border-bottom:1px solid var(--border);font-size:.78rem}
+.precios-ext-row:last-child{border-bottom:none}
+.precios-ext-row input{padding:.3rem .5rem;font-size:.76rem;border:1px solid var(--border);border-radius:5px;background:var(--bg3);font-family:var(--body);color:var(--text);outline:none}
+.precios-ext-row input:focus{border-color:var(--blue);background:var(--bg2)}
+.precios-ext-hdr{display:grid;grid-template-columns:3fr 1fr 1fr 80px;gap:.5rem;padding:.3rem .5rem;font-size:.62rem;font-weight:700;text-transform:uppercase;color:var(--text3);letter-spacing:.05em;border-bottom:1px solid var(--border);margin-bottom:.15rem}
+.precios-toolbar{display:flex;align-items:center;gap:1rem;margin-bottom:.75rem;flex-wrap:wrap}
+.precios-row{display:grid;grid-template-columns:3fr 1fr 1fr 80px 40px;gap:.5rem;align-items:center;padding:.55rem .5rem;border-bottom:1px solid var(--border);font-size:.78rem;transition:background .1s}
+.precios-row:hover{background:var(--bg3)}
+.precios-row:last-child{border-bottom:none}
+.precios-row-prod{color:var(--text);font-weight:500}
+.precios-row-precio{color:var(--text);font-family:var(--mono);text-align:right}
+.precios-row-un{color:var(--text2);text-align:center}
+.precios-row-prov{color:var(--text3);font-size:.7rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.precios-del{background:none;border:1px solid var(--border);border-radius:5px;width:28px;height:28px;cursor:pointer;color:var(--text3);font-size:.8rem;display:flex;align-items:center;justify-content:center;transition:all .12s;flex-shrink:0}
+.precios-del:hover{border-color:var(--red);color:var(--red);background:var(--red-bg)}
+/* autocomplete precio */
+.precio-ac{position:absolute;top:100%;left:0;right:0;background:var(--bg2);border:1px solid var(--border);border-radius:6px;box-shadow:var(--shadow-md);z-index:200;max-height:180px;overflow-y:auto;margin-top:2px}
+.precio-ac-item{padding:.38rem .65rem;font-size:.76rem;cursor:pointer;display:flex;justify-content:space-between;gap:.5rem;color:var(--text)}
+.precio-ac-item:hover{background:var(--blue-bg);color:var(--blue)}
+.precio-ac-item span:last-child{color:var(--text2);font-family:var(--mono);font-size:.72rem;flex-shrink:0}
+
 /* ── MODAL PDF ────────────────────────────────────────────────────── */
 .pdf-items-header{display:flex;align-items:center;gap:.5rem;padding:.35rem .5rem;font-size:.65rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border);margin-bottom:.4rem}
 .pdf-item-row{display:flex;align-items:center;gap:.5rem;margin-bottom:.45rem}
