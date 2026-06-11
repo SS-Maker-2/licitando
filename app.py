@@ -356,8 +356,10 @@ def get_bia():
         return jsonify({'respuesta': '⚠️ Agrega ANTHROPIC_API_KEY en Railway para activar BIA.'})
     data = request.json or {}
     pregunta = data.get('pregunta', '').strip()
-    adjunto_url = data.get('adjunto_url', '').strip()
+    adjunto_urls = data.get('adjunto_urls') or ([data.get('adjunto_url')] if data.get('adjunto_url') else [])
+    adjunto_urls = [u for u in adjunto_urls if u]
     licitacion = data.get('licitacion', {})
+    history = data.get('history', [])
 
     if not pregunta:
         return jsonify({'respuesta': 'Sin pregunta'}), 400
@@ -387,13 +389,13 @@ INSTRUCCIONES:
 PREGUNTA DEL USUARIO: {pregunta}"""
 
     try:
+        import base64
         content_list = []
 
-        if adjunto_url:
+        for adj_url in adjunto_urls:
             try:
-                import base64
-                if adjunto_url.startswith('/api/adjunto/'):
-                    parts = adjunto_url.strip('/').split('/')
+                if adj_url.startswith('/api/adjunto/'):
+                    parts = adj_url.strip('/').split('/')
                     if len(parts) >= 4:
                         file_id = parts[3]
                         mp_url = f'https://adjunto.mercadopublico.cl/adjunto-compra-agil/v1/adjuntos-compra-agil/descargar/{file_id}'
@@ -401,7 +403,7 @@ PREGUNTA DEL USUARIO: {pregunta}"""
                     else:
                         pdf_resp = None
                 else:
-                    pdf_resp = requests.get(adjunto_url, headers=ADJUNTO_HEADERS, timeout=15)
+                    pdf_resp = requests.get(adj_url, headers=ADJUNTO_HEADERS, timeout=15)
 
                 if pdf_resp and pdf_resp.status_code == 200:
                     pdf_b64 = base64.b64encode(pdf_resp.content).decode('utf-8')
@@ -418,6 +420,14 @@ PREGUNTA DEL USUARIO: {pregunta}"""
 
         content_list.append({'type': 'text', 'text': ctx})
 
+        # Construir mensajes con historial
+        messages = []
+        for msg in history[-16:]:
+            role = msg.get('role', 'user')
+            if role in ('user', 'assistant'):
+                messages.append({'role': role, 'content': str(msg.get('content', ''))})
+        messages.append({'role': 'user', 'content': content_list})
+
         r = requests.post(
             'https://api.anthropic.com/v1/messages',
             headers={
@@ -429,7 +439,7 @@ PREGUNTA DEL USUARIO: {pregunta}"""
                 'model': 'claude-haiku-4-5-20251001',
                 'max_tokens': 1024,
                 'system': system_prompt,
-                'messages': [{'role': 'user', 'content': content_list}]
+                'messages': messages
             },
             timeout=45
         )

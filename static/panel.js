@@ -180,7 +180,7 @@ async function cargarDet(cod){
     document.getElementById('d-items').innerHTML=items.length?items.map(function(it){return '<div class="item-card"><div style="font-size:0.62rem;color:var(--text3);font-family:var(--mono);margin-bottom:0.25rem">'+(it.nombre?'<b style=\'color:var(--text2)\'>'+it.nombre+'</b> · ':'')+' Cant: '+it.cantidad+' '+it.unidad+(it.codigo?' · Cód: '+it.codigo:'')+'</div><div style="font-size:0.77rem;line-height:1.5">'+it.descripcion+'</div></div>';}).join(''):'<div style="color:var(--text3);font-size:0.75rem">Sin items</div>';
     var adjs=d.adjuntos||[];
     document.getElementById('d-adj-n').textContent=adjs.length+' archivo'+(adjs.length!==1?'s':'');
-    _adjsList=adjs;document.getElementById('d-adj').innerHTML=adjs.length?adjs.map(function(a,i){return '<div class="adj-row"><span style="font-size:0.85rem;color:var(--text3)">📄</span><span class="adj-name" title="'+a.nombre+'">'+a.nombre+'</span><div style="display:flex;gap:0.3rem;flex-shrink:0">'+(ROL==='admin'||ROL==='socio'?'<button class="ab" onclick="abrirBiaIdx('+i+',event)" style="background:var(--green-bg);border-color:#a7f3d0;color:var(--green)">IA</button>':'')+'<a href="'+a.url+'" target="_blank" class="ab p">Ver</a><a href="'+a.url+'" download class="ab">↓</a></div></div>';}).join(''):'<div style="color:var(--text3);font-size:0.75rem;padding:0.5rem 0">Sin adjuntos disponibles</div>';
+    _adjsList=adjs;document.getElementById('d-adj').innerHTML=adjs.length?adjs.map(function(a,i){return '<div class="adj-row"><span style="font-size:0.85rem;color:var(--text3)">📄</span><span class="adj-name" title="'+a.nombre+'">'+a.nombre+'</span><div style="display:flex;gap:0.3rem;flex-shrink:0">'+(ROL==='admin'||ROL==='socio'?'<button class="ab adj-bia-btn" onclick="abrirBiaIdx('+i+',event)" style="background:var(--green-bg);border-color:#a7f3d0;color:var(--green)">IA</button>':'')+'<a href="'+a.url+'" target="_blank" class="ab p">Ver</a><a href="'+a.url+'" download class="ab">↓</a></div></div>';}).join(''):'<div style="color:var(--text3);font-size:0.75rem;padding:0.5rem 0">Sin adjuntos disponibles</div>';
   }catch(e){
     document.getElementById('d-desc').textContent='No se pudo cargar el detalle.';
     document.getElementById('d-items').innerHTML='<div style="color:var(--text3);font-size:0.75rem">Error</div>';
@@ -426,47 +426,127 @@ async function generarPDFDesdeModal(){
 }
 async function checkRedirect(){try{var r=await fetch('/api/redirect-codigo');var d=await r.json();if(d.codigo){setTimeout(function(){var l=allLics.find(function(x){return x.codigo===d.codigo;});if(l)abrirDetalle(d.codigo);else toast('Licitación no encontrada','orange');},2000);}}catch(e){}}
 
-var _adjsList=[];var _biaPanelAdjUrl='';var _biaPanelDetalle={};
+var _adjsList=[];var _biaPanelSelectedAdjs=[];var _biaPanelDetalle={};
 var _plantillas={competencia:'Actúa como analista de inteligencia de negocios en mercado público. Analiza el documento y responde: 1. Perfil del Ganador: ¿Quién ganó y por qué? 2. Criterios Determinantes: ¿Dónde hubo mayor diferencia de puntaje? 3. Brechas: ¿Cuáles fueron los errores de los que perdieron? 4. Lección Aprendida: principal lección estratégica para ganar licitaciones similares.',estrategia:'Actúa como consultor experto en licitaciones públicas. Analiza las bases y entrega: 1. Tabla de Criterios de Evaluación con ponderación exacta (%). 2. Exigencias Críticas técnicas y comerciales. 3. Al menos 3 estrategias específicas para obtener el máximo puntaje.',checklist:'Actúa como auditor de cumplimiento en compras públicas. Elabora: 1. Checklist de documentos por categoría (Administrativos, Técnicos, Económicos). 2. Certificaciones y requisitos especiales. 3. Causales de inadmisibilidad exactas.'};
-function abrirBiaIdx(i,ev){if(ev)ev.stopPropagation();abrirBia(_adjsList[i]||{});}
-function abrirBia(adj){
-_biaPanelAdjUrl=adj.url||'';
-var iframe=document.getElementById('bia-iframe');
-var noPdf=document.getElementById('bia-no-pdf');
-var esP=adj.nombre&&adj.nombre.toLowerCase().endsWith('.pdf')&&adj.url;
-if(iframe){iframe.style.display=esP?'block':'none';if(esP)iframe.src='/api/pdf-proxy?url='+encodeURIComponent(adj.url);}
-if(noPdf)noPdf.style.display=esP?'none':'flex';
-var pl=document.getElementById('bia-pdf-link');if(pl)pl.href=adj.url||'#';
-var pn=document.getElementById('bia-pdf-nombre');if(pn)pn.textContent=adj.nombre||'Sin archivo';
-var dl=document.getElementById('bia-panel-doc');if(dl)dl.textContent=adj.nombre?'📄 '+adj.nombre:'Sin documento';
-var chat=document.getElementById('bia-panel-chat');
-if(chat&&adj.nombre)chat.innerHTML+='<div style="text-align:center;color:var(--text3);font-size:.75rem;margin:.5rem 0;padding:.4rem;background:var(--bg3);border-radius:6px">📄 <b style="color:var(--text)">'+adj.nombre+'</b></div>';
-abrirBiaPanel();
+
+function abrirBiaIdx(i,ev){if(ev)ev.stopPropagation();toggleBiaAdj(_adjsList[i]||{},i);}
+function toggleBiaAdj(adj,i){
+  var idx=_biaPanelSelectedAdjs.findIndex(function(a){return a.url===adj.url;});
+  if(idx>=0){
+    _biaPanelSelectedAdjs.splice(idx,1);
+  }else{
+    _biaPanelSelectedAdjs.push(adj);
+    // Mostrar en iframe el último seleccionado
+    var iframe=document.getElementById('bia-iframe');
+    var noPdf=document.getElementById('bia-no-pdf');
+    var esP=adj.nombre&&adj.nombre.toLowerCase().endsWith('.pdf')&&adj.url;
+    if(iframe){iframe.style.display=esP?'block':'none';if(esP)iframe.src='/api/pdf-proxy?url='+encodeURIComponent(adj.url);}
+    if(noPdf)noPdf.style.display=esP?'none':'flex';
+    var pl=document.getElementById('bia-pdf-link');if(pl)pl.href=adj.url||'#';
+    var pn=document.getElementById('bia-pdf-nombre');if(pn)pn.textContent=adj.nombre||'Sin archivo';
+  }
+  // Actualizar botones en lista de adjuntos
+  document.querySelectorAll('.adj-bia-btn').forEach(function(btn,bi){
+    var sel=_biaPanelSelectedAdjs.some(function(a){return a.url===(_adjsList[bi]||{}).url;});
+    btn.style.background=sel?'var(--blue)':'var(--green-bg)';
+    btn.style.color=sel?'#fff':'var(--green)';
+    btn.style.borderColor=sel?'var(--blue)':'#a7f3d0';
+    btn.textContent=sel?'✓ IA':'IA';
+  });
+  renderBiaSelectedChips();
+  abrirBiaPanel();
 }
+
+function renderBiaSelectedChips(){
+  var el=document.getElementById('bia-selected-chips');if(!el)return;
+  if(!_biaPanelSelectedAdjs.length){el.innerHTML='<span style="font-size:.65rem;color:var(--text3)">Sin archivos seleccionados</span>';return;}
+  el.innerHTML=_biaPanelSelectedAdjs.map(function(a,i){
+    var nom=a.nombre||'Archivo';if(nom.length>22)nom=nom.substring(0,20)+'…';
+    return '<span style="display:inline-flex;align-items:center;gap:.3rem;background:var(--blue-bg);border:1px solid #bfdbfe;border-radius:4px;padding:.15rem .45rem;font-size:.65rem;color:var(--blue)">📄 '+nom+' <span style="cursor:pointer;font-size:.7rem" onclick="quitarBiaAdj('+i+')">×</span></span>';
+  }).join('');
+}
+
+function quitarBiaAdj(i){
+  _biaPanelSelectedAdjs.splice(i,1);
+  renderBiaSelectedChips();
+  document.querySelectorAll('.adj-bia-btn').forEach(function(btn,bi){
+    var sel=_biaPanelSelectedAdjs.some(function(a){return a.url===(_adjsList[bi]||{}).url;});
+    btn.style.background=sel?'var(--blue)':'var(--green-bg)';
+    btn.style.color=sel?'#fff':'var(--green)';
+    btn.style.borderColor=sel?'var(--blue)':'#a7f3d0';
+    btn.textContent=sel?'✓ IA':'IA';
+  });
+}
+
+function _biaHistKey(){return _licNow?'bia_chat_'+_licNow.codigo:null;}
+
 function abrirBiaPanel(){
-var p=document.getElementById('bia-panel');if(p)p.style.display='flex';
-var o=document.getElementById('bia-overlay');if(o)o.style.display='block';
-if(_licNow&&!_biaPanelDetalle.descripcion){fetch('/api/detalle/'+_licNow.codigo).then(function(r){return r.json();}).then(function(d){_biaPanelDetalle=d;});}
+  var p=document.getElementById('bia-panel');if(p)p.style.display='flex';
+  var o=document.getElementById('bia-overlay');if(o)o.style.display='block';
+  if(_licNow&&!_biaPanelDetalle.descripcion){fetch('/api/detalle/'+_licNow.codigo).then(function(r){return r.json();}).then(function(d){_biaPanelDetalle=d;});}
+  renderBiaSelectedChips();
+  // Cargar historial guardado
+  var chat=document.getElementById('bia-panel-chat');if(!chat)return;
+  var key=_biaHistKey();
+  var hist=key?JSON.parse(localStorage.getItem(key)||'[]'):[];
+  if(hist.length){
+    chat.innerHTML=hist.map(function(m){
+      return m.role==='user'
+        ?'<div class="bia-bubble-user"><div>'+m.content+'</div></div>'
+        :'<div class="bia-bubble-bot"><div class="bia-avatar">B</div><div>'+parseMd(m.content)+'</div></div>';
+    }).join('');
+    chat.scrollTop=chat.scrollHeight;
+  }
 }
+
 function cerrarBiaPanel(){
-var p=document.getElementById('bia-panel');if(p)p.style.display='none';
-var o=document.getElementById('bia-overlay');if(o)o.style.display='none';
-var pl=document.getElementById('bia-plantillas');if(pl)pl.style.display='none';
+  var p=document.getElementById('bia-panel');if(p)p.style.display='none';
+  var o=document.getElementById('bia-overlay');if(o)o.style.display='none';
+  var pl=document.getElementById('bia-plantillas');if(pl)pl.style.display='none';
 }
+
+function limpiarBiaChat(){
+  var key=_biaHistKey();if(key)localStorage.removeItem(key);
+  var chat=document.getElementById('bia-panel-chat');
+  if(chat)chat.innerHTML='<div style="text-align:center;color:var(--text3);font-size:.77rem;margin-top:1.5rem"><div style="font-size:1.5rem;margin-bottom:.4rem;color:var(--green)">✦</div><div style="font-weight:700;color:var(--text);margin-bottom:.2rem;font-family:var(--display)">¡Hola! Soy BIA</div><div>Tu asistente para licitaciones</div></div>';
+  toast('Conversación borrada','orange');
+}
+
 function togglePlantillas(){var el=document.getElementById('bia-plantillas');if(el)el.style.display=el.style.display==='none'?'block':'none';}
 function usarPlantilla(tipo){var i=document.getElementById('bia-panel-input');if(i)i.value=_plantillas[tipo]||'';var pl=document.getElementById('bia-plantillas');if(pl)pl.style.display='none';if(i)i.focus();}
+
 function biaPanelPregunta(texto){
-var input=document.getElementById('bia-panel-input');
-var pregunta=texto||(input?input.value.trim():'');
-if(!pregunta)return;
-if(input&&!texto)input.value='';
-document.getElementById('bia-plantillas').style.display='none';
-var chat=document.getElementById('bia-panel-chat');if(!chat)return;
-chat.innerHTML+='<div class="bia-bubble-user"><div>'+pregunta+'</div></div>';
-chat.innerHTML+='<div class="bia-bubble-bot" id="bia-p-typing"><div class="bia-avatar">B</div><div style="color:var(--text3);font-size:.75rem;padding:.5rem">BIA está pensando...</div></div>';
-chat.scrollTop=chat.scrollHeight;
-var licit={codigo:_licNow?_licNow.codigo:'',nombre:_licNow?_licNow.nombre:'',organismo:_licNow?_licNow.organismo:'',monto:_licNow?_licNow.monto:'',cierre:_licNow?_licNow.cierre:'',region:_licNow?_licNow.region:'',descripcion:_biaPanelDetalle.descripcion||'',items:_biaPanelDetalle.items?_biaPanelDetalle.items.map(function(it){return it.nombre+': '+it.descripcion;}).join(' | '):''};
-fetch('/api/bia',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pregunta:pregunta,adjunto_url:_biaPanelAdjUrl,licitacion:licit})}).then(function(r){return r.json();}).then(function(d){var t=document.getElementById('bia-p-typing');if(t)t.remove();chat.innerHTML+='<div class="bia-bubble-bot"><div class="bia-avatar">B</div><div>'+(d.respuesta||'Sin respuesta')+'</div></div>';var _lastB=chat.querySelector('.bia-bubble-bot:last-child');if(_lastB){var _ld=_lastB.lastElementChild;if(_ld)_ld.innerHTML=parseMd(_ld.textContent);}chat.scrollTop=chat.scrollHeight;}).catch(function(){var t=document.getElementById('bia-p-typing');if(t)t.remove();chat.innerHTML+='<div style="color:var(--red);font-size:.75rem;padding:.5rem">Error conectando con BIA.</div>';});
+  var input=document.getElementById('bia-panel-input');
+  var pregunta=texto||(input?input.value.trim():'');
+  if(!pregunta)return;
+  if(input&&!texto)input.value='';
+  document.getElementById('bia-plantillas').style.display='none';
+  var chat=document.getElementById('bia-panel-chat');if(!chat)return;
+  chat.innerHTML+='<div class="bia-bubble-user"><div>'+pregunta+'</div></div>';
+  chat.innerHTML+='<div class="bia-bubble-bot" id="bia-p-typing"><div class="bia-avatar">B</div><div style="color:var(--text3);font-size:.75rem;padding:.5rem">BIA está pensando...</div></div>';
+  chat.scrollTop=chat.scrollHeight;
+  var licit={codigo:_licNow?_licNow.codigo:'',nombre:_licNow?_licNow.nombre:'',organismo:_licNow?_licNow.organismo:'',monto:_licNow?_licNow.monto:'',cierre:_licNow?_licNow.cierre:'',region:_licNow?_licNow.region:'',descripcion:_biaPanelDetalle.descripcion||'',items:_biaPanelDetalle.items?_biaPanelDetalle.items.map(function(it){return it.nombre+': '+it.descripcion;}).join(' | '):''};
+  var key=_biaHistKey();
+  var hist=key?JSON.parse(localStorage.getItem(key)||'[]'):[];
+  var histPayload=hist.slice(-16).map(function(m){return{role:m.role,content:m.content};});
+  fetch('/api/bia',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pregunta:pregunta,adjunto_urls:_biaPanelSelectedAdjs.map(function(a){return a.url;}),licitacion:licit,history:histPayload})})
+  .then(function(r){return r.json();})
+  .then(function(d){
+    var t=document.getElementById('bia-p-typing');if(t)t.remove();
+    var resp=d.respuesta||'Sin respuesta';
+    chat.innerHTML+='<div class="bia-bubble-bot"><div class="bia-avatar">B</div><div>'+resp+'</div></div>';
+    var _lastB=chat.querySelector('.bia-bubble-bot:last-child');
+    if(_lastB){var _ld=_lastB.lastElementChild;if(_ld)_ld.innerHTML=parseMd(_ld.textContent);}
+    chat.scrollTop=chat.scrollHeight;
+    // Guardar en historial
+    if(key){
+      hist.push({role:'user',content:pregunta});
+      hist.push({role:'assistant',content:resp});
+      if(hist.length>40)hist=hist.slice(-40);
+      localStorage.setItem(key,JSON.stringify(hist));
+    }
+  })
+  .catch(function(){var t=document.getElementById('bia-p-typing');if(t)t.remove();chat.innerHTML+='<div style="color:var(--red);font-size:.75rem;padding:.5rem">Error conectando con BIA.</div>';});
 }
 function switchDetPane(pane,el){
   document.querySelectorAll('.det-pane').forEach(function(p){p.classList.remove('active');});
