@@ -484,6 +484,19 @@ def crear_usuario():
             err = r.json()
             msg = err.get('message') or err.get('msg') or 'Error creando usuario'
             return jsonify({'error': msg}), 400
+        new_id = r.json().get('id')
+        if new_id:
+            try:
+                db = get_admin_db()
+                db.table('profiles').upsert({
+                    'id': new_id,
+                    'email': email,
+                    'nombre': nombre,
+                    'rol': rol,
+                    'activo': True
+                }).execute()
+            except Exception:
+                pass
         return jsonify({'ok': True})
     except Exception as e:
         return jsonify({'error': str(e)}), 500

@@ -547,7 +547,7 @@ async function renderAdmin(){
     if(!r.ok){el.innerHTML='<div style="padding:1rem;color:var(--red);font-size:0.75rem">Error cargando usuarios</div>';return;}
     var usuarios=await r.json();
     if(!usuarios.length){el.innerHTML='<div style="padding:2rem;text-align:center;color:var(--text3);font-size:0.75rem">Sin usuarios</div>';return;}
-    var rolLabel={admin:'🔑 Admin',operaciones:'⚙️ Operaciones',readonly:'👁 ReadOnly'};
+    var rolLabel={admin:'🔑 Admin',socio:'🤝 Socio',operaciones:'⚙️ Operaciones',readonly:'👁 ReadOnly'};
     el.innerHTML='<table style="width:100%;border-collapse:collapse">'+
       '<thead><tr style="font-size:0.65rem;color:var(--text3);font-family:var(--mono)">'+
       '<th style="padding:0.6rem 1.3rem;text-align:left;font-weight:500">NOMBRE</th>'+
