@@ -128,7 +128,7 @@ async function logout(){await fetch('/api/logout',{method:'POST'});location.href
 const C={green:'var(--green)',blue:'var(--blue)',orange:'var(--orange)',red:'var(--red)'};
 function toast(msg,color){color=color||'green';const w=document.getElementById('TW');const t=document.createElement('div');t.className='toast';t.innerHTML='<div class="tdot" style="background:'+C[color]+'"></div><div class="tmsg">'+msg+'</div>';w.appendChild(t);setTimeout(function(){t.remove();},3200);}
 
-var _secPrev='licitaciones';var _licNow=null;
+var _secPrev='licitaciones';var _licNow=null;var _licDetDesc='';
 var _kwIncluir=[];var _kwExcluir=[];
 
 function abrirDetalle(cod){
@@ -163,7 +163,8 @@ async function cargarDet(cod){
     var r=await fetch('/api/detalle/'+cod);
     if(!r.ok)throw new Error(r.status);
     var d=await r.json();
-    document.getElementById('d-desc').textContent=d.descripcion||'Sin descripción disponible.';
+    _licDetDesc=d.descripcion||'';
+    document.getElementById('d-desc').textContent=_licDetDesc||'Sin descripción disponible.';
     var tot=d.total_ofertas||0;
     var cb=document.getElementById('d-cotizaciones');
     if(cb){cb.textContent=tot+' cotizacion'+(tot!==1?'es':'');cb.style.color=tot>5?'var(--red)':tot>2?'var(--orange)':'var(--green)';}
@@ -348,7 +349,7 @@ async function descargarPDF(){
   // Rellenar campos generales
   document.getElementById('pdf-titulo').textContent=_licNow.nombre||'';
   document.getElementById('pdf-municipalidad').value=_licNow.organismo||'';
-  document.getElementById('pdf-descripcion').value=_licNow.nombre||'';
+  document.getElementById('pdf-descripcion').value=_licDetDesc||_licNow.nombre||'';
   document.getElementById('pdf-ubicacion').value=_licNow.region||'';
   renderPdfItems();
   document.getElementById('modal-pdf').style.display='flex';
