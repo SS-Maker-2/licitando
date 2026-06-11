@@ -346,16 +346,45 @@ async function descargarPDF(){
     return{nombre:it.nombre||it.descripcion||'',cantidad:parseInt(it.cantidad)||1,precio_unitario:pu};
   });
   if(!_pdfItems.length) _pdfItems=[{nombre:'',cantidad:1,precio_unitario:0}];
-  // Rellenar campos generales
+  // Rellenar campos generales (base desde API)
   document.getElementById('pdf-titulo').textContent=_licNow.nombre||'';
   document.getElementById('pdf-municipalidad').value=_licNow.organismo||'';
   document.getElementById('pdf-descripcion').value=_licDetDesc||_licNow.nombre||'';
   document.getElementById('pdf-ubicacion').value=_licNow.region||'';
   renderPdfItems();
+  // Si hay borrador guardado, sobreescribir con esos datos
+  cargarBorradorPDF();
   document.getElementById('modal-pdf').style.display='flex';
 }
 
 function cerrarModalPDF(){document.getElementById('modal-pdf').style.display='none';}
+
+function _pdfDraftKey(){return _licNow?'pdf_draft_'+_licNow.codigo:null;}
+
+function guardarBorradorPDF(){
+  var key=_pdfDraftKey();if(!key)return;
+  var draft={
+    municipalidad:document.getElementById('pdf-municipalidad').value,
+    descripcion:document.getElementById('pdf-descripcion').value,
+    ubicacion:document.getElementById('pdf-ubicacion').value,
+    items:_pdfItems
+  };
+  localStorage.setItem(key,JSON.stringify(draft));
+  toast('Borrador guardado ✓','green');
+}
+
+function cargarBorradorPDF(){
+  var key=_pdfDraftKey();if(!key)return false;
+  var raw=localStorage.getItem(key);if(!raw)return false;
+  try{
+    var draft=JSON.parse(raw);
+    document.getElementById('pdf-municipalidad').value=draft.municipalidad||'';
+    document.getElementById('pdf-descripcion').value=draft.descripcion||'';
+    document.getElementById('pdf-ubicacion').value=draft.ubicacion||'';
+    if(draft.items&&draft.items.length){_pdfItems=draft.items;renderPdfItems();}
+    return true;
+  }catch(e){return false;}
+}
 
 function renderPdfItems(){
   var list=document.getElementById('pdf-items-list');
