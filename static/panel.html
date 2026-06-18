@@ -134,7 +134,7 @@
      <div class="det-field"><div class="det-field-lbl">RUT organismo</div><div class="det-field-val" id="d-rut">—</div></div>
     </div>
     <div class="det-actions-bar">
-     <button class="btn" onclick="abrirCotizacionDesdeDetalle()" style="border-color:rgba(220,38,38,0.3);color:var(--red)">+ Preparar cotización</button>
+     <button class="btn" onclick="abrirPostPanel(_licNow)" style="border-color:rgba(220,38,38,0.3);color:var(--red);font-weight:700">⚡ Postular</button>
      <button class="btn" onclick="descargarPDF()" style="border-color:rgba(37,99,235,0.3);color:var(--blue)">↓ Descargar PDF</button>
      <button class="btn g" onclick="abrirBiaPanel()">Analizar con BIA</button>
     </div>
@@ -358,6 +358,46 @@
         <button class="btn-postular" style="background:var(--blue)" onclick="generarPDFDesdeModal()">↓ Generar PDF</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- PANEL POSTULACIÓN UNIFICADO -->
+<div id="post-overlay" onclick="cerrarPostPanel()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.28);z-index:498"></div>
+<div id="post-panel" style="display:none;position:fixed;top:0;right:0;bottom:0;width:580px;max-width:96vw;background:var(--bg2);border-left:1px solid var(--border);z-index:499;flex-direction:column;box-shadow:-6px 0 40px rgba(0,0,0,0.12)">
+  <div style="padding:.9rem 1.2rem;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;flex-shrink:0">
+    <div style="min-width:0;flex:1;margin-right:.75rem">
+      <div style="font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-family:var(--mono);color:var(--text3);margin-bottom:.25rem">Postulación</div>
+      <div style="font-size:.88rem;font-weight:700;font-family:var(--display);color:var(--text);line-height:1.3" id="post-nombre">—</div>
+      <div style="font-size:.68rem;color:var(--text3);margin-top:.2rem;font-family:var(--mono)" id="post-meta">—</div>
+    </div>
+    <button onclick="cerrarPostPanel()" style="background:none;border:1px solid var(--border);border-radius:7px;padding:.3rem .65rem;font-size:.8rem;cursor:pointer;color:var(--text2);flex-shrink:0">✕</button>
+  </div>
+
+  <div id="post-ai-row" style="padding:.65rem 1.2rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.75rem;flex-shrink:0;background:var(--bg3)">
+    <div style="width:30px;height:30px;background:linear-gradient(135deg,#16a34a,#10b981);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:800;color:#fff;font-family:var(--display);flex-shrink:0">IA</div>
+    <div style="flex:1;min-width:0">
+      <div style="font-size:.75rem;font-weight:700;font-family:var(--display);color:var(--text)" id="post-ai-title">Cargando sugerencias...</div>
+      <div style="font-size:.65rem;color:var(--text3);margin-top:.1rem" id="post-ai-sub">Analizando catálogo y mercado</div>
+    </div>
+    <button onclick="sugerirPreciosPost()" id="post-ai-btn" style="display:none;background:var(--bg2);border:1px solid var(--border);border-radius:7px;padding:.3rem .8rem;font-size:.7rem;cursor:pointer;font-family:inherit;color:var(--text);white-space:nowrap">↺ Regenerar</button>
+  </div>
+
+  <div style="flex:1;overflow-y:auto;padding:1rem 1.2rem">
+    <div id="post-items-list"></div>
+    <button onclick="agregarItemPost()" style="margin-top:.6rem;width:100%;padding:.55rem;background:none;border:1px dashed var(--border);border-radius:8px;color:var(--text3);cursor:pointer;font-size:.73rem;font-family:inherit;transition:.12s" onmouseover="this.style.borderColor='var(--blue)';this.style.color='var(--blue)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text3)'">+ Agregar ítem</button>
+    <div style="margin-top:1rem;padding:1rem;background:var(--bg3);border-radius:10px;border:1px solid var(--border)">
+      <div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--text2);margin-bottom:.35rem"><span>Neto</span><span id="post-neto">$ 0</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--text2);margin-bottom:.5rem"><span>IVA (19%)</span><span id="post-iva">$ 0</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:.92rem;font-weight:700;font-family:var(--display)"><span>Total</span><span id="post-total">$ 0</span></div>
+    </div>
+  </div>
+
+  <div style="padding:.8rem 1.2rem;border-top:1px solid var(--border);display:flex;gap:.5rem;align-items:center;flex-shrink:0;background:var(--bg2)">
+    <button onclick="guardarBorradorPost()" style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:.45rem .85rem;font-size:.72rem;cursor:pointer;font-family:inherit;color:var(--text2);white-space:nowrap">💾 Guardar</button>
+    <button onclick="generarPDFPost()" style="background:var(--bg3);border:1px solid rgba(37,99,235,.35);border-radius:8px;padding:.45rem .85rem;font-size:.72rem;cursor:pointer;font-family:inherit;color:var(--blue);white-space:nowrap">↓ PDF</button>
+    <div style="flex:1"></div>
+    <button onclick="postularEnMP()" id="post-btn-mp" style="background:var(--bg3);border:1px solid rgba(37,99,235,.4);border-radius:8px;padding:.45rem .9rem;font-size:.72rem;font-weight:600;cursor:pointer;font-family:inherit;color:var(--blue);white-space:nowrap">⚡ Solo MP</button>
+    <button onclick="postularCompleto()" id="post-btn-all" style="background:var(--blue);border:none;border-radius:8px;padding:.45rem 1.1rem;font-size:.75rem;font-weight:700;cursor:pointer;font-family:inherit;color:#fff;white-space:nowrap">⚡↓ Postular + PDF</button>
   </div>
 </div>
 

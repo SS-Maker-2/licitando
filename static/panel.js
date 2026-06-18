@@ -397,7 +397,151 @@ async function irAPostular(){
   }
 }
 function agregarDocs(input){var files=Array.from(input.files);_cotDocs=_cotDocs.concat(files);document.getElementById('cot-docs-list').innerHTML=_cotDocs.map(function(f,i){return '<div style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid #e5e7eb"><span>📄</span><span style="flex:1;font-size:0.78rem">'+f.name+'</span><button onclick="_cotDocs.splice('+i+',1);agregarDocs({files:[]})" style="background:none;border:none;color:#dc2626;cursor:pointer">✕</button></div>';}).join('');}
-function abrirCotizacionDesdeDetalle(){if(!_licNow)return;fetch('/api/detalle/'+_licNow.codigo).then(function(r){return r.json();}).then(function(d){abrirCotizacion(_licNow,d.items||[]);}).catch(function(){abrirCotizacion(_licNow,[]);});}
+function abrirCotizacionDesdeDetalle(){if(_licNow)abrirPostPanel(_licNow);}
+
+// ── PANEL POSTULACIÓN UNIFICADO ──────────────────────────────────────────
+var _postItems=[];
+
+async function abrirPostPanel(lic){
+  if(!lic)return;
+  _licNow=lic;
+  _postItems=[];
+  document.getElementById('post-nombre').textContent=lic.nombre||'—';
+  var meta=[lic.organismo||'—',lic.codigo||''];
+  if(lic.cierre){var d=(new Date(lic.cierre)-new Date())/864e5;meta.push(d<0?'Cerrada':d<1?'Cierra hoy':'Cierra en '+Math.ceil(d)+'d');}
+  document.getElementById('post-meta').textContent=meta.join(' · ');
+  document.getElementById('post-ai-title').textContent='Cargando ítems...';
+  document.getElementById('post-ai-sub').textContent='Consultando API de Mercado Público';
+  document.getElementById('post-ai-btn').style.display='none';
+  document.getElementById('post-panel').style.display='flex';
+  document.getElementById('post-overlay').style.display='block';
+  document.getElementById('post-items-list').innerHTML='';
+  var baseItems=[];
+  try{var rd=await fetch('/api/detalle/'+lic.codigo);var dd=await rd.json();baseItems=dd.items||[];}catch(e){}
+  _postItems=baseItems.map(function(it,i){
+    var stored=localStorage.getItem('post_item_'+lic.codigo+'_'+i);
+    var pu=stored?parseInt(JSON.parse(stored).pu||0)||0:0;
+    return{nombre:limpiarDescItem(it.descripcion||it.nombre||''),cantidad:parseInt(it.cantidad)||1,precio_unitario:pu,codigo_mp:it.codigo||''};
+  });
+  if(!_postItems.length)_postItems=[{nombre:'',cantidad:1,precio_unitario:0,codigo_mp:''}];
+  renderPostItems();
+  var sinPrecio=_postItems.filter(function(it){return !it.precio_unitario;});
+  if(sinPrecio.length===_postItems.length){
+    sugerirPreciosPost();
+  }else{
+    document.getElementById('post-ai-title').textContent='Precios cargados desde borrador';
+    document.getElementById('post-ai-sub').textContent='Haz clic en "↺ Regenerar" para nuevas sugerencias';
+    document.getElementById('post-ai-btn').style.display='';
+  }
+}
+
+function cerrarPostPanel(){
+  document.getElementById('post-panel').style.display='none';
+  document.getElementById('post-overlay').style.display='none';
+}
+
+function renderPostItems(){
+  var list=document.getElementById('post-items-list');
+  list.innerHTML='';
+  var hdr=document.createElement('div');
+  hdr.style.cssText='display:grid;grid-template-columns:1fr 52px 120px 24px;gap:.4rem;padding-bottom:.4rem;margin-bottom:.2rem;border-bottom:2px solid var(--border)';
+  hdr.innerHTML='<span style="font-size:.6rem;font-weight:700;color:var(--text3);text-transform:uppercase;font-family:var(--mono)">Descripción</span><span style="font-size:.6rem;font-weight:700;color:var(--text3);text-transform:uppercase;font-family:var(--mono)">Cant.</span><span style="font-size:.6rem;font-weight:700;color:var(--text3);text-transform:uppercase;font-family:var(--mono)">Precio unit. ($)</span><span></span>';
+  list.appendChild(hdr);
+  _postItems.forEach(function(it,i){
+    var row=document.createElement('div');
+    row.style.cssText='display:grid;grid-template-columns:1fr 52px 120px 24px;gap:.4rem;align-items:center;padding:.38rem 0;border-bottom:1px solid var(--border)';
+    var inp=function(type,val,ph,onin,extra){return'<input type="'+type+'" value="'+escHtml(String(val||''))+'" placeholder="'+(ph||'')+'" oninput="'+onin+'" style="padding:.32rem .45rem;border:1px solid var(--border);border-radius:6px;font-size:.73rem;font-family:inherit;background:var(--bg3);color:var(--text);width:100%;box-sizing:border-box'+(extra?';'+extra:'')+'">';};
+    row.innerHTML=
+      inp('text',it.nombre,'Descripción','_postItems['+i+'].nombre=this.value')+
+      inp('number',it.cantidad||1,'','_postItems['+i+'].cantidad=parseInt(this.value)||1;calcPostTotales()')+
+      inp('number',it.precio_unitario||'','0','_postItems['+i+'].precio_unitario=parseInt(this.value)||0;calcPostTotales();_autoGuardarPost()','text-align:right')+
+      '<button onclick="_postItems.splice('+i+',1);renderPostItems()" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:.85rem;padding:0;line-height:1">✕</button>';
+    list.appendChild(row);
+  });
+  calcPostTotales();
+}
+
+function calcPostTotales(){
+  var neto=_postItems.reduce(function(s,it){return s+(it.cantidad||0)*(it.precio_unitario||0);},0);
+  var iva=Math.round(neto*.19);
+  document.getElementById('post-neto').textContent=fmtClp(neto);
+  document.getElementById('post-iva').textContent=fmtClp(iva);
+  document.getElementById('post-total').textContent=fmtClp(neto+iva);
+}
+
+function agregarItemPost(){_postItems.push({nombre:'',cantidad:1,precio_unitario:0,codigo_mp:''});renderPostItems();}
+
+function _autoGuardarPost(){
+  if(!_licNow)return;
+  _postItems.forEach(function(it,i){localStorage.setItem('post_item_'+_licNow.codigo+'_'+i,JSON.stringify({pu:it.precio_unitario}));});
+}
+
+function guardarBorradorPost(){_autoGuardarPost();toast('Borrador guardado ✓','green');}
+
+async function sugerirPreciosPost(){
+  if(!_licNow||!_postItems.length)return;
+  document.getElementById('post-ai-title').textContent='Analizando con IA...';
+  document.getElementById('post-ai-sub').textContent='Buscando precios en el catálogo y licitaciones anteriores';
+  var btn=document.getElementById('post-ai-btn');
+  btn.disabled=true;btn.style.display='';
+  try{
+    var payload={codigo:_licNow.codigo,items:_postItems.map(function(it){return{nombre:it.nombre,cantidad:it.cantidad};}),licitacion:{nombre:_licNow.nombre,organismo:_licNow.organismo,descripcion:''}};
+    var r=await fetch('/api/precios/sugerir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    var d=await r.json();
+    var sug=d.sugerencias||[];var aplicados=0;
+    sug.forEach(function(s){if(s.precio_unitario>0&&s.item_idx>=0&&s.item_idx<_postItems.length){_postItems[s.item_idx].precio_unitario=s.precio_unitario;aplicados++;}});
+    renderPostItems();_autoGuardarPost();
+    document.getElementById('post-ai-title').textContent=aplicados+' precio'+(aplicados!==1?'s':'')+' sugerido'+(aplicados!==1?'s':'')+' por IA';
+    document.getElementById('post-ai-sub').textContent='Basado en el catálogo. Ajústalos si lo necesitas.';
+  }catch(e){
+    document.getElementById('post-ai-title').textContent='No se pudieron obtener sugerencias';
+    document.getElementById('post-ai-sub').textContent='Ingresa los precios manualmente';
+  }finally{btn.disabled=false;}
+}
+
+async function generarPDFPost(){
+  if(!_licNow)return;
+  try{
+    var r=await fetch('/api/cotizacion-pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({codigo:_licNow.codigo,municipalidad:_licNow.organismo||'',descripcion:_licNow.nombre||'',items:_postItems.filter(function(it){return it.nombre.trim();}),ubicacion:_licNow.region||''})});
+    if(!r.ok){toast('Error generando PDF','red');return;}
+    var blob=await r.blob();var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');a.href=url;a.download='cotizacion-'+_licNow.codigo+'.pdf';a.click();URL.revokeObjectURL(url);
+    toast('PDF descargado ✓','green');
+  }catch(e){toast('Error generando PDF: '+e.message,'red');}
+}
+
+async function postularEnMP(){
+  if(!_licNow)return;
+  var sinPrecio=_postItems.filter(function(it){return !it.precio_unitario;});
+  if(sinPrecio.length){toast('Ingresa precios para todos los ítems','orange');return;}
+  var b1=document.getElementById('post-btn-mp'),b2=document.getElementById('post-btn-all');
+  function setBtn(txt){if(b1){b1.disabled=!!txt;b1.textContent=txt||'⚡ Solo MP';}if(b2)b2.disabled=!!txt;}
+  setBtn('Verificando sesión...');
+  var cookies=await getMpCookiesFromExtension();
+  if(!cookies||!cookies.sqlAuthCookie||!cookies.aspSession){toast('Sin sesión en Mercado Público. Inicia sesión en MP con la extensión activa.','red');setBtn('');return;}
+  setBtn('Obteniendo reCAPTCHA...');
+  var recaptcha=await getRecaptchaToken('https://www.mercadopublico.cl/Portal/Modules/Menu/Menu.aspx');
+  if(!recaptcha){toast('No se pudo obtener el token de seguridad. Intenta nuevamente.','red');setBtn('');return;}
+  setBtn('Enviando a MP...');
+  try{
+    var r=await fetch('/api/extension/postular',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({codigo:_licNow.codigo,municipalidad:_licNow.organismo||'',items:_postItems,sql_auth_cookie:cookies.sqlAuthCookie,asp_session:cookies.aspSession,recaptcha_token:recaptcha})});
+    var d=await r.json();
+    if(d.ok){
+      toast('✓ Cotización enviada a Mercado Público','green');
+      localStorage.setItem('e_'+_licNow.codigo,'postulado');
+      renderLics();renderDashLics();
+    }else{
+      if(d.detalle)console.error('MP response:',d.detalle);
+      toast(d.error||'MP rechazó la cotización','red');
+    }
+  }catch(e){toast('Error de conexión: '+e.message,'red');}
+  finally{setBtn('');}
+}
+
+async function postularCompleto(){
+  await postularEnMP();
+  await generarPDFPost();
+}
 
 // ── MODAL PDF ────────────────────────────────────────────────────────────
 var _pdfItems=[];
