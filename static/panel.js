@@ -123,7 +123,7 @@ function ir(sec,btn){
   if(sec==='inteligencia')renderInteligencia();
   if(sec==='calendario')renderCalendario();
   if(sec==='admin')renderAdmin();
-  location.hash=sec;
+  if(sec!=='detalle')location.hash=sec;
 }
 
 async function logout(){await fetch('/api/logout',{method:'POST'});location.href='/';}
@@ -153,6 +153,7 @@ function abrirDetalle(cod){
   document.getElementById('d-estado').value=localStorage.getItem('e_'+l.codigo)||'';
   document.getElementById('d-notas').value=localStorage.getItem('n_'+l.codigo)||'';
   ir('detalle',null);
+  location.hash='detalle-'+cod;
   cargarDet(l.codigo);
 }
 async function cargarDet(cod){
@@ -1316,8 +1317,19 @@ cargarTodo();
 (function(){
   const secciones=['dashboard','licitaciones','nuevas','cierres','alertas','calendario','gestion','precios','inteligencia','keywords','estado','admin'];
   const hash=location.hash.replace('#','');
-  if(hash&&secciones.includes(hash)){
-    const btn=document.querySelector('[onclick*="ir(\''+hash+'\'"]');
+  if(!hash)return;
+  if(hash.startsWith('detalle-')){
+    // Esperar a que cargarTodo() pueble allLics antes de abrir el detalle
+    var cod=hash.replace('detalle-','');
+    var intentos=0;
+    var t=setInterval(function(){
+      intentos++;
+      var l=allLics.find(function(x){return x.codigo===cod;});
+      if(l){clearInterval(t);abrirDetalle(cod);}
+      else if(intentos>50){clearInterval(t);} // máx 5s
+    },100);
+  } else if(secciones.includes(hash)){
+    var btn=document.querySelector('[onclick*="ir(\''+hash+'\'"]');
     ir(hash,btn);
   }
 })();
