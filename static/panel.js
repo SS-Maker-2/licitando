@@ -411,10 +411,13 @@ function setPostDescuento(pct,btn){
   calcPostTotales();
 }
 
+var _postDocs=[];
+
 async function abrirPostPanel(lic){
   if(!lic)return;
   _licNow=lic;
   _postItems=[];
+  _postDocs=[];
   document.getElementById('post-nombre').textContent=lic.nombre||'—';
   var meta=[lic.organismo||'—',lic.codigo||''];
   if(lic.cierre){var d=(new Date(lic.cierre)-new Date())/864e5;meta.push(d<0?'Cerrada':d<1?'Cierra hoy':'Cierra en '+Math.ceil(d)+'d');}
@@ -425,6 +428,23 @@ async function abrirPostPanel(lic){
   document.getElementById('post-panel').style.display='flex';
   document.getElementById('post-overlay').style.display='block';
   document.getElementById('post-items-list').innerHTML='';
+  document.getElementById('post-docs-list').innerHTML='';
+
+  // Restaurar campos generales desde localStorage
+  var saved=JSON.parse(localStorage.getItem('post_meta_'+lic.codigo)||'{}');
+  var el=function(id){return document.getElementById(id);};
+  if(el('post-nombre-cot'))el('post-nombre-cot').value=saved.nombre_cot||'';
+  if(el('post-detalle'))el('post-detalle').value=saved.detalle||'';
+  if(el('post-responsable'))el('post-responsable').value=saved.responsable||'Young';
+  if(el('post-cotizador'))el('post-cotizador').value=saved.cotizador||'Young';
+  if(el('post-despacho'))el('post-despacho').value=saved.despacho||0;
+  // Fecha vigencia: default 30 días desde hoy si no hay guardado
+  if(el('post-fvigencia')){
+    if(saved.fvigencia){el('post-fvigencia').value=saved.fvigencia;}
+    else{var fv=new Date();fv.setDate(fv.getDate()+30);el('post-fvigencia').value=fv.toISOString().split('T')[0];}
+  }
+  if(el('post-flimite'))el('post-flimite').value=saved.flimite||'';
+
   var baseItems=[];
   try{var rd=await fetch('/api/detalle/'+lic.codigo);var dd=await rd.json();baseItems=dd.items||[];}catch(e){}
   _postItems=baseItems.map(function(it,i){
@@ -475,7 +495,9 @@ function _parseMonto(m){
   return parseInt(String(m).replace(/[^0-9]/g,''))||0;
 }
 function calcPostTotales(){
-  var neto=_postItems.reduce(function(s,it){return s+(it.cantidad||0)*(it.precio_unitario||0);},0);
+  var despachoEl=document.getElementById('post-despacho');
+  var despacho=despachoEl?parseInt(despachoEl.value)||0:0;
+  var neto=_postItems.reduce(function(s,it){return s+(it.cantidad||0)*(it.precio_unitario||0);},0)+despacho;
   var iva=Math.round(neto*.19);
   var total=neto+iva;
   document.getElementById('post-neto').textContent=fmtClp(neto);
@@ -494,12 +516,32 @@ function calcPostTotales(){
 
 function agregarItemPost(){_postItems.push({nombre:'',cantidad:1,precio_unitario:0,codigo_mp:''});renderPostItems();}
 
+function _getPostMeta(){
+  var g=function(id){var e=document.getElementById(id);return e?e.value:'';};
+  return{nombre_cot:g('post-nombre-cot'),detalle:g('post-detalle'),responsable:g('post-responsable'),cotizador:g('post-cotizador'),fvigencia:g('post-fvigencia'),flimite:g('post-flimite'),despacho:g('post-despacho')};
+}
+
 function _autoGuardarPost(){
   if(!_licNow)return;
   _postItems.forEach(function(it,i){localStorage.setItem('post_item_'+_licNow.codigo+'_'+i,JSON.stringify({pu:it.precio_unitario}));});
+  localStorage.setItem('post_meta_'+_licNow.codigo,JSON.stringify(_getPostMeta()));
 }
 
 function guardarBorradorPost(){_autoGuardarPost();toast('Borrador guardado ✓','green');}
+
+function agregarDocsPost(input){
+  var files=Array.from(input.files||[]);
+  _postDocs=_postDocs.concat(files);
+  var list=document.getElementById('post-docs-list');
+  if(!list)return;
+  list.innerHTML=_postDocs.map(function(f,i){
+    return '<div style="display:flex;align-items:center;justify-content:space-between;padding:.3rem .5rem;background:var(--bg3);border:1px solid var(--border);border-radius:6px;font-size:.68rem">'
+      +'<span style="color:var(--text2)">📎 '+escHtml(f.name)+'</span>'
+      +'<button onclick="_postDocs.splice('+i+',1);document.getElementById(\'post-file-input\').value=\'\';agregarDocsPost({files:[]});renderDocsList()" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:.8rem">✕</button>'
+      +'</div>';
+  }).join('');
+  input.value='';
+}
 
 async function sugerirPreciosPost(){
   if(!_licNow||!_postItems.length)return;
@@ -524,8 +566,25 @@ async function sugerirPreciosPost(){
 
 async function generarPDFPost(){
   if(!_licNow)return;
+  _autoGuardarPost();
+  var meta=_getPostMeta();
+  var despacho=parseInt(meta.despacho)||0;
   try{
-    var r=await fetch('/api/cotizacion-pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({codigo:_licNow.codigo,municipalidad:_licNow.organismo||'',descripcion:_licNow.nombre||'',items:_postItems.filter(function(it){return it.nombre.trim();}),ubicacion:_licNow.region||''})});
+    var payload={
+      codigo:_licNow.codigo,
+      municipalidad:_licNow.organismo||'',
+      descripcion:_licNow.nombre||'',
+      items:_postItems.filter(function(it){return it.nombre.trim();}),
+      ubicacion:_licNow.region||'',
+      nombre_cotizacion:meta.nombre_cot,
+      detalle:meta.detalle,
+      responsable:meta.responsable,
+      cotizador:meta.cotizador,
+      fecha_vigencia:meta.fvigencia,
+      fecha_limite:meta.flimite,
+      despacho:despacho
+    };
+    var r=await fetch('/api/cotizacion-pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     if(!r.ok){toast('Error generando PDF','red');return;}
     var blob=await r.blob();var url=URL.createObjectURL(blob);
     var a=document.createElement('a');a.href=url;a.download='cotizacion-'+_licNow.codigo+'.pdf';a.click();URL.revokeObjectURL(url);
@@ -537,6 +596,10 @@ async function postularEnMP(){
   if(!_licNow)return;
   var sinPrecio=_postItems.filter(function(it){return !it.precio_unitario;});
   if(sinPrecio.length){toast('Ingresa precios para todos los ítems','orange');return;}
+  var meta=_getPostMeta();
+  if(!meta.detalle.trim()){toast('El detalle de cotización es obligatorio','orange');document.getElementById('post-detalle').focus();return;}
+  if(!meta.fvigencia){toast('La fecha de vigencia es obligatoria','orange');document.getElementById('post-fvigencia').focus();return;}
+  _autoGuardarPost();
   var b1=document.getElementById('post-btn-mp'),b2=document.getElementById('post-btn-all');
   function setBtn(txt){if(b1){b1.disabled=!!txt;b1.textContent=txt||'⚡ Solo MP';}if(b2)b2.disabled=!!txt;}
   setBtn('Verificando sesión...');
