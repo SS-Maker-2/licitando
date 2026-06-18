@@ -334,10 +334,8 @@ def adjunto_preview():
         # Word
         if ext == 'docx' or 'wordprocessingml' in ct or 'msword' in ct:
             try:
-                from docx import Document
-                doc = Document(io.BytesIO(content))
-                texto = '\n'.join(p.text for p in doc.paragraphs if p.text.strip())
-                return jsonify({'tipo': 'texto', 'texto': texto or '(Documento sin texto extraíble)'})
+                texto = _extraer_docx(content)
+                return jsonify({'tipo': 'texto', 'texto': texto})
             except Exception as ex:
                 return jsonify({'error': f'Error leyendo Word: {ex}'}), 500
 
@@ -449,6 +447,26 @@ def pdf_proxy():
         return f'Error: {str(e)}', 500
 
 
+def _extraer_docx(content: bytes) -> str:
+    """Extrae texto de un DOCX usando solo zipfile + lxml (sin python-docx)."""
+    import zipfile, io
+    from lxml import etree
+    ns = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as z:
+            with z.open('word/document.xml') as f:
+                tree = etree.parse(f)
+        parrafos = []
+        for para in tree.findall('.//w:p', ns):
+            textos = [n.text or '' for n in para.findall('.//w:t', ns)]
+            linea = ''.join(textos)
+            if linea.strip():
+                parrafos.append(linea)
+        return '\n'.join(parrafos) or '(Documento sin texto extraíble)'
+    except Exception as ex:
+        return f'(Error al leer el documento: {ex})'
+
+
 def _adjunto_to_content_block(content: bytes, content_type: str, filename: str) -> dict | None:
     """Convierte bytes de un adjunto al bloque de contenido correcto para la API de Claude."""
     import base64, io
@@ -483,9 +501,7 @@ def _adjunto_to_content_block(content: bytes, content_type: str, filename: str) 
     # Word
     if ext == 'docx' or 'wordprocessingml' in content_type or 'msword' in content_type:
         try:
-            from docx import Document
-            doc = Document(io.BytesIO(content))
-            text = '\n'.join(p.text for p in doc.paragraphs if p.text.strip())
+            text = _extraer_docx(content)
             return {'type': 'text', 'text': f'[Archivo Word: {filename}]\n{text}'}
         except Exception:
             return None
