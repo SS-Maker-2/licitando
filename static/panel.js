@@ -326,6 +326,21 @@ function renderCotItems(){
 }
 function calcTotales(){var neto=0;_cotItems.forEach(function(it,i){var p=parseFloat(document.getElementById('cot-precio-'+i)?.value||0)||0;neto+=p*(parseFloat(it.cantidad)||1);});var desp=parseFloat(document.getElementById('cot-despacho')?.value||0)||0;neto+=desp;var iva=Math.round(neto*0.19);var total=neto+iva;var fmt=function(n){return '$ '+n.toLocaleString('es-CL');};document.getElementById('cot-neto').textContent=fmt(neto);document.getElementById('cot-iva').textContent=fmt(iva);document.getElementById('cot-total').textContent=fmt(total);}
 function guardarCot(){if(!_licNow)return;localStorage.setItem('cot_'+_licNow.codigo,JSON.stringify({nombre_cot:document.getElementById('cot-nombre-cot').value,detalle:document.getElementById('cot-detalle').value,responsable:document.getElementById('cot-responsable').value,cotizador:document.getElementById('cot-cotizador').value}));_cotItems.forEach(function(it,i){localStorage.setItem('cot_item_'+_licNow.codigo+'_'+i,JSON.stringify({precio:document.getElementById('cot-precio-'+i)?.value||0,spec:document.getElementById('cot-spec-'+i)?.value||'',com:document.getElementById('cot-com-'+i)?.value||''}));});toast('Borrador guardado ✓','green');}
+function getMpTokenFromExtension(){
+  return new Promise(function(resolve){
+    var done=false;
+    function handler(event){
+      if(event.data?.type==='LICITANDO_MP_TOKEN'){
+        done=true;
+        window.removeEventListener('message',handler);
+        resolve(event.data.token||null);
+      }
+    }
+    window.addEventListener('message',handler);
+    window.postMessage({type:'LICITANDO_GET_MP_TOKEN'},'*');
+    setTimeout(function(){if(!done){window.removeEventListener('message',handler);resolve(null);}},2000);
+  });
+}
 async function irAPostular(){
   guardarCot();
   if(!_licNow||!_licNow.codigo)return;
@@ -336,9 +351,12 @@ async function irAPostular(){
   });
   var sinPrecio=items.filter(function(it){return !it.precio_unitario;});
   if(sinPrecio.length){toast('Ingresa precios para todos los ítems antes de postular','orange');return;}
-  var cotizacion={codigo:_licNow.codigo,municipalidad:_licNow.organismo||'',items:items};
   var btn=document.querySelector('#modal-cot .btn-postular');
-  if(btn){btn.disabled=true;btn.textContent='Enviando...';}
+  if(btn){btn.disabled=true;btn.textContent='Obteniendo token...';}
+  var mpToken=await getMpTokenFromExtension();
+  if(!mpToken){toast('Extensión no detectada o sin token de MP. Abre mercadopublico.cl y navega un momento.','red');if(btn){btn.disabled=false;btn.textContent='+ Postular en Mercado Público';}return;}
+  var cotizacion={codigo:_licNow.codigo,municipalidad:_licNow.organismo||'',items:items,mp_token:mpToken};
+  if(btn)btn.textContent='Enviando...';
   try{
     var r=await fetch('/api/extension/postular',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cotizacion)});
     var d=await r.json();

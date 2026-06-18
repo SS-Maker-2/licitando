@@ -937,13 +937,13 @@ def ext_mp_token():
 def ext_postular():
     """El panel llama esto para postular directamente en MP vía API REST."""
     user_id = session['user_id']
-    mp_token = _mp_tokens.get(user_id)
+    data = request.json or {}
+    # Token viene directo del storage de la extensión (vía postMessage) o del dict en memoria
+    mp_token = data.get('mp_token') or _mp_tokens.get(user_id)
     if not mp_token:
         return jsonify({
             'error': 'No hay token de Mercado Público. Abre mercadopublico.cl y navega un momento para que la extensión lo capture, luego intenta nuevamente.'
         }), 400
-
-    data = request.json or {}
     codigo = data.get('codigo', '').strip()
     items_in = data.get('items', [])
 
