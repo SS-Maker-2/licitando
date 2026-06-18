@@ -2,11 +2,31 @@
 
 const LICITANDO_URL = 'https://licitando-production.up.railway.app';
 const MP_URL        = 'https://www.mercadopublico.cl';
+const MP_API_URLS   = [
+  'https://servicios-compra-agil.mercadopublico.cl/*',
+  'https://servicios-prd.mercadopublico.cl/*',
+  'https://servicios-escritorio.mercadopublico.cl/*',
+];
 
+// ── Capturar Bearer token de Keycloak interceptando requests de MP ─────────
+chrome.webRequest.onBeforeSendHeaders.addListener(
+  (details) => {
+    const auth = (details.requestHeaders || []).find(
+      h => h.name.toLowerCase() === 'authorization'
+    );
+    if (auth?.value?.startsWith('Bearer ')) {
+      chrome.storage.session.set({ mpBearerToken: auth.value });
+    }
+  },
+  { urls: MP_API_URLS },
+  ['requestHeaders', 'extraHeaders']
+);
+
+// ── Cookies de sesión (sistema legacy, puede servir de respaldo) ───────────
 async function getExtToken() {
   try {
-    const cookie = await chrome.cookies.get({ name: 'licitando_ext', url: LICITANDO_URL });
-    return cookie?.value || null;
+    const c = await chrome.cookies.get({ name: 'licitando_ext', url: LICITANDO_URL });
+    return c?.value || null;
   } catch { return null; }
 }
 
@@ -18,17 +38,23 @@ async function getMpCookies() {
   } catch { return { sqlAuthCookie: null, aspSession: null }; }
 }
 
+// ── Check login status ─────────────────────────────────────────────────────
+async function areWeLogged() {
+  const token  = await getExtToken();
+  const { sqlAuthCookie, aspSession } = await getMpCookies();
+  const { mpBearerToken } = await chrome.storage.session.get(['mpBearerToken']);
+  return {
+    licitandoLogged: token ? 'LOGGED_IN' : 'LOGGED_OUT',
+    mpLogged: (sqlAuthCookie && aspSession) || mpBearerToken ? 'LOGGED_IN' : 'LOGGED_OUT',
+    mpBearerToken: mpBearerToken || null,
+  };
+}
+
 // ── On MP navigation: capture session cookies ──────────────────────────────
 chrome.webNavigation.onCommitted.addListener(async () => {
   const mp = await getMpCookies();
   chrome.storage.session.set(mp);
 }, { url: [{ hostContains: 'mercadopublico.cl' }] });
-
-// ── On compra-agil subdomain: also capture cookies ─────────────────────────
-chrome.webNavigation.onCommitted.addListener(async () => {
-  const mp = await getMpCookies();
-  chrome.storage.session.set(mp);
-}, { url: [{ hostEquals: 'compra-agil.mercadopublico.cl' }] });
 
 // ── On Licitando navigation: capture ext token ─────────────────────────────
 chrome.webNavigation.onCommitted.addListener(async () => {
@@ -38,26 +64,13 @@ chrome.webNavigation.onCommitted.addListener(async () => {
 
 // ── Cookie change listener ─────────────────────────────────────────────────
 chrome.cookies.onChanged.addListener(async ({ cookie }) => {
-  if (cookie.name === 'licitando_ext' && cookie.domain.includes('railway.app')) {
+  if (cookie.name === 'licitando_ext' && cookie.domain.includes('railway.app'))
     chrome.storage.session.set({ extToken: cookie.value || null });
-  }
-  if (cookie.name === 'SQLAUTHCOOKIE' && cookie.domain.includes('mercadopublico')) {
+  if (cookie.name === 'SQLAUTHCOOKIE' && cookie.domain.includes('mercadopublico'))
     chrome.storage.session.set({ sqlAuthCookie: cookie.value || null });
-  }
-  if (cookie.name === 'ASP.NET_SessionId' && cookie.domain.includes('mercadopublico')) {
+  if (cookie.name === 'ASP.NET_SessionId' && cookie.domain.includes('mercadopublico'))
     chrome.storage.session.set({ aspSession: cookie.value || null });
-  }
 });
-
-// ── Check login status (same pattern as Licitalab's areWeLogged) ───────────
-async function areWeLogged() {
-  const token = await getExtToken();
-  const { sqlAuthCookie, aspSession } = await getMpCookies();
-  return {
-    licitandoLogged: token ? 'LOGGED_IN' : 'LOGGED_OUT',
-    mpLogged: (sqlAuthCookie && aspSession) ? 'LOGGED_IN' : 'LOGGED_OUT',
-  };
-}
 
 // ── Message handler ────────────────────────────────────────────────────────
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -72,10 +85,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
-  // Panel → queue cotización, abrir MP
+  if (msg.type === 'getMpToken') {
+    chrome.storage.session.get(['mpBearerToken'], r =>
+      sendResponse({ token: r.mpBearerToken || null })
+    );
+    return true;
+  }
+
+  // Panel → encolar cotización y abrir MP
   if (msg.type === 'QUEUE_COTIZACION') {
     chrome.storage.session.set({ pendingCotizacion: msg.data });
-    chrome.tabs.create({ url: msg.data.mp_url || MP_URL });
+    chrome.tabs.create({ url: MP_URL });
     sendResponse({ ok: true });
     return true;
   }

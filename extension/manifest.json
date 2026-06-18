@@ -25,9 +25,12 @@
       "run_at": "document_idle"
     }
   ],
-  "permissions": ["cookies", "storage", "webNavigation", "tabs"],
+  "permissions": ["cookies", "storage", "webNavigation", "tabs", "webRequest"],
   "host_permissions": [
     "*://*.mercadopublico.cl/*",
+    "*://servicios-compra-agil.mercadopublico.cl/*",
+    "*://servicios-prd.mercadopublico.cl/*",
+    "*://servicios-escritorio.mercadopublico.cl/*",
     "*://licitando-production.up.railway.app/*"
   ]
 }
