@@ -401,6 +401,13 @@ function abrirCotizacionDesdeDetalle(){if(_licNow)abrirPostPanel(_licNow);}
 
 // ── PANEL POSTULACIÓN UNIFICADO ──────────────────────────────────────────
 var _postItems=[];
+var _postDescuento=35;
+function setPostDescuento(pct,btn){
+  _postDescuento=pct;
+  document.querySelectorAll('.post-desc-btn').forEach(function(b){b.style.background='var(--bg2)';b.style.color='var(--text3)';b.style.borderColor='var(--border)';});
+  if(btn){btn.style.background='var(--blue)';btn.style.color='#fff';btn.style.borderColor='var(--blue)';}
+  calcPostTotales();
+}
 
 async function abrirPostPanel(lic){
   if(!lic)return;
@@ -461,12 +468,26 @@ function renderPostItems(){
   calcPostTotales();
 }
 
+function _parseMonto(m){
+  if(!m||m==='N/E'||m==='—')return 0;
+  return parseInt(String(m).replace(/[^0-9]/g,''))||0;
+}
 function calcPostTotales(){
   var neto=_postItems.reduce(function(s,it){return s+(it.cantidad||0)*(it.precio_unitario||0);},0);
   var iva=Math.round(neto*.19);
+  var total=neto+iva;
   document.getElementById('post-neto').textContent=fmtClp(neto);
   document.getElementById('post-iva').textContent=fmtClp(iva);
-  document.getElementById('post-total').textContent=fmtClp(neto+iva);
+  document.getElementById('post-total').textContent=fmtClp(total);
+  var warn=document.getElementById('post-budget-warn');
+  var ok=document.getElementById('post-budget-ok');
+  var monto=_parseMonto(_licNow?_licNow.monto:0);
+  var tope=Math.round(monto*(1-_postDescuento/100));
+  if(monto>0){
+    if(neto>monto){warn.style.display='block';warn.textContent='⚠ Supera el presupuesto de la licitación ('+fmtClp(monto)+')';ok.style.display='none';}
+    else if(neto>tope){warn.style.display='block';warn.textContent='↑ Neto sobre el tope objetivo '+_postDescuento+'% ('+fmtClp(tope)+') — considera bajar precios';ok.style.display='none';}
+    else{ok.style.display='block';ok.textContent='✓ Dentro del tope '+_postDescuento+'% — neto '+fmtClp(neto)+' / tope '+fmtClp(tope);warn.style.display='none';}
+  }else{warn.style.display='none';ok.style.display='none';}
 }
 
 function agregarItemPost(){_postItems.push({nombre:'',cantidad:1,precio_unitario:0,codigo_mp:''});renderPostItems();}
@@ -485,7 +506,7 @@ async function sugerirPreciosPost(){
   var btn=document.getElementById('post-ai-btn');
   btn.disabled=true;btn.style.display='';
   try{
-    var payload={codigo:_licNow.codigo,items:_postItems.map(function(it){return{nombre:it.nombre,cantidad:it.cantidad};}),licitacion:{nombre:_licNow.nombre,organismo:_licNow.organismo,descripcion:''}};
+    var payload={codigo:_licNow.codigo,items:_postItems.map(function(it){return{nombre:it.nombre,cantidad:it.cantidad};}),licitacion:{nombre:_licNow.nombre,organismo:_licNow.organismo,descripcion:''},monto:_licNow.monto||'',descuento:_postDescuento};
     var r=await fetch('/api/precios/sugerir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     var d=await r.json();
     var sug=d.sugerencias||[];var aplicados=0;

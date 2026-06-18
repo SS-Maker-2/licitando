@@ -700,17 +700,37 @@ def sugerir_precios():
             pass
 
         # 3. Construir prompt
+        monto_raw = data.get('monto', '') or ''
+        descuento = int(data.get('descuento', 35))
+        import re as _re
+        monto_num = int(_re.sub(r'[^0-9]', '', str(monto_raw))) if _re.sub(r'[^0-9]', '', str(monto_raw)) else 0
+        tope_neto = round(monto_num * (1 - descuento / 100)) if monto_num else 0
+
         items_txt = '\n'.join(
             f"{i}. {it.get('nombre','(sin nombre)')} — Cantidad: {it.get('cantidad',1)}"
             for i, it in enumerate(items)
         )
+
+        presupuesto_txt = ''
+        if monto_num:
+            presupuesto_txt = f"""
+RESTRICCIÓN DE PRESUPUESTO (MUY IMPORTANTE):
+- Presupuesto total de la licitación: ${monto_num:,}
+- Estrategia de postulación: descontar {descuento}% del presupuesto para quedar competitivo
+- Tope neto objetivo: ${tope_neto:,} (NUNCA superar esto en la suma total de precios)
+- Distribuye el tope entre los ítems de forma proporcional y coherente con el mercado
+- NUNCA sugieras precios que hagan que el total neto supere ${tope_neto:,}
+"""
+        else:
+            presupuesto_txt = "\nNota: No se conoce el presupuesto de la licitación. Usa precios de mercado razonables.\n"
+
         prompt = f"""Eres un experto en licitaciones públicas chilenas de señalética, estructuras metálicas y servicios publicitarios.
 
 LICITACIÓN:
 - Nombre: {licitacion.get('nombre','—')}
 - Organismo: {licitacion.get('organismo','—')}
 - Descripción: {licitacion.get('descripcion','—')}
-
+{presupuesto_txt}
 ÍTEMS QUE NECESITO COTIZAR (índices 0 a {len(items)-1}):
 {items_txt}
 
@@ -726,6 +746,7 @@ Considera:
 - "Letrero CEDA" = señal de ceda el paso
 - Analiza dimensiones, materiales, cantidades en los documentos adjuntos
 - Si el ítem no está en el catálogo, sugiere precio basado en similares o en contexto de mercado público chileno
+- Respeta ESTRICTAMENTE el tope de presupuesto indicado arriba
 
 Responde ÚNICAMENTE con JSON array (sin texto extra):
 [
