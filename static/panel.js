@@ -345,7 +345,7 @@ function irAPostular(){
     detalle:'Cotización N° generada por Licitando',
     fecha_vigencia:'',
     items:items,
-    mp_url:'https://compra-agil.mercadopublico.cl/'+encodeURIComponent(_licNow.codigo)
+    mp_url:'https://www.mercadopublico.cl'
   };
   // Encolar en backend para que la extensión lo consuma
   fetch('/api/extension/queue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cotizacion)})
