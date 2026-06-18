@@ -2,7 +2,6 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Licitando</title>
 <link rel="stylesheet" href="popup.css">
 </head>
@@ -27,18 +26,12 @@
         </div>
       </div>
 
+      <div id="licitando-hint" class="hint" style="display:none">
+        Inicia sesión en <a href="https://licitando-production.up.railway.app" target="_blank">tu panel</a> para conectar.
+      </div>
       <div id="mp-hint" class="hint" style="display:none">
-        Inicia sesión en <a href="https://www.mercadopublico.cl" target="_blank">mercadopublico.cl</a> con la extensión activa para conectar.
+        Inicia sesión en <a href="https://www.mercadopublico.cl" target="_blank">mercadopublico.cl</a> con la extensión activa.
       </div>
-
-      <div class="sep"></div>
-
-      <div class="section-title">URL del Panel</div>
-      <div class="url-row">
-        <input id="url-input" type="text" placeholder="https://tuapp.up.railway.app" spellcheck="false">
-        <button id="url-save">Guardar</button>
-      </div>
-      <div id="url-msg" class="small-msg"></div>
     </div>
   </div>
   <script src="popup.js"></script>

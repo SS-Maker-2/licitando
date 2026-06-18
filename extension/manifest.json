@@ -18,14 +18,13 @@
     },
     {
       "js": ["content-panel.js"],
-      "matches": ["*://*.railway.app/*", "*://localhost/*", "*://127.0.0.1/*"],
+      "matches": ["*://licitando-production.up.railway.app/*"],
       "run_at": "document_idle"
     }
   ],
   "permissions": ["cookies", "storage", "webNavigation", "tabs"],
   "host_permissions": [
     "*://*.mercadopublico.cl/*",
-    "*://*.railway.app/*",
-    "*://localhost/*"
+    "*://licitando-production.up.railway.app/*"
   ]
 }
