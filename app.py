@@ -378,6 +378,59 @@ def pdf_proxy():
     except Exception as e:
         return f'Error: {str(e)}', 500
 
+
+def _adjunto_to_content_block(content: bytes, content_type: str, filename: str) -> dict | None:
+    """Convierte bytes de un adjunto al bloque de contenido correcto para la API de Claude."""
+    import base64, io
+    ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
+
+    # PDF
+    if ext == 'pdf' or 'pdf' in content_type:
+        return {'type': 'document', 'source': {'type': 'base64', 'media_type': 'application/pdf', 'data': base64.b64encode(content).decode()}}
+
+    # Imágenes soportadas por Claude
+    img_map = {'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'gif': 'image/gif', 'webp': 'image/webp'}
+    if ext in img_map or any(t in content_type for t in ('image/jpeg', 'image/png', 'image/gif', 'image/webp')):
+        media = img_map.get(ext, 'image/jpeg')
+        return {'type': 'image', 'source': {'type': 'base64', 'media_type': media, 'data': base64.b64encode(content).decode()}}
+
+    # Excel
+    if ext in ('xlsx', 'xls') or 'spreadsheet' in content_type or 'excel' in content_type:
+        try:
+            import openpyxl
+            wb = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+            lines = []
+            for ws in wb.worksheets:
+                lines.append(f'[Hoja: {ws.title}]')
+                for row in ws.iter_rows(values_only=True):
+                    row_vals = [str(c) if c is not None else '' for c in row]
+                    if any(v.strip() for v in row_vals):
+                        lines.append('\t'.join(row_vals))
+            return {'type': 'text', 'text': f'[Archivo Excel: {filename}]\n' + '\n'.join(lines)}
+        except Exception:
+            return None
+
+    # Word
+    if ext == 'docx' or 'wordprocessingml' in content_type or 'msword' in content_type:
+        try:
+            from docx import Document
+            doc = Document(io.BytesIO(content))
+            text = '\n'.join(p.text for p in doc.paragraphs if p.text.strip())
+            return {'type': 'text', 'text': f'[Archivo Word: {filename}]\n{text}'}
+        except Exception:
+            return None
+
+    # CSV / texto plano
+    if ext in ('csv', 'txt') or 'text/' in content_type:
+        try:
+            text = content.decode('utf-8', errors='replace')
+            return {'type': 'text', 'text': f'[Archivo {ext.upper()}: {filename}]\n{text}'}
+        except Exception:
+            return None
+
+    return None
+
+
 @app.route('/api/bia', methods=['POST'])
 @require_auth
 def get_bia():
@@ -430,22 +483,18 @@ PREGUNTA DEL USUARIO: {pregunta}"""
                     if len(parts) >= 4:
                         file_id = parts[3]
                         mp_url = f'https://adjunto.mercadopublico.cl/adjunto-compra-agil/v1/adjuntos-compra-agil/descargar/{file_id}'
-                        pdf_resp = requests.get(mp_url, headers=ADJUNTO_HEADERS, timeout=15)
+                        adj_resp = requests.get(mp_url, headers=ADJUNTO_HEADERS, timeout=15)
                     else:
-                        pdf_resp = None
+                        adj_resp = None
                 else:
-                    pdf_resp = requests.get(adj_url, headers=ADJUNTO_HEADERS, timeout=15)
+                    adj_resp = requests.get(adj_url, headers=ADJUNTO_HEADERS, timeout=15)
 
-                if pdf_resp and pdf_resp.status_code == 200:
-                    pdf_b64 = base64.b64encode(pdf_resp.content).decode('utf-8')
-                    content_list.append({
-                        'type': 'document',
-                        'source': {
-                            'type': 'base64',
-                            'media_type': 'application/pdf',
-                            'data': pdf_b64
-                        }
-                    })
+                if adj_resp and adj_resp.status_code == 200:
+                    filename = adj_url.split('/')[-1].split('?')[0] or 'adjunto'
+                    ct = adj_resp.headers.get('Content-Type', '')
+                    block = _adjunto_to_content_block(adj_resp.content, ct, filename)
+                    if block:
+                        content_list.append(block)
             except Exception:
                 pass
 
@@ -690,10 +739,11 @@ def sugerir_precios():
                             continue
                         pr = requests.get(url, headers=ADJUNTO_HEADERS, timeout=15)
                         if pr.ok and len(pr.content) < 8 * 1024 * 1024:
-                            b64 = base64.b64encode(pr.content).decode('utf-8')
-                            content_list.append({'type': 'document',
-                                'source': {'type': 'base64', 'media_type': 'application/pdf', 'data': b64},
-                                'title': adj.get('nombre', 'adjunto')})
+                            filename = adj.get('nombre', url.split('/')[-1]) or 'adjunto'
+                            ct = pr.headers.get('Content-Type', '')
+                            block = _adjunto_to_content_block(pr.content, ct, filename)
+                            if block:
+                                content_list.append(block)
                     except Exception:
                         pass
         except Exception:
