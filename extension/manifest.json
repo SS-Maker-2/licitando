@@ -13,7 +13,10 @@
   "content_scripts": [
     {
       "js": ["content-mp.js"],
-      "matches": ["*://www.mercadopublico.cl/Portal/Modules/Menu/Menu.aspx*"],
+      "matches": [
+        "*://www.mercadopublico.cl/Portal/Modules/Menu/Menu.aspx*",
+        "*://compra-agil.mercadopublico.cl/*"
+      ],
       "run_at": "document_idle"
     },
     {

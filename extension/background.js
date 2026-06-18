@@ -24,6 +24,12 @@ chrome.webNavigation.onCommitted.addListener(async () => {
   chrome.storage.session.set(mp);
 }, { url: [{ hostContains: 'mercadopublico.cl' }] });
 
+// ── On compra-agil subdomain: also capture cookies ─────────────────────────
+chrome.webNavigation.onCommitted.addListener(async () => {
+  const mp = await getMpCookies();
+  chrome.storage.session.set(mp);
+}, { url: [{ hostEquals: 'compra-agil.mercadopublico.cl' }] });
+
 // ── On Licitando navigation: capture ext token ─────────────────────────────
 chrome.webNavigation.onCommitted.addListener(async () => {
   const token = await getExtToken();

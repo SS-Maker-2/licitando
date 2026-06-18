@@ -34,7 +34,7 @@ function lic(l){
     else if(d<3){cierreCount=Math.ceil(d)+'d';countClass='soon';}
     else{cierreCount=Math.ceil(d)+'d';}
   }
-  const lnk=l.codigo?'https://buscador.mercadopublico.cl/compra-agil/'+encodeURIComponent(l.codigo):(l.link||'#');
+  const lnk=l.codigo?'https://compra-agil.mercadopublico.cl/'+encodeURIComponent(l.codigo):(l.link||'#');
   return '<div class="li" onclick="abrirDetalle(\''+l.codigo+'\')">'
     +'<div class="li-left">'
       +'<div class="li-name">'+(l.nombre||'Sin nombre')+'</div>'
@@ -144,7 +144,7 @@ function abrirDetalle(cod){
   document.getElementById('d-region').textContent=l.region||'Sin región';
   document.getElementById('d-tipo').textContent=(l.tipo||'').includes('agil')?'Compra Ágil':'Licitación';
   document.getElementById('d-fecha').textContent=new Date(l.fecha_scraping).toLocaleString('es-CL');
-  document.getElementById('d-link').href=l.codigo?'https://buscador.mercadopublico.cl/compra-agil/'+encodeURIComponent(l.codigo):(l.link||'#');
+  document.getElementById('d-link').href=l.codigo?'https://compra-agil.mercadopublico.cl/'+encodeURIComponent(l.codigo):(l.link||'#');
   document.getElementById('dtag-alerta').style.display=l.alerta_enviada?'inline-flex':'none';
   var cEl=document.getElementById('d-cierre');
   if(l.cierre){var dv=(new Date(l.cierre)-new Date())/(864e5);cEl.textContent=new Date(l.cierre).toLocaleString('es-CL',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+(dv<1?' ⚠️ HOY':dv<3?' ('+Math.ceil(dv)+'d)':'');cEl.style.color=dv<1?'var(--red)':dv<3?'var(--orange)':'var(--text)';}
@@ -345,7 +345,7 @@ function irAPostular(){
     detalle:'Cotización N° generada por Licitando',
     fecha_vigencia:'',
     items:items,
-    mp_url:'https://buscador.mercadopublico.cl/compra-agil/'+encodeURIComponent(_licNow.codigo)
+    mp_url:'https://compra-agil.mercadopublico.cl/'+encodeURIComponent(_licNow.codigo)
   };
   // Encolar en backend para que la extensión lo consuma
   fetch('/api/extension/queue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cotizacion)})
