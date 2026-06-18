@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Licitando</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div id="app">
+    <div class="header">
+      <span class="logo">⚡ Licitando</span>
+      <span class="version">v1.0</span>
+    </div>
+
+    <div id="main-view">
+      <div class="status-row">
+        <div class="status-item">
+          <span class="dot" id="dot-licitando"></span>
+          <span class="label">Panel Licitando</span>
+          <span class="status-text" id="st-licitando">—</span>
+        </div>
+        <div class="status-item">
+          <span class="dot" id="dot-mp"></span>
+          <span class="label">Mercado Público</span>
+          <span class="status-text" id="st-mp">—</span>
+        </div>
+      </div>
+
+      <div id="mp-hint" class="hint" style="display:none">
+        Inicia sesión en <a href="https://www.mercadopublico.cl" target="_blank">mercadopublico.cl</a> con la extensión activa para conectar.
+      </div>
+
+      <div class="sep"></div>
+
+      <div class="section-title">URL del Panel</div>
+      <div class="url-row">
+        <input id="url-input" type="text" placeholder="https://tuapp.up.railway.app" spellcheck="false">
+        <button id="url-save">Guardar</button>
+      </div>
+      <div id="url-msg" class="small-msg"></div>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

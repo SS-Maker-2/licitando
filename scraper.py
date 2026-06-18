@@ -107,7 +107,7 @@ def parsear_compra_agil(item):
     else:
         monto_str = "No especificado"
 
-    link = f"https://www.mercadopublico.cl/Procurement/Modules/RFB/DetailsAcquisition.aspx?qs={codigo}"
+    link = f"https://buscador.mercadopublico.cl/compra-agil/{codigo}"
 
     return {
         'codigo': codigo,

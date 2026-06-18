@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Licitando para Mercado Público",
+  "version": "1.0.0",
+  "description": "Postula en Mercado Público directamente desde tu panel Licitando",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Licitando para Mercado Público"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "js": ["content-mp.js"],
+      "matches": ["*://www.mercadopublico.cl/Portal/Modules/Menu/Menu.aspx*"],
+      "run_at": "document_idle"
+    },
+    {
+      "js": ["content-panel.js"],
+      "matches": ["*://*.railway.app/*", "*://localhost/*", "*://127.0.0.1/*"],
+      "run_at": "document_idle"
+    }
+  ],
+  "permissions": ["cookies", "storage", "webNavigation", "tabs"],
+  "host_permissions": [
+    "*://*.mercadopublico.cl/*",
+    "*://*.railway.app/*",
+    "*://localhost/*"
+  ]
+}

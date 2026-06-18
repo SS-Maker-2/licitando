@@ -34,7 +34,7 @@ function lic(l){
     else if(d<3){cierreCount=Math.ceil(d)+'d';countClass='soon';}
     else{cierreCount=Math.ceil(d)+'d';}
   }
-  const lnk=(l.link||'#').replace(/'/g,'%27');
+  const lnk=l.codigo?'https://buscador.mercadopublico.cl/compra-agil/'+encodeURIComponent(l.codigo):(l.link||'#');
   return '<div class="li" onclick="abrirDetalle(\''+l.codigo+'\')">'
     +'<div class="li-left">'
       +'<div class="li-name">'+(l.nombre||'Sin nombre')+'</div>'
@@ -144,7 +144,7 @@ function abrirDetalle(cod){
   document.getElementById('d-region').textContent=l.region||'Sin región';
   document.getElementById('d-tipo').textContent=(l.tipo||'').includes('agil')?'Compra Ágil':'Licitación';
   document.getElementById('d-fecha').textContent=new Date(l.fecha_scraping).toLocaleString('es-CL');
-  document.getElementById('d-link').href=l.link||'#';
+  document.getElementById('d-link').href=l.codigo?'https://buscador.mercadopublico.cl/compra-agil/'+encodeURIComponent(l.codigo):(l.link||'#');
   document.getElementById('dtag-alerta').style.display=l.alerta_enviada?'inline-flex':'none';
   var cEl=document.getElementById('d-cierre');
   if(l.cierre){var dv=(new Date(l.cierre)-new Date())/(864e5);cEl.textContent=new Date(l.cierre).toLocaleString('es-CL',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+(dv<1?' ⚠️ HOY':dv<3?' ('+Math.ceil(dv)+'d)':'');cEl.style.color=dv<1?'var(--red)':dv<3?'var(--orange)':'var(--text)';}
@@ -326,7 +326,39 @@ function renderCotItems(){
 }
 function calcTotales(){var neto=0;_cotItems.forEach(function(it,i){var p=parseFloat(document.getElementById('cot-precio-'+i)?.value||0)||0;neto+=p*(parseFloat(it.cantidad)||1);});var desp=parseFloat(document.getElementById('cot-despacho')?.value||0)||0;neto+=desp;var iva=Math.round(neto*0.19);var total=neto+iva;var fmt=function(n){return '$ '+n.toLocaleString('es-CL');};document.getElementById('cot-neto').textContent=fmt(neto);document.getElementById('cot-iva').textContent=fmt(iva);document.getElementById('cot-total').textContent=fmt(total);}
 function guardarCot(){if(!_licNow)return;localStorage.setItem('cot_'+_licNow.codigo,JSON.stringify({nombre_cot:document.getElementById('cot-nombre-cot').value,detalle:document.getElementById('cot-detalle').value,responsable:document.getElementById('cot-responsable').value,cotizador:document.getElementById('cot-cotizador').value}));_cotItems.forEach(function(it,i){localStorage.setItem('cot_item_'+_licNow.codigo+'_'+i,JSON.stringify({precio:document.getElementById('cot-precio-'+i)?.value||0,spec:document.getElementById('cot-spec-'+i)?.value||'',com:document.getElementById('cot-com-'+i)?.value||''}));});toast('Borrador guardado ✓','green');}
-function irAPostular(){guardarCot();if(_licNow&&_licNow.link){window.open(_licNow.link,'_blank');toast('Abriendo Mercado Público...','blue');}}
+function irAPostular(){
+  guardarCot();
+  if(!_licNow||!_licNow.codigo)return;
+  // Recoger datos de la cotización del modal (items, precios, etc.)
+  var items=[];
+  document.querySelectorAll('.pdf-item-row').forEach(function(row,i){
+    var nom=row.querySelector('.pdf-item-nom');
+    var cant=row.querySelector('.pdf-item-cant');
+    var pu=row.querySelector('.pdf-item-pu');
+    if(nom)items.push({nombre:nom.value||'',cantidad:cant?cant.value:1,precio_unitario:pu?(pu.value||'').replace(/\D/g,''):0});
+  });
+  var cotizacion={
+    codigo:_licNow.codigo,
+    municipalidad:_licNow.organismo||'',
+    descripcion:(document.getElementById('pdf-descripcion')||{}).value||'',
+    ubicacion:(document.getElementById('pdf-ubicacion')||{}).value||'',
+    detalle:'Cotización N° generada por Licitando',
+    fecha_vigencia:'',
+    items:items,
+    mp_url:'https://buscador.mercadopublico.cl/compra-agil/'+encodeURIComponent(_licNow.codigo)
+  };
+  // Encolar en backend para que la extensión lo consuma
+  fetch('/api/extension/queue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cotizacion)})
+    .then(function(){
+      // Notificar a la extensión vía evento (content-panel.js lo escucha)
+      window.dispatchEvent(new CustomEvent('licitando-postular',{detail:cotizacion}));
+      toast('Abriendo Mercado Público con la extensión...','blue');
+    })
+    .catch(function(){
+      // Sin extensión: abrir MP directamente
+      window.open(cotizacion.mp_url,'_blank');
+    });
+}
 function agregarDocs(input){var files=Array.from(input.files);_cotDocs=_cotDocs.concat(files);document.getElementById('cot-docs-list').innerHTML=_cotDocs.map(function(f,i){return '<div style="display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid #e5e7eb"><span>📄</span><span style="flex:1;font-size:0.78rem">'+f.name+'</span><button onclick="_cotDocs.splice('+i+',1);agregarDocs({files:[]})" style="background:none;border:none;color:#dc2626;cursor:pointer">✕</button></div>';}).join('');}
 function abrirCotizacionDesdeDetalle(){if(!_licNow)return;fetch('/api/detalle/'+_licNow.codigo).then(function(r){return r.json();}).then(function(d){abrirCotizacion(_licNow,d.items||[]);}).catch(function(){abrirCotizacion(_licNow,[]);});}
 

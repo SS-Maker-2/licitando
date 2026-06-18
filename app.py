@@ -1,16 +1,25 @@
 import os
+import secrets
 import requests
 from datetime import timedelta
-from flask import Flask, request, jsonify, send_from_directory, session, Response, send_file
+from flask import Flask, request, jsonify, send_from_directory, session, Response, send_file, make_response
+from werkzeug.middleware.proxy_fix import ProxyFix
 from supabase import create_client
 from functools import wraps
 from pdf_cotizacion import generar_cotizacion
 
+# Cola en memoria para cotizaciones pendientes (user_id → datos)
+_ext_queue = {}
+
 app = Flask(__name__, static_folder='static')
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)  # Railway reverse proxy
+
 app.secret_key = os.environ.get('SECRET_KEY', 'licitando-secret-2026')
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['SESSION_COOKIE_SECURE'] = True
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_REFRESH_EACH_REQUEST'] = True
 
 SUPA_URL = os.environ.get('SUPABASE_URL')
 SUPA_KEY = os.environ.get('SUPABASE_KEY')
@@ -108,7 +117,22 @@ def login():
         session['email'] = email
         session['rol'] = profile.get('rol', 'readonly')
         session['nombre'] = profile.get('nombre', email)
-        return jsonify({'ok': True, 'rol': session['rol'], 'nombre': session['nombre']})
+
+        # Generar / recuperar ext_token para la extensión Chrome
+        ext_token = profile.get('ext_token') or secrets.token_urlsafe(32)
+        if not profile.get('ext_token'):
+            try:
+                db.table('profiles').update({'ext_token': ext_token}).eq('id', user_id).execute()
+            except Exception:
+                pass
+
+        resp = make_response(jsonify({'ok': True, 'rol': session['rol'], 'nombre': session['nombre']}))
+        resp.set_cookie('licitando_ext', ext_token,
+                        max_age=30 * 24 * 3600,
+                        samesite='Lax',
+                        secure=True,
+                        httponly=False)   # legible por la extensión Chrome
+        return resp
     except Exception as e:
         app.logger.error(f'Login error: {e}')
         return jsonify({'error': 'Error al conectar con el servidor'}), 500
@@ -848,6 +872,51 @@ def cotizacion_pdf():
         )
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
+# ─────────────────────────────────────────────────────────────────────────────
+# EXTENSIÓN CHROME
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _get_profile_by_ext_token(token):
+    """Busca el perfil por ext_token. Retorna el perfil o None."""
+    if not token:
+        return None
+    try:
+        db = get_admin_db()
+        r = db.table('profiles').select('*').eq('ext_token', token).execute()
+        return r.data[0] if r.data else None
+    except Exception:
+        return None
+
+@app.route('/api/extension/verify')
+def ext_verify():
+    """La extensión llama esto para verificar que está conectada."""
+    token = request.headers.get('X-Ext-Token') or request.args.get('token')
+    profile = _get_profile_by_ext_token(token)
+    if not profile:
+        return jsonify({'error': 'Token inválido'}), 401
+    return jsonify({
+        'ok': True,
+        'nombre': profile.get('nombre', ''),
+        'rol':    profile.get('rol', ''),
+    })
+
+@app.route('/api/extension/queue', methods=['POST'])
+@require_auth
+def ext_queue_set():
+    """El panel encola datos de cotización para que la extensión los use."""
+    _ext_queue[session['user_id']] = request.json or {}
+    return jsonify({'ok': True})
+
+@app.route('/api/extension/queue', methods=['GET'])
+def ext_queue_get():
+    """La extensión (content script en MP) consume los datos encolados."""
+    token = request.headers.get('X-Ext-Token') or request.args.get('token')
+    profile = _get_profile_by_ext_token(token)
+    if not profile:
+        return jsonify({'error': 'Token inválido'}), 401
+    data = _ext_queue.pop(profile['id'], None)
+    return jsonify({'cotizacion': data})
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
