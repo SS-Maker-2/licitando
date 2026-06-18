@@ -86,6 +86,9 @@ chrome.cookies.onChanged.addListener(async ({ cookie }) => {
     chrome.storage.session.set({ aspSession: cookie.value || null });
 });
 
+// ── Estado del popup de reCAPTCHA ──────────────────────────────────────────
+let _recaptchaPending = null; // { resolve, tabId }
+
 // ── Message handler ────────────────────────────────────────────────────────
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
@@ -103,6 +106,46 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     chrome.storage.session.get(['mpBearerToken'], r =>
       sendResponse({ token: r.mpBearerToken || null })
     );
+    return true;
+  }
+
+  if (msg.type === 'getMpCookies') {
+    chrome.storage.session.get(['sqlAuthCookie', 'aspSession'], r =>
+      sendResponse({ sqlAuthCookie: r.sqlAuthCookie || null, aspSession: r.aspSession || null })
+    );
+    return true;
+  }
+
+  // Panel pide token reCAPTCHA → abrir popup invisible de MP
+  if (msg.type === 'GET_RECAPTCHA_TOKEN') {
+    if (_recaptchaPending?.tabId) {
+      chrome.tabs.remove(_recaptchaPending.tabId).catch(() => {});
+    }
+    chrome.windows.create(
+      { url: msg.url, type: 'popup', width: 1, height: 1, left: 0, top: 0 },
+      (win) => {
+        const tabId = win.tabs[0].id;
+        _recaptchaPending = { resolve: sendResponse, tabId };
+        setTimeout(() => {
+          if (_recaptchaPending?.resolve === sendResponse) {
+            sendResponse({ token: null });
+            _recaptchaPending = null;
+            chrome.tabs.remove(tabId).catch(() => {});
+          }
+        }, 30000);
+      }
+    );
+    return true;
+  }
+
+  // Content script de reCAPTCHA entrega el token
+  if (msg.type === 'RECAPTCHA_TOKEN_READY') {
+    if (_recaptchaPending) {
+      _recaptchaPending.resolve({ token: msg.token });
+      chrome.tabs.remove(_recaptchaPending.tabId).catch(() => {});
+      _recaptchaPending = null;
+    }
+    sendResponse({ ok: true });
     return true;
   }
 

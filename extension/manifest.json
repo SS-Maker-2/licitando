@@ -20,12 +20,23 @@
       "run_at": "document_idle"
     },
     {
+      "js": ["content-recaptcha.js"],
+      "matches": ["*://www.mercadopublico.cl/*", "*://compra-agil.mercadopublico.cl/*"],
+      "run_at": "document_idle"
+    },
+    {
       "js": ["content-panel.js"],
       "matches": ["*://licitando-production.up.railway.app/*"],
       "run_at": "document_idle"
     }
   ],
-  "permissions": ["cookies", "storage", "webNavigation", "tabs", "webRequest"],
+  "web_accessible_resources": [
+    {
+      "resources": ["inject-recaptcha.js"],
+      "matches": ["*://*.mercadopublico.cl/*"]
+    }
+  ],
+  "permissions": ["cookies", "storage", "webNavigation", "tabs", "webRequest", "windows"],
   "host_permissions": [
     "*://*.mercadopublico.cl/*",
     "*://servicios-compra-agil.mercadopublico.cl/*",

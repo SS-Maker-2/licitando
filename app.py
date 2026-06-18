@@ -936,32 +936,33 @@ def ext_mp_token():
 @require_auth
 def ext_postular():
     """El panel llama esto para postular directamente en MP vía API REST."""
-    user_id = session['user_id']
     data = request.json or {}
-    # Token viene directo del storage de la extensión (vía postMessage) o del dict en memoria
-    mp_token = data.get('mp_token') or _mp_tokens.get(user_id)
-    if not mp_token:
-        return jsonify({
-            'error': 'No hay token de Mercado Público. Abre mercadopublico.cl y navega un momento para que la extensión lo capture, luego intenta nuevamente.'
-        }), 400
-    codigo = data.get('codigo', '').strip()
-    items_in = data.get('items', [])
 
+    sql_cookie      = data.get('sql_auth_cookie', '').strip()
+    asp_session     = data.get('asp_session', '').strip()
+    recaptcha_token = data.get('recaptcha_token', '').strip()
+    codigo          = data.get('codigo', '').strip()
+    items_in        = data.get('items', [])
+
+    if not sql_cookie or not asp_session:
+        return jsonify({'error': 'Sin sesión de Mercado Público. Inicia sesión en MP con la extensión activa.'}), 400
+    if not recaptcha_token:
+        return jsonify({'error': 'No se recibió el token reCAPTCHA.'}), 400
     if not codigo:
-        return jsonify({'error': 'Falta el código de licitación'}), 400
+        return jsonify({'error': 'Falta el código de licitación.'}), 400
     if not items_in:
-        return jsonify({'error': 'No hay ítems en la cotización'}), 400
+        return jsonify({'error': 'No hay ítems en la cotización.'}), 400
 
     mp_headers = {
-        'Authorization': mp_token,
+        'Cookie': f'SQLAUTHCOOKIE={sql_cookie}; ASP.NET_SessionId={asp_session}',
         'Content-Type': 'application/json',
         'Accept': 'application/json',
-        'Origin': 'https://compra-agil.mercadopublico.cl',
-        'Referer': 'https://compra-agil.mercadopublico.cl/',
+        'Origin': 'https://www.mercadopublico.cl',
+        'Referer': 'https://www.mercadopublico.cl/Portal/Modules/Menu/Menu.aspx',
     }
 
     try:
-        # Obtener detalle de la solicitud en MP para confirmar IDs de productos
+        # Obtener detalle para confirmar IDs de productos
         r_detail = requests.get(
             f'https://servicios-compra-agil.mercadopublico.cl/v1/compra-agil/solicitud/{codigo}',
             headers=mp_headers,
@@ -969,13 +970,13 @@ def ext_postular():
         )
         if not r_detail.ok:
             return jsonify({
-                'error': f'MP no encontró la licitación ({r_detail.status_code}). Verifica que el código sea correcto.'
+                'error': f'MP no encontró la licitación (HTTP {r_detail.status_code}).',
+                'detalle': r_detail.text[:300]
             }), 400
 
         detail = r_detail.json()
         mp_items = detail.get('items') or detail.get('productos') or []
 
-        # Construir payload de cotización
         cot_items = []
         for i, item in enumerate(items_in):
             mp_item = mp_items[i] if i < len(mp_items) else {}
@@ -994,6 +995,7 @@ def ext_postular():
 
         payload = {
             'codigoSolicitud': codigo,
+            'recaptchaToken': recaptcha_token,
             'items': cot_items,
         }
 
@@ -1007,14 +1009,13 @@ def ext_postular():
         if r_post.ok:
             return jsonify({'ok': True, 'message': 'Cotización enviada exitosamente a Mercado Público'})
 
-        # Devolver la respuesta de MP para depuración
         try:
             mp_body = r_post.json()
         except Exception:
             mp_body = r_post.text[:400]
 
         return jsonify({
-            'error': f'Mercado Público rechazó la cotización (HTTP {r_post.status_code})',
+            'error': f'Mercado Público rechazó la cotización (HTTP {r_post.status_code}).',
             'detalle': mp_body
         }), 400
 
