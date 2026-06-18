@@ -749,12 +749,56 @@ function mostrarBiaPreview(i){
   var adj=_biaPanelSelectedAdjs[i];if(!adj)return;
   var iframe=document.getElementById('bia-iframe');
   var noPdf=document.getElementById('bia-no-pdf');
-  var esP=adj.nombre&&adj.nombre.toLowerCase().endsWith('.pdf')&&adj.url;
-  if(iframe){iframe.style.display=esP?'block':'none';if(esP)iframe.src='/api/pdf-proxy?url='+encodeURIComponent(adj.url);}
-  if(noPdf)noPdf.style.display=esP?'none':'flex';
   var pl=document.getElementById('bia-pdf-link');if(pl)pl.href=adj.url||'#';
   var pn=document.getElementById('bia-pdf-nombre');if(pn)pn.textContent=adj.nombre||'Sin archivo';
+  var nombre=(adj.nombre||'').toLowerCase();
+  var esPdf=nombre.endsWith('.pdf');
+  var esImg=/\.(jpe?g|png|gif|webp)$/.test(nombre);
+  var esDoc=/\.(docx?|xlsx?|csv|txt)$/.test(nombre);
+
+  // Ocultar todo primero
+  if(iframe){iframe.style.display='none';iframe.src='';}
+  if(noPdf)noPdf.style.display='none';
+  var previewImg=document.getElementById('bia-preview-img');
+  var previewTxt=document.getElementById('bia-preview-txt');
+  if(previewImg){previewImg.style.display='none';previewImg.src='';}
+  if(previewTxt){previewTxt.style.display='none';previewTxt.textContent='';}
+
+  if(esPdf){
+    if(iframe){iframe.style.display='block';iframe.src='/api/pdf-proxy?url='+encodeURIComponent(adj.url);}
+  } else if(esImg||esDoc){
+    // Pedir preview al backend
+    var previewZona=document.getElementById('bia-no-pdf');
+    if(previewZona){
+      previewZona.style.display='flex';
+      previewZona.innerHTML='<div class="spinner"></div>';
+    }
+    fetch('/api/adjunto-preview?url='+encodeURIComponent(adj.url))
+      .then(function(r){return r.json();})
+      .then(function(d){
+        if(!previewZona)return;
+        if(d.tipo==='imagen'){
+          previewZona.innerHTML='<img src="data:'+d.media_type+';base64,'+d.data+'" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:4px">';
+        } else if(d.tipo==='texto'){
+          previewZona.innerHTML='<div style="width:100%;height:100%;overflow-y:auto;text-align:left;padding:.75rem">'
+            +'<pre style="font-size:.7rem;color:var(--text2);white-space:pre-wrap;word-break:break-word;margin:0">'+_escHtml(d.texto)+'</pre></div>';
+        } else if(d.error){
+          previewZona.innerHTML='<div style="font-size:.75rem;color:var(--red)">'+_escHtml(d.error)+'</div>';
+        } else {
+          previewZona.innerHTML='<div style="font-size:.75rem;color:var(--text3)">Sin vista previa</div>';
+        }
+      })
+      .catch(function(){
+        if(previewZona)previewZona.innerHTML='<div style="font-size:.75rem;color:var(--text3)">Sin vista previa</div>';
+      });
+  } else {
+    if(noPdf){noPdf.style.display='flex';noPdf.innerHTML='<div style="font-size:2rem">📄</div><div style="font-size:.78rem">Selecciona un adjunto con IA</div>';}
+  }
   renderBiaSelectedChips();
+}
+
+function _escHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
 function renderBiaSelectedChips(){
@@ -780,7 +824,7 @@ function quitarBiaAdj(i){
   else{
     var iframe=document.getElementById('bia-iframe');var noPdf=document.getElementById('bia-no-pdf');
     if(iframe){iframe.style.display='none';iframe.src='';}
-    if(noPdf)noPdf.style.display='flex';
+    if(noPdf){noPdf.style.display='flex';noPdf.innerHTML='<div style="font-size:2rem">📄</div><div style="font-size:.78rem">Selecciona un adjunto con IA</div>';}
   }
   renderBiaSelectedChips();
   document.querySelectorAll('.adj-bia-btn').forEach(function(btn,bi){

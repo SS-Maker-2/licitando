@@ -281,6 +281,76 @@ def descargar_adjunto(codigo, file_id, nombre):
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+@app.route('/api/adjunto-preview')
+@require_auth
+def adjunto_preview():
+    """Extrae texto de docx/xlsx/csv y lo devuelve para mostrarlo en el panel de BIA."""
+    import base64, io
+    url = request.args.get('url', '').strip()
+    if not url:
+        return jsonify({'error': 'Sin URL'}), 400
+    try:
+        # Resolver URL interna /api/adjunto/...
+        if url.startswith('/api/adjunto/'):
+            parts = url.strip('/').split('/')
+            if len(parts) >= 4:
+                file_id = parts[3]
+                url = f'https://adjunto.mercadopublico.cl/adjunto-compra-agil/v1/adjuntos-compra-agil/descargar/{file_id}'
+            else:
+                return jsonify({'error': 'URL inválida'}), 400
+
+        resp = requests.get(url, headers=ADJUNTO_HEADERS, timeout=20)
+        if not resp.ok:
+            return jsonify({'error': f'HTTP {resp.status_code}'}), 502
+
+        content = resp.content
+        ct = resp.headers.get('Content-Type', '')
+        filename = url.split('/')[-1].split('?')[0] or 'adjunto'
+
+        ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
+
+        # Imagen — devolver base64 para mostrar en <img>
+        img_map = {'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'gif': 'image/gif', 'webp': 'image/webp'}
+        if ext in img_map or any(t in ct for t in ('image/jpeg', 'image/png', 'image/gif', 'image/webp')):
+            media = img_map.get(ext, 'image/jpeg')
+            return jsonify({'tipo': 'imagen', 'media_type': media, 'data': base64.b64encode(content).decode()})
+
+        # Excel
+        if ext in ('xlsx', 'xls') or 'spreadsheet' in ct or 'excel' in ct:
+            try:
+                import openpyxl
+                wb = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+                lineas = []
+                for ws in wb.worksheets:
+                    lineas.append(f'=== Hoja: {ws.title} ===')
+                    for row in ws.iter_rows(values_only=True):
+                        vals = [str(c) if c is not None else '' for c in row]
+                        if any(v.strip() for v in vals):
+                            lineas.append('\t'.join(vals))
+                return jsonify({'tipo': 'texto', 'texto': '\n'.join(lineas)})
+            except Exception as ex:
+                return jsonify({'error': f'Error leyendo Excel: {ex}'}), 500
+
+        # Word
+        if ext == 'docx' or 'wordprocessingml' in ct or 'msword' in ct:
+            try:
+                from docx import Document
+                doc = Document(io.BytesIO(content))
+                texto = '\n'.join(p.text for p in doc.paragraphs if p.text.strip())
+                return jsonify({'tipo': 'texto', 'texto': texto or '(Documento sin texto extraíble)'})
+            except Exception as ex:
+                return jsonify({'error': f'Error leyendo Word: {ex}'}), 500
+
+        # CSV / TXT
+        if ext in ('csv', 'txt') or 'text/' in ct:
+            texto = content.decode('utf-8', errors='replace')
+            return jsonify({'tipo': 'texto', 'texto': texto})
+
+        return jsonify({'tipo': 'binario', 'nombre': filename})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
 @app.route('/api/keywords', methods=['GET'])
 @require_auth
 def get_keywords():
