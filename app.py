@@ -10,6 +10,8 @@ from pdf_cotizacion import generar_cotizacion
 
 # Cola en memoria para cotizaciones pendientes (user_id → datos)
 _ext_queue = {}
+# Bearer tokens de MP capturados por la extensión (user_id → 'Bearer xxx')
+_mp_tokens = {}
 
 app = Flask(__name__, static_folder='static')
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)  # Railway reverse proxy
@@ -917,6 +919,108 @@ def ext_queue_get():
         return jsonify({'error': 'Token inválido'}), 401
     data = _ext_queue.pop(profile['id'], None)
     return jsonify({'cotizacion': data})
+
+@app.route('/api/extension/mp-token', methods=['POST'])
+def ext_mp_token():
+    """La extensión envía aquí el Bearer token de MP cuando lo intercepta."""
+    token = request.headers.get('X-Ext-Token')
+    profile = _get_profile_by_ext_token(token)
+    if not profile:
+        return jsonify({'error': 'Token inválido'}), 401
+    mp_token = (request.json or {}).get('token', '')
+    if mp_token and mp_token.startswith('Bearer '):
+        _mp_tokens[profile['id']] = mp_token
+    return jsonify({'ok': True})
+
+@app.route('/api/extension/postular', methods=['POST'])
+@require_auth
+def ext_postular():
+    """El panel llama esto para postular directamente en MP vía API REST."""
+    user_id = session['user_id']
+    mp_token = _mp_tokens.get(user_id)
+    if not mp_token:
+        return jsonify({
+            'error': 'No hay token de Mercado Público. Abre mercadopublico.cl y navega un momento para que la extensión lo capture, luego intenta nuevamente.'
+        }), 400
+
+    data = request.json or {}
+    codigo = data.get('codigo', '').strip()
+    items_in = data.get('items', [])
+
+    if not codigo:
+        return jsonify({'error': 'Falta el código de licitación'}), 400
+    if not items_in:
+        return jsonify({'error': 'No hay ítems en la cotización'}), 400
+
+    mp_headers = {
+        'Authorization': mp_token,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Origin': 'https://compra-agil.mercadopublico.cl',
+        'Referer': 'https://compra-agil.mercadopublico.cl/',
+    }
+
+    try:
+        # Obtener detalle de la solicitud en MP para confirmar IDs de productos
+        r_detail = requests.get(
+            f'https://servicios-compra-agil.mercadopublico.cl/v1/compra-agil/solicitud/{codigo}',
+            headers=mp_headers,
+            timeout=15
+        )
+        if not r_detail.ok:
+            return jsonify({
+                'error': f'MP no encontró la licitación ({r_detail.status_code}). Verifica que el código sea correcto.'
+            }), 400
+
+        detail = r_detail.json()
+        mp_items = detail.get('items') or detail.get('productos') or []
+
+        # Construir payload de cotización
+        cot_items = []
+        for i, item in enumerate(items_in):
+            mp_item = mp_items[i] if i < len(mp_items) else {}
+            codigo_producto = (
+                item.get('codigo_mp')
+                or mp_item.get('codigoProducto')
+                or mp_item.get('codigo_producto')
+                or mp_item.get('codigo')
+                or ''
+            )
+            cot_items.append({
+                'codigoProducto': str(codigo_producto),
+                'precioUnitario': int(item.get('precio_unitario', 0)),
+                'cantidad': int(item.get('cantidad', 1)),
+            })
+
+        payload = {
+            'codigoSolicitud': codigo,
+            'items': cot_items,
+        }
+
+        r_post = requests.post(
+            'https://servicios-compra-agil.mercadopublico.cl/v1/compra-agil/proveedor/cotizacion',
+            headers=mp_headers,
+            json=payload,
+            timeout=20
+        )
+
+        if r_post.ok:
+            return jsonify({'ok': True, 'message': 'Cotización enviada exitosamente a Mercado Público'})
+
+        # Devolver la respuesta de MP para depuración
+        try:
+            mp_body = r_post.json()
+        except Exception:
+            mp_body = r_post.text[:400]
+
+        return jsonify({
+            'error': f'Mercado Público rechazó la cotización (HTTP {r_post.status_code})',
+            'detalle': mp_body
+        }), 400
+
+    except Exception as e:
+        app.logger.error(f'ext_postular error: {e}')
+        return jsonify({'error': f'Error al conectar con Mercado Público: {str(e)}'}), 500
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))

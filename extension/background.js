@@ -15,12 +15,26 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
       h => h.name.toLowerCase() === 'authorization'
     );
     if (auth?.value?.startsWith('Bearer ')) {
-      chrome.storage.session.set({ mpBearerToken: auth.value });
+      const bearerToken = auth.value;
+      chrome.storage.session.set({ mpBearerToken: bearerToken });
+      sendMpTokenToBackend(bearerToken);
     }
   },
   { urls: MP_API_URLS },
   ['requestHeaders', 'extraHeaders']
 );
+
+async function sendMpTokenToBackend(bearerToken) {
+  try {
+    const extToken = await getExtToken();
+    if (!extToken) return;
+    await fetch(`${LICITANDO_URL}/api/extension/mp-token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Ext-Token': extToken },
+      body: JSON.stringify({ token: bearerToken }),
+    });
+  } catch { /* silencioso */ }
+}
 
 // ── Cookies de sesión (sistema legacy, puede servir de respaldo) ───────────
 async function getExtToken() {
