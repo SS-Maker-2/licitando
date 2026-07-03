@@ -615,6 +615,78 @@ PREGUNTA DEL USUARIO: {pregunta}"""
     except Exception as e:
         return jsonify({'respuesta': f'Error: {str(e)}'}), 500
 
+@app.route('/api/bia/items', methods=['POST'])
+@require_auth
+def bia_extraer_items():
+    """Extrae ítems de una licitación desde sus adjuntos y devuelve JSON estructurado."""
+    if not ANTHROPIC_KEY:
+        return jsonify({'error': 'ANTHROPIC_API_KEY no configurada'}), 400
+    data = request.json or {}
+    adjunto_urls = data.get('adjunto_urls') or []
+    licitacion   = data.get('licitacion', {})
+    import base64
+
+    content_list = []
+
+    # Descargar adjuntos
+    for adj_url in adjunto_urls:
+        try:
+            if adj_url.startswith('/api/adjunto/'):
+                parts = adj_url.strip('/').split('/')
+                if len(parts) >= 4:
+                    mp_url = f'https://adjunto.mercadopublico.cl/adjunto-compra-agil/v1/adjuntos-compra-agil/descargar/{parts[3]}'
+                    resp = requests.get(mp_url, headers=ADJUNTO_HEADERS, timeout=15)
+                else:
+                    continue
+            else:
+                resp = requests.get(adj_url, headers=ADJUNTO_HEADERS, timeout=15)
+            if resp and resp.status_code == 200:
+                filename = adj_url.split('/')[-1].split('?')[0] or 'adjunto'
+                block = _adjunto_to_content_block(resp.content, resp.headers.get('Content-Type',''), filename)
+                if block:
+                    content_list.append(block)
+        except Exception:
+            pass
+
+    ctx = (f"Licitación: {licitacion.get('nombre','')}\n"
+           f"Organismo: {licitacion.get('organismo','')}\n"
+           f"Ítems base: {licitacion.get('items','')}")
+
+    prompt = (
+        f"{ctx}\n\n"
+        "Extrae TODOS los ítems/productos que se deben cotizar en esta licitación. "
+        "Usa los documentos adjuntos como fuente principal. "
+        "Responde ÚNICAMENTE con un JSON array, sin texto adicional, sin markdown, sin explicaciones:\n"
+        '[{"nombre":"descripción del ítem","cantidad":N}]\n'
+        "Si no hay adjuntos, usa los ítems base de la licitación. "
+        "La cantidad debe ser un número entero."
+    )
+    content_list.append({'type': 'text', 'text': prompt})
+
+    try:
+        r = requests.post(
+            'https://api.anthropic.com/v1/messages',
+            headers={'x-api-key': ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'},
+            json={
+                'model': 'claude-haiku-4-5-20251001',
+                'max_tokens': 1024,
+                'messages': [{'role': 'user', 'content': content_list}]
+            },
+            timeout=45
+        )
+        text = r.json().get('content', [{}])[0].get('text', '[]').strip()
+        # Extraer solo el array JSON
+        start = text.find('[')
+        end   = text.rfind(']') + 1
+        if start >= 0 and end > start:
+            import json as _json
+            items = _json.loads(text[start:end])
+            return jsonify({'items': items})
+        return jsonify({'items': [], 'raw': text})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
 # ── Admin: gestión de usuarios ──────────────────────────────────────────────
 
 @app.route('/api/admin/usuarios', methods=['GET'])
@@ -800,40 +872,7 @@ def sugerir_precios():
             for c in catalogo
         ) or 'Catálogo vacío'
 
-        # 2. Descargar adjuntos de la licitación (hasta 4 PDFs más relevantes)
         content_list = []
-        try:
-            adj_resp = requests.get(
-                f'https://buscador.mercadopublico.cl/busquedaOC/api/v1/licitacion/{codigo}/adjuntos',
-                headers=ADJUNTO_HEADERS, timeout=10
-            )
-            if adj_resp.ok:
-                adjs = adj_resp.json() if isinstance(adj_resp.json(), list) else adj_resp.json().get('adjuntos', [])
-                # Priorizar bases, especificaciones, requisitos
-                def prioridad(a):
-                    nom = (a.get('nombre') or '').lower()
-                    if any(k in nom for k in ['base','especif','requisit','tecni','plano']):
-                        return 0
-                    if nom.endswith('.pdf'):
-                        return 1
-                    return 2
-                adjs_sorted = sorted(adjs, key=prioridad)[:4]
-                for adj in adjs_sorted:
-                    try:
-                        url = adj.get('url', '')
-                        if not url:
-                            continue
-                        pr = requests.get(url, headers=ADJUNTO_HEADERS, timeout=15)
-                        if pr.ok and len(pr.content) < 8 * 1024 * 1024:
-                            filename = adj.get('nombre', url.split('/')[-1]) or 'adjunto'
-                            ct = pr.headers.get('Content-Type', '')
-                            block = _adjunto_to_content_block(pr.content, ct, filename)
-                            if block:
-                                content_list.append(block)
-                    except Exception:
-                        pass
-        except Exception:
-            pass
 
         # 3. Construir prompt
         monto_raw = data.get('monto', '') or ''
@@ -894,20 +933,20 @@ Responde ÚNICAMENTE con JSON array (sin texto extra):
     "razon": "explicación breve de por qué este precio/producto calza"
   }}
 ]
-Un objeto por cada ítem (índice 0 a {len(items)-1}). precio_unitario en pesos chilenos entero, 0 si no hay información suficiente."""
+Un objeto por cada ítem (índice 0 a {len(items)-1}). precio_unitario en pesos chilenos entero. NUNCA uses 0 — si no hay match exacto en el catálogo, estima un precio razonable de mercado chileno para el tipo de producto."""
 
         content_list.append({'type': 'text', 'text': prompt})
 
-        # 4. Llamar a Claude Sonnet (más inteligente para este análisis)
+        # 4. Llamar a Claude Haiku (rápido para sugerir precios)
         r = requests.post(
             'https://api.anthropic.com/v1/messages',
             headers={'x-api-key': ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'},
             json={
-                'model': 'claude-sonnet-4-6',
+                'model': 'claude-haiku-4-5-20251001',
                 'max_tokens': 2048,
                 'messages': [{'role': 'user', 'content': content_list}]
             },
-            timeout=90
+            timeout=30
         )
         text = r.json().get('content', [{}])[0].get('text', '[]').strip()
         start = text.find('['); end = text.rfind(']') + 1
