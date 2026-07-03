@@ -517,6 +517,8 @@ function calcPostTotales(){
   var ok=document.getElementById('post-budget-ok');
   var monto=_parseMonto(_licNow?_licNow.monto:0);
   var tope=Math.round(monto*(1-_postDescuento/100));
+  var topeEl=document.getElementById('post-desc-tope');
+  if(topeEl)topeEl.textContent=monto>0?'→ tope '+fmtClp(tope):'';
   if(monto>0){
     if(neto>monto){warn.style.display='block';warn.textContent='⚠ Supera el presupuesto de la licitación ('+fmtClp(monto)+')';ok.style.display='none';}
     else if(neto>tope){warn.style.display='block';warn.textContent='↑ Neto sobre el tope objetivo '+_postDescuento+'% ('+fmtClp(tope)+') — considera bajar precios';ok.style.display='none';}

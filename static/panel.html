@@ -380,11 +380,12 @@
       <div style="font-size:.65rem;color:var(--text3);margin-top:.1rem" id="post-ai-sub">Analizando catálogo y mercado</div>
     </div>
     <div style="display:flex;align-items:center;gap:.3rem;flex-shrink:0">
-      <span style="font-size:.6rem;color:var(--text3);font-family:var(--mono)">Desc.</span>
+      <span style="font-size:.6rem;color:var(--text3);font-family:var(--mono)" title="Mayor % = precio más bajo (descuento sobre el presupuesto)">% desc. ↑=baja</span>
       <button onclick="setPostDescuento(30,this)" class="post-desc-btn" style="padding:.22rem .45rem;border:1px solid var(--border);border-radius:5px;font-size:.65rem;cursor:pointer;font-family:var(--mono);background:var(--bg2);color:var(--text3)">30%</button>
       <button onclick="setPostDescuento(35,this)" class="post-desc-btn active-desc" style="padding:.22rem .45rem;border:1px solid var(--blue);border-radius:5px;font-size:.65rem;cursor:pointer;font-family:var(--mono);background:var(--blue);color:#fff">35%</button>
       <button onclick="setPostDescuento(40,this)" class="post-desc-btn" style="padding:.22rem .45rem;border:1px solid var(--border);border-radius:5px;font-size:.65rem;cursor:pointer;font-family:var(--mono);background:var(--bg2);color:var(--text3)">40%</button>
-      <input id="post-desc-custom" type="number" min="1" max="99" placeholder="%" oninput="setPostDescuentoCustom(this)" style="width:42px;padding:.22rem .3rem;border:1px solid var(--border);border-radius:5px;font-size:.65rem;font-family:var(--mono);background:var(--bg2);color:var(--text);text-align:center" title="Descuento personalizado">
+      <input id="post-desc-custom" type="number" min="1" max="99" placeholder="%" oninput="setPostDescuentoCustom(this)" style="width:42px;padding:.22rem .3rem;border:1px solid var(--border);border-radius:5px;font-size:.65rem;font-family:var(--mono);background:var(--bg2);color:var(--text);text-align:center" title="Mayor % = precio más bajo">
+      <span id="post-desc-tope" style="font-size:.58rem;color:var(--text3);font-family:var(--mono);white-space:nowrap"></span>
     </div>
     <button onclick="sugerirPreciosPost()" id="post-ai-btn" style="display:none;background:var(--bg2);border:1px solid var(--border);border-radius:7px;padding:.3rem .8rem;font-size:.7rem;cursor:pointer;font-family:inherit;color:var(--text);white-space:nowrap">↺ Regenerar</button>
   </div>
