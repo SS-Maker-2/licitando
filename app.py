@@ -879,7 +879,9 @@ def sugerir_precios():
         descuento = int(data.get('descuento', 35))
         import re as _re
         monto_num = int(_re.sub(r'[^0-9]', '', str(monto_raw))) if _re.sub(r'[^0-9]', '', str(monto_raw)) else 0
-        tope_neto = round(monto_num * (1 - descuento / 100)) if monto_num else 0
+        # El monto ya incluye IVA → neto cotizable = monto/1.19, luego aplicar descuento
+        tope_total = round(monto_num * (1 - descuento / 100)) if monto_num else 0
+        tope_neto  = round(tope_total / 1.19) if tope_total else 0
 
         items_txt = '\n'.join(
             f"{i}. {it.get('nombre','(sin nombre)')} — Cantidad: {it.get('cantidad',1)}"
@@ -890,10 +892,10 @@ def sugerir_precios():
         if monto_num:
             presupuesto_txt = f"""
 RESTRICCIÓN DE PRESUPUESTO (MUY IMPORTANTE):
-- Presupuesto total de la licitación: ${monto_num:,}
-- Estrategia de postulación: descontar {descuento}% del presupuesto para quedar competitivo
-- Tope neto objetivo: ${tope_neto:,} (NUNCA superar esto en la suma total de precios)
-- Distribuye el tope entre los ítems de forma proporcional y coherente con el mercado
+- Presupuesto de la licitación (con IVA incluido): ${monto_num:,}
+- Estrategia: descuento {descuento}% → tope total con IVA ${tope_total:,} → neto a cotizar ${tope_neto:,}
+- Tope NETO objetivo: ${tope_neto:,} (NUNCA superar esto en la suma total de precios netos)
+- Distribuye el tope neto entre los ítems de forma proporcional
 - NUNCA sugieras precios que hagan que el total neto supere ${tope_neto:,}
 """
         else:

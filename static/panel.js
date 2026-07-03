@@ -524,13 +524,17 @@ function calcPostTotales(){
   var warn=document.getElementById('post-budget-warn');
   var ok=document.getElementById('post-budget-ok');
   var monto=_parseMonto(_licNow?_licNow.monto:0);
-  var tope=Math.round(monto*(1-_postDescuento/100));
+  // El presupuesto (monto) ya incluye IVA → neto máximo = monto/1.19
+  var topeTotal=_postDescuento>0?Math.round(monto*(1-_postDescuento/100)):monto;
+  var topeNeto=Math.round(topeTotal/1.19);
   var topeEl=document.getElementById('post-desc-tope');
-  if(topeEl)topeEl.textContent=monto>0?'→ tope '+fmtClp(tope):'';
+  if(topeEl)topeEl.textContent=monto>0&&_postDescuento>0?'→ neto máx. '+fmtClp(topeNeto)+' (total '+fmtClp(topeTotal)+')':'';
   if(monto>0){
-    if(neto>monto){warn.style.display='block';warn.textContent='⚠ Neto '+fmtClp(neto)+' supera el presupuesto neto ('+fmtClp(monto)+'). El Total con IVA es solo referencial.';ok.style.display='none';}
-    else if(neto>tope){warn.style.display='block';warn.textContent='↑ Neto '+fmtClp(neto)+' sobre tope objetivo '+_postDescuento+'% ('+fmtClp(tope)+'). El Total muestra IVA incluido, no afecta al tope.';ok.style.display='none';}
-    else{ok.style.display='block';ok.textContent='✓ Neto '+fmtClp(neto)+' dentro del tope '+fmtClp(tope)+' ('+_postDescuento+'% desc.). El Total '+fmtClp(total)+' incluye IVA — MP compara solo el neto.';warn.style.display='none';}
+    var netoMax=Math.round(monto/1.19);
+    if(neto>netoMax){warn.style.display='block';warn.textContent='⚠ Neto '+fmtClp(neto)+' supera el neto máximo del presupuesto ('+fmtClp(netoMax)+'). Total con IVA superaría los '+fmtClp(monto)+'.';ok.style.display='none';}
+    else if(_postDescuento>0&&neto>topeNeto){warn.style.display='block';warn.textContent='↑ Neto '+fmtClp(neto)+' sobre tope objetivo '+_postDescuento+'% desc. (neto '+fmtClp(topeNeto)+' / total '+fmtClp(topeTotal)+').';ok.style.display='none';}
+    else if(_postDescuento>0){ok.style.display='block';ok.textContent='✓ Neto '+fmtClp(neto)+' dentro del tope. Total '+fmtClp(total)+' ≤ '+fmtClp(topeTotal)+' ('+_postDescuento+'% desc. sobre presupuesto '+fmtClp(monto)+').';warn.style.display='none';}
+    else{warn.style.display='none';ok.style.display='none';}
   }else{warn.style.display='none';ok.style.display='none';}
 }
 
