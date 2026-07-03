@@ -18,6 +18,7 @@ IMG_F1    = os.path.join(_BASE, 'image4.jpeg')
 IMG_F2    = os.path.join(_BASE, 'image5.jpeg')
 IMG_F3    = os.path.join(_BASE, 'image6.jpeg')
 IMG_F4    = os.path.join(_BASE, 'image7.jpeg')
+IMG_FIRMA = os.path.join(_BASE, 'image8.jpeg')
 
 EMPRESA = {
     'nombre':        'INGENIERIA Y CONSTRUCCION JAVIER EDUARDO VALENZUELA MENESES E.I.R.L.',
@@ -293,13 +294,34 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
     fila_id('Nº DE CUENTA:',     E['cuenta'])
     fila_id('TIPO DE CUENTA:',   E['tipo_cuenta'])
     fila_id('CORREO ELECTRÓNICO:', E['email'])
-    story.append(Spacer(1, 2*cm))
-    story.append(Paragraph(E['representante'], sN))
-    story.append(Paragraph('_' * 42, _st('sLn', size=8)))
-    story.append(Paragraph(E['rut_rep'],
-                            _st('sRu', size=8, align=TA_CENTER)))
-    story.append(Paragraph('<b>FIRMA REPRESENTANTE LEGAL</b>',
-                            _st('sFL', bold=True, size=9, align=TA_CENTER)))
+    story.append(Spacer(1, 1.5*cm))
+
+    # Bloque de firma centrado
+    sNm  = _st('sNm',  size=10, align=TA_CENTER)
+    sRut = _st('sRut', size=9,  align=TA_CENTER)
+    sFL2 = _st('sFL2', bold=True, size=10, align=TA_CENTER)
+
+    firma_cells = []
+    if os.path.exists(IMG_FIRMA):
+        firma_cells.append(Image(IMG_FIRMA, width=5*cm, height=2.8*cm))
+    else:
+        firma_cells.append(Spacer(1, 2.8*cm))
+
+    firma_tbl = Table(
+        [[firma_cells[0]],
+         [Paragraph(E['representante'], sNm)],
+         [HRFlowable(width='80%', thickness=0.5, color=NEGRO)],
+         [Paragraph(E['rut_rep'], sRut)],
+         [Paragraph('<b>FIRMA REPRESENTANTE LEGAL</b>', sFL2)]],
+        colWidths=[17*cm]
+    )
+    firma_tbl.setStyle(TableStyle([
+        ('ALIGN',         (0,0), (-1,-1), 'CENTER'),
+        ('VALIGN',        (0,0), (-1,-1), 'MIDDLE'),
+        ('TOPPADDING',    (0,0), (-1,-1), 2),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 2),
+    ]))
+    story.append(firma_tbl)
     story.append(Spacer(1, 1*cm))
     story.append(HRFlowable(width='100%', thickness=0.5))
     story.append(Spacer(1, 0.1*cm))
