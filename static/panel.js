@@ -983,6 +983,60 @@ function biaPanelPregunta(texto){
   })
   .catch(function(){var t=document.getElementById('bia-p-typing');if(t)t.remove();chat.innerHTML+='<div style="color:var(--red);font-size:.75rem;padding:.5rem">Error conectando con BIA.</div>';});
 }
+async function importarItemsDesdeBia(){
+  if(!_licNow){toast('Abre una licitación primero','orange');return;}
+  var chat=document.getElementById('bia-panel-chat');if(!chat)return;
+
+  // Mostrar mensaje de usuario en el chat
+  chat.innerHTML+='<div class="bia-bubble-user"><div>Extrae todos los ítems/productos que se deben cotizar en esta licitación. Responde ÚNICAMENTE con un JSON array sin texto ni explicaciones adicionales: [{"nombre":"...","cantidad":N}]</div></div>';
+  chat.innerHTML+='<div class="bia-bubble-bot" id="bia-p-typing"><div class="bia-avatar">B</div><div style="color:var(--text3);font-size:.75rem;padding:.5rem">Extrayendo ítems...</div></div>';
+  chat.scrollTop=chat.scrollHeight;
+
+  var licit={codigo:_licNow.codigo,nombre:_licNow.nombre,organismo:_licNow.organismo,monto:_licNow.monto,cierre:_licNow.cierre,region:_licNow.region,descripcion:_biaPanelDetalle.descripcion||'',items:_biaPanelDetalle.items?_biaPanelDetalle.items.map(function(it){return it.nombre+': '+it.descripcion;}).join(' | '):''};
+  var key=_biaHistKey();
+  var hist=key?JSON.parse(localStorage.getItem(key)||'[]'):[];
+  var histPayload=hist.slice(-16).map(function(m){return{role:m.role,content:m.content};});
+  var pregunta='Extrae todos los ítems/productos que se deben cotizar en esta licitación. Responde ÚNICAMENTE con un JSON array sin texto ni explicaciones adicionales: [{"nombre":"...","cantidad":N}]';
+
+  try{
+    var r=await fetch('/api/bia',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pregunta:pregunta,adjunto_urls:_biaPanelSelectedAdjs.map(function(a){return a.url;}),licitacion:licit,history:histPayload})});
+    var d=await r.json();
+    var t=document.getElementById('bia-p-typing');if(t)t.remove();
+    var resp=d.respuesta||'[]';
+
+    // Mostrar en chat
+    chat.innerHTML+='<div class="bia-bubble-bot"><div class="bia-avatar">B</div><div>'+_escHtml(resp)+'</div></div>';
+    chat.scrollTop=chat.scrollHeight;
+
+    // Parsear JSON
+    var start=resp.indexOf('['),end=resp.lastIndexOf(']')+1;
+    if(start<0||end<=start){toast('BIA no pudo extraer ítems. Intenta preguntar primero sobre las especificaciones.','orange');return;}
+    var items=JSON.parse(resp.slice(start,end));
+    if(!Array.isArray(items)||!items.length){toast('No se encontraron ítems en la respuesta','orange');return;}
+
+    // Guardar en historial
+    if(key){hist.push({role:'user',content:pregunta});hist.push({role:'assistant',content:resp});if(hist.length>40)hist=hist.slice(-40);localStorage.setItem(key,JSON.stringify(hist));}
+
+    // Importar al panel de postulación
+    _postItems=items.map(function(it){
+      return{nombre:String(it.nombre||'').trim(),cantidad:parseInt(it.cantidad)||1,precio_unitario:0,codigo_mp:''};
+    });
+
+    // Abrir panel si no está abierto, o actualizar si ya está
+    if(document.getElementById('post-panel').style.display==='none'){
+      abrirPostPanel(_licNow);
+    }else{
+      renderPostItems();
+      sugerirPreciosPost();
+    }
+    cerrarBiaPanel();
+    toast(items.length+' ítem'+(items.length!==1?'s':'')+' importado'+(items.length!==1?'s':'')+' al panel de postulación ✓','green');
+  }catch(e){
+    var t2=document.getElementById('bia-p-typing');if(t2)t2.remove();
+    toast('Error extrayendo ítems: '+e.message,'red');
+  }
+}
+
 function switchDetPane(pane,el){
   document.querySelectorAll('.det-pane').forEach(function(p){p.classList.remove('active');});
   document.querySelectorAll('.dsn-item').forEach(function(i){i.classList.remove('active');});
