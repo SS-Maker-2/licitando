@@ -976,8 +976,8 @@ Un objeto por cada ítem (índice 0 a {len(items)-1}). precio_unitario en pesos 
                     diferencia = tope_neto - total_ajustado
                     last = validos[-1]
                     qty = items[last['item_idx']].get('cantidad', 1)
-                    # Ajustar precio unitario del último ítem para absorber la diferencia
-                    last['precio_unitario'] += round(diferencia / qty / 100) * 100
+                    # Sumar la diferencia exacta (sin redondear) para total preciso
+                    last['precio_unitario'] = round((last['precio_unitario'] * qty + diferencia) / qty)
 
         return jsonify({'sugerencias': sugerencias})
     except Exception as e:

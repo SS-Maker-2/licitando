@@ -403,7 +403,7 @@ function abrirCotizacionDesdeDetalle(){if(_licNow)abrirPostPanel(_licNow);}
 
 // ── PANEL POSTULACIÓN UNIFICADO ──────────────────────────────────────────
 var _postItems=[];
-var _postDescuento=35;
+var _postDescuento=0;
 function setPostDescuento(pct,btn){
   _postDescuento=pct;
   document.querySelectorAll('.post-desc-btn').forEach(function(b){b.style.background='var(--bg2)';b.style.color='var(--text3)';b.style.borderColor='var(--border)';});
@@ -472,10 +472,12 @@ async function abrirPostPanel(lic, itemsOverride){
   renderPostItems();
   var sinPrecio=_postItems.filter(function(it){return !it.precio_unitario;});
   if(sinPrecio.length===_postItems.length){
-    sugerirPreciosPost();
+    document.getElementById('post-ai-title').textContent='Selecciona un % de descuento para sugerir precios';
+    document.getElementById('post-ai-sub').textContent='Elige 30%, 35%, 40% o ingresa tu % personalizado';
+    document.getElementById('post-ai-btn').style.display='none';
   }else{
     document.getElementById('post-ai-title').textContent='Precios cargados desde borrador';
-    document.getElementById('post-ai-sub').textContent='Haz clic en "↺ Regenerar" para nuevas sugerencias';
+    document.getElementById('post-ai-sub').textContent='Elige un % y presiona "↺ Regenerar" para nuevas sugerencias';
     document.getElementById('post-ai-btn').style.display='';
   }
 }
