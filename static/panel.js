@@ -597,7 +597,7 @@ async function generarPDFPost(){
     var payload={
       codigo:_licNow.codigo,
       municipalidad:_licNow.organismo||'',
-      descripcion:_licNow.nombre||'',
+      descripcion:'',
       intro:meta.intro||'',
       items:_postItems.filter(function(it){return it.nombre.trim();}),
       ubicacion:_licNow.region||'',

@@ -151,7 +151,8 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
     story.append(Spacer(1, 0.1*cm))
     intro_txt = (intro or INTRO_DEFAULT).strip()
     story.append(Paragraph('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + intro_txt, sN))
-    story.append(Paragraph(descripcion, sN))
+    if descripcion and descripcion.strip():
+        story.append(Paragraph(descripcion, sN))
     story.append(Spacer(1, 0.35*cm))
 
     # Tabla de ítems
