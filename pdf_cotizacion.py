@@ -33,8 +33,11 @@ EMPRESA = {
     'rut_rep':       '19.730.662-9',
 }
 
-AZUL_HDR = colors.HexColor('#BDD7EE')
-NEGRO    = colors.black
+AZUL_HDR  = colors.HexColor('#2E75B6')   # encabezado azul oscuro
+AZUL_FILA = colors.HexColor('#DEEAF1')   # fila alterna azul claro
+AZUL_BORD = colors.HexColor('#2E75B6')   # borde
+BLANCO    = colors.white
+NEGRO     = colors.black
 
 def fmt_clp(n):
     try:
@@ -42,11 +45,13 @@ def fmt_clp(n):
     except Exception:
         return '$ 0'
 
-def _st(name, font='Helvetica', size=9, align=TA_LEFT, bold=False, leading=None):
+def _st(name, font='Helvetica', size=9, align=TA_LEFT, bold=False, leading=None, textColor=None):
     f = 'Helvetica-Bold' if bold else font
     kw = dict(fontName=f, fontSize=size, alignment=align)
     if leading:
         kw['leading'] = leading
+    if textColor:
+        kw['textColor'] = textColor
     return ParagraphStyle(name, **kw)
 
 def _footer_txt():
@@ -99,6 +104,7 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
     sNB  = _st('sNB', bold=True)
     sC   = _st('sC',  align=TA_CENTER)
     sCB  = _st('sCB', bold=True, align=TA_CENTER)
+    sCBW = _st('sCBW',bold=True, align=TA_CENTER, textColor=BLANCO)
     sCBG = _st('sCBG',bold=True, align=TA_CENTER, size=11, leading=14)
     sR   = _st('sR',  align=TA_RIGHT)
     sRB  = _st('sRB', bold=True, align=TA_RIGHT)
@@ -157,10 +163,10 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
 
     # Tabla de ítems
     thead = [[
-        Paragraph('<b>PRODUCTOS</b>',          sCB),
-        Paragraph('<b>CANTIDAD</b>',           sCB),
-        Paragraph('<b>VALOR NETO\nUNITARIO</b>',sCB),
-        Paragraph('<b>VALOR NETO\nTOTAL</b>',  sCB),
+        Paragraph('<b>PRODUCTOS</b>',             sCBW),
+        Paragraph('<b>CANTIDAD</b>',              sCBW),
+        Paragraph('<b>VALOR NETO<br/>UNITARIO</b>', sCBW),
+        Paragraph('<b>VALOR NETO<br/>TOTAL</b>',    sCBW),
     ]]
     trows = []
     for it in items:
@@ -193,24 +199,40 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
 
     tdata = thead + trows + trows_tot
     tabla = Table(tdata, colWidths=[8.2*cm, 2.4*cm, 3*cm, 3.4*cm])
-    tabla.setStyle(TableStyle([
+
+    # Estilos base
+    ts = [
+        # Encabezado azul oscuro con texto blanco
         ('BACKGROUND',    (0,0),   (-1,0),     AZUL_HDR),
+        ('TEXTCOLOR',     (0,0),   (-1,0),     BLANCO),
         ('FONTNAME',      (0,0),   (-1,0),     'Helvetica-Bold'),
         ('ALIGN',         (0,0),   (-1,0),     'CENTER'),
         ('VALIGN',        (0,0),   (-1,-1),    'MIDDLE'),
-        ('BOX',           (0,0),   (-1,n-1),   0.5, NEGRO),
-        ('INNERGRID',     (0,0),   (-1,n-1),   0.3, NEGRO),
-        ('BOX',           (2,n),   (3,n+2),    0.5, NEGRO),
-        ('INNERGRID',     (2,n),   (3,n+2),    0.3, NEGRO),
+        # Bordes azules en la tabla de ítems
+        ('BOX',           (0,0),   (-1,n-1),   0.6, AZUL_BORD),
+        ('INNERGRID',     (0,0),   (-1,n-1),   0.4, AZUL_BORD),
+        # Sección de totales
+        ('BOX',           (2,n),   (3,n+2),    0.6, AZUL_BORD),
+        ('INNERGRID',     (2,n),   (3,n+2),    0.4, AZUL_BORD),
+        ('BACKGROUND',    (2,n),   (2,n+2),    AZUL_FILA),
+        ('FONTNAME',      (2,n),   (2,n+2),    'Helvetica-Bold'),
+        ('ALIGN',         (2,n),   (2,n+2),    'CENTER'),
         ('SPAN',          (0,n+1), (1,n+1)),
         ('SPAN',          (0,n+2), (1,n+2)),
-        ('TOPPADDING',    (0,0),   (-1,0),     6),
-        ('BOTTOMPADDING', (0,0),   (-1,0),     6),
+        # Padding
+        ('TOPPADDING',    (0,0),   (-1,0),     7),
+        ('BOTTOMPADDING', (0,0),   (-1,0),     7),
         ('LEFTPADDING',   (0,0),   (-1,-1),    5),
         ('RIGHTPADDING',  (0,0),   (-1,-1),    5),
-        ('TOPPADDING',    (0,1),   (-1,-1),    4),
-        ('BOTTOMPADDING', (0,1),   (-1,-1),    4),
-    ]))
+        ('TOPPADDING',    (0,1),   (-1,-1),    5),
+        ('BOTTOMPADDING', (0,1),   (-1,-1),    5),
+    ]
+    # Filas alternas azul claro (filas impares de datos, índice 2,4,6...)
+    for i in range(1, len(trows) + 1):
+        if i % 2 == 0:
+            ts.append(('BACKGROUND', (0,i), (-1,i), AZUL_FILA))
+
+    tabla.setStyle(TableStyle(ts))
     story.append(tabla)
     story.append(Spacer(1, 0.35*cm))
 
