@@ -520,9 +520,9 @@ function calcPostTotales(){
   var topeEl=document.getElementById('post-desc-tope');
   if(topeEl)topeEl.textContent=monto>0?'→ tope '+fmtClp(tope):'';
   if(monto>0){
-    if(neto>monto){warn.style.display='block';warn.textContent='⚠ Supera el presupuesto de la licitación ('+fmtClp(monto)+')';ok.style.display='none';}
-    else if(neto>tope){warn.style.display='block';warn.textContent='↑ Neto sobre el tope objetivo '+_postDescuento+'% ('+fmtClp(tope)+') — considera bajar precios';ok.style.display='none';}
-    else{ok.style.display='block';ok.textContent='✓ Dentro del tope '+_postDescuento+'% — neto '+fmtClp(neto)+' / tope '+fmtClp(tope);warn.style.display='none';}
+    if(neto>monto){warn.style.display='block';warn.textContent='⚠ Neto '+fmtClp(neto)+' supera el presupuesto neto ('+fmtClp(monto)+'). El Total con IVA es solo referencial.';ok.style.display='none';}
+    else if(neto>tope){warn.style.display='block';warn.textContent='↑ Neto '+fmtClp(neto)+' sobre tope objetivo '+_postDescuento+'% ('+fmtClp(tope)+'). El Total muestra IVA incluido, no afecta al tope.';ok.style.display='none';}
+    else{ok.style.display='block';ok.textContent='✓ Neto '+fmtClp(neto)+' dentro del tope '+fmtClp(tope)+' ('+_postDescuento+'% desc.). El Total '+fmtClp(total)+' incluye IVA — MP compara solo el neto.';warn.style.display='none';}
   }else{warn.style.display='none';ok.style.display='none';}
 }
 
