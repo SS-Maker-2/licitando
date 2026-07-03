@@ -176,8 +176,9 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
             Paragraph(fmt_clp(pu), sR),
             Paragraph(fmt_clp(cant * pu), sR),
         ])
-    # Completar hasta 9 filas
-    for _ in range(max(0, 9 - len(trows))):
+    # Siempre al menos 1 fila en blanco (la fila azul final), mínimo 9 total
+    blank_needed = max(1, 9 - len(trows))
+    for _ in range(blank_needed):
         trows.append(['', '', '', ''])
 
     n = 1 + len(trows)   # índice primera fila de totales
