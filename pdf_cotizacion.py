@@ -33,11 +33,9 @@ EMPRESA = {
     'rut_rep':       '19.730.662-9',
 }
 
-AZUL_HDR  = colors.HexColor('#2E75B6')   # encabezado azul oscuro
-AZUL_FILA = colors.HexColor('#DEEAF1')   # fila alterna azul claro
-AZUL_BORD = colors.HexColor('#2E75B6')   # borde
-BLANCO    = colors.white
+AZUL_HDR  = colors.HexColor('#BDD7EE')   # encabezado y filas alternas
 NEGRO     = colors.black
+BLANCO    = colors.white
 
 def fmt_clp(n):
     try:
@@ -104,7 +102,6 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
     sNB  = _st('sNB', bold=True)
     sC   = _st('sC',  align=TA_CENTER)
     sCB  = _st('sCB', bold=True, align=TA_CENTER)
-    sCBW = _st('sCBW',bold=True, align=TA_CENTER, textColor=BLANCO)
     sCBG = _st('sCBG',bold=True, align=TA_CENTER, size=11, leading=14)
     sR   = _st('sR',  align=TA_RIGHT)
     sRB  = _st('sRB', bold=True, align=TA_RIGHT)
@@ -163,10 +160,10 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
 
     # Tabla de ítems
     thead = [[
-        Paragraph('<b>PRODUCTOS</b>',             sCBW),
-        Paragraph('<b>CANTIDAD</b>',              sCBW),
-        Paragraph('<b>VALOR NETO<br/>UNITARIO</b>', sCBW),
-        Paragraph('<b>VALOR NETO<br/>TOTAL</b>',    sCBW),
+        Paragraph('<b>PRODUCTOS</b>',               sCB),
+        Paragraph('<b>CANTIDAD</b>',                sCB),
+        Paragraph('<b>VALOR NETO<br/>UNITARIO</b>', sCB),
+        Paragraph('<b>VALOR NETO<br/>TOTAL</b>',    sCB),
     ]]
     trows = []
     for it in items:
@@ -200,37 +197,35 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
     tdata = thead + trows + trows_tot
     tabla = Table(tdata, colWidths=[8.2*cm, 2.4*cm, 3*cm, 3.4*cm])
 
-    # Estilos base
     ts = [
-        # Encabezado azul oscuro con texto blanco
+        # Encabezado: azul claro, texto negro negrita centrado
         ('BACKGROUND',    (0,0),   (-1,0),     AZUL_HDR),
-        ('TEXTCOLOR',     (0,0),   (-1,0),     BLANCO),
         ('FONTNAME',      (0,0),   (-1,0),     'Helvetica-Bold'),
         ('ALIGN',         (0,0),   (-1,0),     'CENTER'),
         ('VALIGN',        (0,0),   (-1,-1),    'MIDDLE'),
-        # Bordes azules en la tabla de ítems
-        ('BOX',           (0,0),   (-1,n-1),   0.6, AZUL_BORD),
-        ('INNERGRID',     (0,0),   (-1,n-1),   0.4, AZUL_BORD),
-        # Sección de totales
-        ('BOX',           (2,n),   (3,n+2),    0.6, AZUL_BORD),
-        ('INNERGRID',     (2,n),   (3,n+2),    0.4, AZUL_BORD),
-        ('BACKGROUND',    (2,n),   (2,n+2),    AZUL_FILA),
+        # Bordes negros tabla ítems
+        ('BOX',           (0,0),   (-1,n-1),   0.5, NEGRO),
+        ('INNERGRID',     (0,0),   (-1,n-1),   0.3, NEGRO),
+        # Totales: bordes negros, etiquetas en negrita centradas
+        ('BOX',           (2,n),   (3,n+2),    0.5, NEGRO),
+        ('INNERGRID',     (2,n),   (3,n+2),    0.3, NEGRO),
         ('FONTNAME',      (2,n),   (2,n+2),    'Helvetica-Bold'),
-        ('ALIGN',         (2,n),   (2,n+2),    'CENTER'),
+        ('ALIGN',         (2,n),   (2,n+2),    'RIGHT'),
+        ('ALIGN',         (3,n),   (3,n+2),    'RIGHT'),
         ('SPAN',          (0,n+1), (1,n+1)),
         ('SPAN',          (0,n+2), (1,n+2)),
         # Padding
-        ('TOPPADDING',    (0,0),   (-1,0),     7),
-        ('BOTTOMPADDING', (0,0),   (-1,0),     7),
+        ('TOPPADDING',    (0,0),   (-1,0),     6),
+        ('BOTTOMPADDING', (0,0),   (-1,0),     6),
         ('LEFTPADDING',   (0,0),   (-1,-1),    5),
         ('RIGHTPADDING',  (0,0),   (-1,-1),    5),
-        ('TOPPADDING',    (0,1),   (-1,-1),    5),
-        ('BOTTOMPADDING', (0,1),   (-1,-1),    5),
+        ('TOPPADDING',    (0,1),   (-1,-1),    4),
+        ('BOTTOMPADDING', (0,1),   (-1,-1),    4),
     ]
-    # Filas alternas azul claro (filas impares de datos, índice 2,4,6...)
+    # Filas alternas: índices pares de datos (0-based: filas 2,4,6...) → azul claro
     for i in range(1, len(trows) + 1):
         if i % 2 == 0:
-            ts.append(('BACKGROUND', (0,i), (-1,i), AZUL_FILA))
+            ts.append(('BACKGROUND', (0,i), (-1,i), AZUL_HDR))
 
     tabla.setStyle(TableStyle(ts))
     story.append(tabla)
