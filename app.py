@@ -937,13 +937,14 @@ Un objeto por cada ítem (índice 0 a {len(items)-1}). precio_unitario en pesos 
 
         content_list.append({'type': 'text', 'text': prompt})
 
-        # 4. Llamar a Claude Haiku (rápido para sugerir precios)
+        # 4. Llamar a Claude Haiku con temperature=0 para consistencia
         r = requests.post(
             'https://api.anthropic.com/v1/messages',
             headers={'x-api-key': ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'},
             json={
                 'model': 'claude-haiku-4-5-20251001',
                 'max_tokens': 2048,
+                'temperature': 0,
                 'messages': [{'role': 'user', 'content': content_list}]
             },
             timeout=30
@@ -953,6 +954,19 @@ Un objeto por cada ítem (índice 0 a {len(items)-1}). precio_unitario en pesos 
         if start >= 0 and end > start:
             text = text[start:end]
         sugerencias = _json.loads(text)
+
+        # 5. Escalar precios para que el neto total sea EXACTAMENTE el tope
+        if tope_neto and sugerencias:
+            total_raw = sum(
+                s.get('precio_unitario', 0) * (items[s['item_idx']].get('cantidad', 1) if s.get('item_idx', -1) < len(items) else 1)
+                for s in sugerencias if s.get('precio_unitario', 0) > 0
+            )
+            if total_raw > 0:
+                factor = tope_neto / total_raw
+                for s in sugerencias:
+                    if s.get('precio_unitario', 0) > 0:
+                        s['precio_unitario'] = round(s['precio_unitario'] * factor / 10) * 10
+
         return jsonify({'sugerencias': sugerencias})
     except Exception as e:
         return jsonify({'error': str(e)}), 500
