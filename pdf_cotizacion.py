@@ -208,10 +208,10 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
         ('BACKGROUND',    (0,n-1), (-1,n-1),   AZUL_HDR),
         # Grid negro completo
         ('BOX',           (0,0),   (-1,n-1),   1.5, NEGRO),
-        ('INNERGRID',     (0,0),   (-1,n-1),   1.0, NEGRO),
+        ('INNERGRID',     (0,0),   (-1,n-1),   0.8, NEGRO),
         # Sección totales
         ('BOX',           (2,n),   (3,n+2),    1.5, NEGRO),
-        ('INNERGRID',     (2,n),   (3,n+2),    1.0, NEGRO),
+        ('INNERGRID',     (2,n),   (3,n+2),    0.8, NEGRO),
         ('FONTNAME',      (2,n),   (2,n+2),    'Helvetica-Bold'),
         ('ALIGN',         (2,n),   (2,n+2),    'RIGHT'),
         ('ALIGN',         (3,n),   (3,n+2),    'RIGHT'),
