@@ -33,7 +33,7 @@ EMPRESA = {
     'rut_rep':       '19.730.662-9',
 }
 
-AZUL_HDR  = colors.HexColor('#BDD7EE')   # encabezado y filas alternas
+AZUL_HDR  = colors.HexColor('#4472C4')   # encabezado y filas alternas (azul oscuro Excel)
 NEGRO     = colors.black
 BLANCO    = colors.white
 
@@ -198,8 +198,9 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
     tabla = Table(tdata, colWidths=[8.2*cm, 2.4*cm, 3*cm, 3.4*cm])
 
     ts = [
-        # Encabezado: azul claro, texto negro negrita centrado
+        # Encabezado: azul oscuro, texto blanco negrita centrado
         ('BACKGROUND',    (0,0),   (-1,0),     AZUL_HDR),
+        ('TEXTCOLOR',     (0,0),   (-1,0),     BLANCO),
         ('FONTNAME',      (0,0),   (-1,0),     'Helvetica-Bold'),
         ('ALIGN',         (0,0),   (-1,0),     'CENTER'),
         ('VALIGN',        (0,0),   (-1,-1),    'MIDDLE'),
@@ -230,10 +231,11 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
         ('TOPPADDING',    (0,1),   (-1,-1),    4),
         ('BOTTOMPADDING', (0,1),   (-1,-1),    4),
     ]
-    # Filas alternas azul claro (filas 2, 4, 6...)
+    # Filas alternas azul oscuro con texto blanco (filas 2, 4, 6...)
     for i in range(1, len(trows) + 1):
         if i % 2 == 0:
             ts.append(('BACKGROUND', (0,i), (-1,i), AZUL_HDR))
+            ts.append(('TEXTCOLOR',  (0,i), (-1,i), BLANCO))
 
     tabla.setStyle(TableStyle(ts))
     story.append(tabla)
