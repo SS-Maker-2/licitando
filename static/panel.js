@@ -423,7 +423,7 @@ function setPostDescuentoCustom(inp){
 
 var _postDocs=[];
 
-async function abrirPostPanel(lic){
+async function abrirPostPanel(lic, itemsOverride){
   if(!lic)return;
   _licNow=lic;
   _postItems=[];
@@ -455,14 +455,18 @@ async function abrirPostPanel(lic){
   }
   if(el('post-flimite'))el('post-flimite').value=saved.flimite||'';
 
-  var baseItems=[];
-  try{var rd=await fetch('/api/detalle/'+lic.codigo);var dd=await rd.json();baseItems=dd.items||[];}catch(e){}
-  _postItems=baseItems.map(function(it,i){
-    var stored=localStorage.getItem('post_item_'+lic.codigo+'_'+i);
-    var pu=stored?parseInt(JSON.parse(stored).pu||0)||0:0;
-    return{nombre:limpiarDescItem(it.descripcion||it.nombre||''),cantidad:parseInt(it.cantidad)||1,precio_unitario:pu,codigo_mp:it.codigo||''};
-  });
-  if(!_postItems.length)_postItems=[{nombre:'',cantidad:1,precio_unitario:0,codigo_mp:''}];
+  if(itemsOverride&&itemsOverride.length){
+    _postItems=itemsOverride;
+  }else{
+    var baseItems=[];
+    try{var rd=await fetch('/api/detalle/'+lic.codigo);var dd=await rd.json();baseItems=dd.items||[];}catch(e){}
+    _postItems=baseItems.map(function(it,i){
+      var stored=localStorage.getItem('post_item_'+lic.codigo+'_'+i);
+      var pu=stored?parseInt(JSON.parse(stored).pu||0)||0:0;
+      return{nombre:limpiarDescItem(it.descripcion||it.nombre||''),cantidad:parseInt(it.cantidad)||1,precio_unitario:pu,codigo_mp:it.codigo||''};
+    });
+    if(!_postItems.length)_postItems=[{nombre:'',cantidad:1,precio_unitario:0,codigo_mp:''}];
+  }
   renderPostItems();
   var sinPrecio=_postItems.filter(function(it){return !it.precio_unitario;});
   if(sinPrecio.length===_postItems.length){
@@ -1018,18 +1022,12 @@ async function importarItemsDesdeBia(){
     if(key){hist.push({role:'user',content:pregunta});hist.push({role:'assistant',content:resp});if(hist.length>40)hist=hist.slice(-40);localStorage.setItem(key,JSON.stringify(hist));}
 
     // Importar al panel de postulación
-    _postItems=items.map(function(it){
+    var itemsParaPanel=items.map(function(it){
       return{nombre:String(it.nombre||'').trim(),cantidad:parseInt(it.cantidad)||1,precio_unitario:0,codigo_mp:''};
     });
 
-    // Abrir panel si no está abierto, o actualizar si ya está
-    if(document.getElementById('post-panel').style.display==='none'){
-      abrirPostPanel(_licNow);
-    }else{
-      renderPostItems();
-      sugerirPreciosPost();
-    }
     cerrarBiaPanel();
+    await abrirPostPanel(_licNow, itemsParaPanel);
     toast(items.length+' ítem'+(items.length!==1?'s':'')+' importado'+(items.length!==1?'s':'')+' al panel de postulación ✓','green');
   }catch(e){
     var t2=document.getElementById('bia-p-typing');if(t2)t2.remove();
