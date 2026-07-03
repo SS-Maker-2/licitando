@@ -408,7 +408,17 @@ function setPostDescuento(pct,btn){
   _postDescuento=pct;
   document.querySelectorAll('.post-desc-btn').forEach(function(b){b.style.background='var(--bg2)';b.style.color='var(--text3)';b.style.borderColor='var(--border)';});
   if(btn){btn.style.background='var(--blue)';btn.style.color='#fff';btn.style.borderColor='var(--blue)';}
+  var ci=document.getElementById('post-desc-custom');if(ci)ci.value='';
   calcPostTotales();
+}
+function setPostDescuentoCustom(inp){
+  var v=parseInt(inp.value);
+  if(v>0&&v<100){
+    _postDescuento=v;
+    document.querySelectorAll('.post-desc-btn').forEach(function(b){b.style.background='var(--bg2)';b.style.color='var(--text3)';b.style.borderColor='var(--border)';});
+    inp.style.borderColor='var(--blue)';
+    calcPostTotales();
+  }
 }
 
 var _postDocs=[];
