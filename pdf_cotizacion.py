@@ -140,24 +140,27 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
         ('ALIGN',  (1,0), (1,0),  'RIGHT'),
     ]))
     story.append(hdr_tbl)
-    story.append(Spacer(1, 0.5*cm))
-
-    # Fecha y número
-    story.append(Paragraph(f'Santiago, {fecha}', sC))
-    story.append(Spacer(1, 0.3*cm))
-    story.append(Paragraph(f'<u><b>COTIZACION N.° {numero:04d}</b></u>', sCBG))
-    story.append(Spacer(1, 0.4*cm))
-
-    # Destinatario
-    story.append(Paragraph(f'<b>SEÑOR (es):</b> {municipalidad}', sNB))
-    story.append(Spacer(1, 0.2*cm))
-    story.append(Paragraph('De nuestra consideración:', sN))
-    story.append(Spacer(1, 0.1*cm))
+    # Espaciadores adaptativos según cantidad de ítems y largo del intro
     intro_txt = (intro or INTRO_DEFAULT).strip()
-    story.append(Paragraph('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + intro_txt, sN))
+    intro_larga = len(intro_txt) > 350
+    muchos = len(items) > 9 or intro_larga
+    sp = 0.2*cm if muchos else 0.5*cm
+
+    story.append(Spacer(1, sp))
+    story.append(Paragraph(f'Santiago, {fecha}', sC))
+    story.append(Spacer(1, 0.2*cm if muchos else 0.3*cm))
+    story.append(Paragraph(f'<u><b>COTIZACION N.° {numero:04d}</b></u>', sCBG))
+    story.append(Spacer(1, 0.2*cm if muchos else 0.4*cm))
+
+    story.append(Paragraph(f'<b>SEÑOR (es):</b> {municipalidad}', sNB))
+    story.append(Spacer(1, 0.1*cm))
+    story.append(Paragraph('De nuestra consideración:', sN))
+    story.append(Spacer(1, 0.05*cm))
+    sIntro = _st('sIntroS', size=8, leading=10) if intro_larga else sN
+    story.append(Paragraph('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + intro_txt, sIntro))
     if descripcion and descripcion.strip():
         story.append(Paragraph(descripcion, sN))
-    story.append(Spacer(1, 0.35*cm))
+    story.append(Spacer(1, 0.2*cm if muchos else 0.35*cm))
 
     # Tabla de ítems
     thead = [[
@@ -176,10 +179,32 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
             Paragraph(fmt_clp(pu), sR),
             Paragraph(fmt_clp(cant * pu), sR),
         ])
-    # Siempre al menos 1 fila en blanco (la fila azul final), mínimo 9 total
+    # Siempre al menos 1 fila vacía azul al final, mínimo 9 total
     blank_needed = max(1, 9 - len(trows))
     for _ in range(blank_needed):
         trows.append(['', '', '', ''])
+
+    # Font más pequeño si hay muchos ítems
+    if muchos:
+        sN  = _st('sNs',  size=8)
+        sC  = _st('sCs',  size=8, align=TA_CENTER)
+        sR  = _st('sRs',  size=8, align=TA_RIGHT)
+        # Reemplazar las filas ya creadas con font pequeño
+        trows_new = []
+        for i, row in enumerate(trows):
+            if i < len(items):
+                it = items[i]
+                cant = int(it.get('cantidad', 0))
+                pu   = int(it.get('precio_unitario', 0))
+                trows_new.append([
+                    Paragraph(it.get('nombre', ''), sN),
+                    Paragraph(str(cant), sC),
+                    Paragraph(fmt_clp(pu), sR),
+                    Paragraph(fmt_clp(cant * pu), sR),
+                ])
+            else:
+                trows_new.append(['', '', '', ''])
+        trows = trows_new
 
     n = 1 + len(trows)   # índice primera fila de totales
 
@@ -218,13 +243,13 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
         ('ALIGN',         (3,n),   (3,n+2),    'RIGHT'),
         ('SPAN',          (0,n+1), (1,n+1)),
         ('SPAN',          (0,n+2), (1,n+2)),
-        # Padding
-        ('TOPPADDING',    (0,0),   (-1,0),     6),
-        ('BOTTOMPADDING', (0,0),   (-1,0),     6),
-        ('LEFTPADDING',   (0,0),   (-1,-1),    5),
-        ('RIGHTPADDING',  (0,0),   (-1,-1),    5),
-        ('TOPPADDING',    (0,1),   (-1,-1),    4),
-        ('BOTTOMPADDING', (0,1),   (-1,-1),    4),
+        # Padding (compacto si muchos ítems)
+        ('TOPPADDING',    (0,0),   (-1,0),     4 if muchos else 6),
+        ('BOTTOMPADDING', (0,0),   (-1,0),     4 if muchos else 6),
+        ('LEFTPADDING',   (0,0),   (-1,-1),    4),
+        ('RIGHTPADDING',  (0,0),   (-1,-1),    4),
+        ('TOPPADDING',    (0,1),   (-1,-1),    2 if muchos else 4),
+        ('BOTTOMPADDING', (0,1),   (-1,-1),    2 if muchos else 4),
     ]
 
     tabla.setStyle(TableStyle(ts))
