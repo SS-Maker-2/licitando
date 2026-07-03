@@ -79,7 +79,9 @@ def _marca_agua(c, doc):
 # GENERADOR PRINCIPAL
 # ─────────────────────────────────────────────────────────────────────────────
 
-def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicacion):
+INTRO_DEFAULT = 'De acuerdo a lo solicitado por Ud. tengo el agrado de cotizar lo siguiente.'
+
+def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicacion, intro=None):
     """
     Genera el PDF completo (3 páginas).
     items: list de dicts {nombre, cantidad, precio_unitario}
@@ -147,9 +149,8 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
     story.append(Spacer(1, 0.2*cm))
     story.append(Paragraph('De nuestra consideración:', sN))
     story.append(Spacer(1, 0.1*cm))
-    story.append(Paragraph(
-        '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;De acuerdo a lo solicitado por Ud. tengo el agrado de cotizar lo siguiente.',
-        sN))
+    intro_txt = (intro or INTRO_DEFAULT).strip()
+    story.append(Paragraph('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + intro_txt, sN))
     story.append(Paragraph(descripcion, sN))
     story.append(Spacer(1, 0.35*cm))
 

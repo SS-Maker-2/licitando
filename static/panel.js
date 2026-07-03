@@ -542,7 +542,7 @@ function agregarItemPost(){_postItems.push({nombre:'',cantidad:1,precio_unitario
 
 function _getPostMeta(){
   var g=function(id){var e=document.getElementById(id);return e?e.value:'';};
-  return{nombre_cot:g('post-nombre-cot'),detalle:g('post-detalle'),responsable:g('post-responsable'),cotizador:g('post-cotizador'),fvigencia:g('post-fvigencia'),flimite:g('post-flimite'),despacho:g('post-despacho')};
+  return{nombre_cot:g('post-nombre-cot'),detalle:g('post-detalle'),intro:g('post-intro'),responsable:g('post-responsable'),cotizador:g('post-cotizador'),fvigencia:g('post-fvigencia'),flimite:g('post-flimite'),despacho:g('post-despacho')};
 }
 
 function _autoGuardarPost(){
@@ -598,6 +598,7 @@ async function generarPDFPost(){
       codigo:_licNow.codigo,
       municipalidad:_licNow.organismo||'',
       descripcion:_licNow.nombre||'',
+      intro:meta.intro||'',
       items:_postItems.filter(function(it){return it.nombre.trim();}),
       ubicacion:_licNow.region||'',
       nombre_cotizacion:meta.nombre_cot,

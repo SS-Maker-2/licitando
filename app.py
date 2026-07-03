@@ -1088,8 +1088,9 @@ def cotizacion_pdf():
         descripcion   = data.get('descripcion', '')
         items         = data.get('items', [])
         ubicacion     = data.get('ubicacion', '')
+        intro         = data.get('intro', '')
 
-        buf = generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicacion)
+        buf = generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicacion, intro=intro)
         return send_file(
             buf,
             mimetype='application/pdf',
