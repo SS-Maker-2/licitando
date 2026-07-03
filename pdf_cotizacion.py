@@ -199,12 +199,14 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
     tabla = Table(tdata, colWidths=[8.2*cm, 2.4*cm, 3*cm, 3.4*cm])
 
     ts = [
-        # Encabezado: azul medio, texto NEGRO negrita centrado
+        # Solo el encabezado en azul, texto negro negrita centrado
         ('BACKGROUND',    (0,0),   (-1,0),     AZUL_HDR),
         ('FONTNAME',      (0,0),   (-1,0),     'Helvetica-Bold'),
         ('ALIGN',         (0,0),   (-1,0),     'CENTER'),
         ('VALIGN',        (0,0),   (-1,-1),    'MIDDLE'),
-        # Grid completo negro fino (igual referencia)
+        # Última fila vacía también azul (igual referencia)
+        ('BACKGROUND',    (0,n-1), (-1,n-1),   AZUL_HDR),
+        # Grid negro completo
         ('BOX',           (0,0),   (-1,n-1),   0.5, NEGRO),
         ('INNERGRID',     (0,0),   (-1,n-1),   0.3, NEGRO),
         # Sección totales
@@ -223,10 +225,6 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
         ('TOPPADDING',    (0,1),   (-1,-1),    4),
         ('BOTTOMPADDING', (0,1),   (-1,-1),    4),
     ]
-    # Filas alternas azul muy claro, texto negro (filas 2,4,6...)
-    for i in range(1, len(trows) + 1):
-        if i % 2 == 0:
-            ts.append(('BACKGROUND', (0,i), (-1,i), AZUL_FILA))
 
     tabla.setStyle(TableStyle(ts))
     story.append(tabla)
