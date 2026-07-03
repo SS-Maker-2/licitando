@@ -957,15 +957,27 @@ Un objeto por cada ítem (índice 0 a {len(items)-1}). precio_unitario en pesos 
 
         # 5. Escalar precios para que el neto total sea EXACTAMENTE el tope
         if tope_neto and sugerencias:
+            validos = [s for s in sugerencias if s.get('precio_unitario', 0) > 0 and s.get('item_idx', -1) < len(items)]
             total_raw = sum(
-                s.get('precio_unitario', 0) * (items[s['item_idx']].get('cantidad', 1) if s.get('item_idx', -1) < len(items) else 1)
-                for s in sugerencias if s.get('precio_unitario', 0) > 0
+                s['precio_unitario'] * items[s['item_idx']].get('cantidad', 1)
+                for s in validos
             )
             if total_raw > 0:
                 factor = tope_neto / total_raw
-                for s in sugerencias:
-                    if s.get('precio_unitario', 0) > 0:
-                        s['precio_unitario'] = round(s['precio_unitario'] * factor / 10) * 10
+                # Redondear a los 100 más cercanos para precios limpios
+                for s in validos:
+                    s['precio_unitario'] = round(s['precio_unitario'] * factor / 100) * 100
+                # Ajustar el último ítem para que el total sea EXACTAMENTE el tope
+                if validos:
+                    total_ajustado = sum(
+                        s['precio_unitario'] * items[s['item_idx']].get('cantidad', 1)
+                        for s in validos
+                    )
+                    diferencia = tope_neto - total_ajustado
+                    last = validos[-1]
+                    qty = items[last['item_idx']].get('cantidad', 1)
+                    # Ajustar precio unitario del último ítem para absorber la diferencia
+                    last['precio_unitario'] += round(diferencia / qty / 100) * 100
 
         return jsonify({'sugerencias': sugerencias})
     except Exception as e:
