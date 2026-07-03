@@ -33,8 +33,8 @@ EMPRESA = {
     'rut_rep':       '19.730.662-9',
 }
 
-AZUL_HDR  = colors.HexColor('#4472C4')   # encabezado (azul medio Excel)
-AZUL_FILA = colors.HexColor('#BDD7EE')   # filas alternas (azul claro)
+AZUL_HDR  = colors.HexColor('#9DC3E6')   # encabezado azul medio (igual referencia)
+AZUL_FILA = colors.HexColor('#DEEAF1')   # filas alternas azul muy claro
 NEGRO     = colors.black
 BLANCO    = colors.white
 
@@ -199,25 +199,17 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
     tabla = Table(tdata, colWidths=[8.2*cm, 2.4*cm, 3*cm, 3.4*cm])
 
     ts = [
-        # Encabezado: azul medio #4472C4, texto blanco, negrita, centrado
+        # Encabezado: azul medio, texto NEGRO negrita centrado
         ('BACKGROUND',    (0,0),   (-1,0),     AZUL_HDR),
-        ('TEXTCOLOR',     (0,0),   (-1,0),     BLANCO),
         ('FONTNAME',      (0,0),   (-1,0),     'Helvetica-Bold'),
         ('ALIGN',         (0,0),   (-1,0),     'CENTER'),
         ('VALIGN',        (0,0),   (-1,-1),    'MIDDLE'),
-        # Borde exterior negro — SIN líneas internas
+        # Grid completo negro fino (igual referencia)
         ('BOX',           (0,0),   (-1,n-1),   0.5, NEGRO),
-        # Solo divisores de columna en negro (verticales)
-        ('LINEBEFORE',    (1,0),   (1,n-1),    0.5, NEGRO),
-        ('LINEBEFORE',    (2,0),   (2,n-1),    0.5, NEGRO),
-        ('LINEBEFORE',    (3,0),   (3,n-1),    0.5, NEGRO),
-        # Línea bajo encabezado
-        ('LINEBELOW',     (0,0),   (-1,0),     0.5, NEGRO),
-        # Totales: borde negro exterior + divisor columna
+        ('INNERGRID',     (0,0),   (-1,n-1),   0.3, NEGRO),
+        # Sección totales
         ('BOX',           (2,n),   (3,n+2),    0.5, NEGRO),
-        ('LINEBELOW',     (2,n),   (3,n),      0.5, NEGRO),
-        ('LINEBELOW',     (2,n+1), (3,n+1),    0.5, NEGRO),
-        ('LINEBEFORE',    (3,n),   (3,n+2),    0.5, NEGRO),
+        ('INNERGRID',     (2,n),   (3,n+2),    0.3, NEGRO),
         ('FONTNAME',      (2,n),   (2,n+2),    'Helvetica-Bold'),
         ('ALIGN',         (2,n),   (2,n+2),    'RIGHT'),
         ('ALIGN',         (3,n),   (3,n+2),    'RIGHT'),
@@ -231,7 +223,7 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
         ('TOPPADDING',    (0,1),   (-1,-1),    4),
         ('BOTTOMPADDING', (0,1),   (-1,-1),    4),
     ]
-    # Filas alternas: azul CLARO #BDD7EE con texto negro (filas 2,4,6...)
+    # Filas alternas azul muy claro, texto negro (filas 2,4,6...)
     for i in range(1, len(trows) + 1):
         if i % 2 == 0:
             ts.append(('BACKGROUND', (0,i), (-1,i), AZUL_FILA))
