@@ -1048,9 +1048,9 @@ async function mostrarItemsYMedidasBia(){
     if(d.error){toast('Error BIA: '+d.error,'red');return;}
     var items=d.items||[];
     if(!Array.isArray(items)||!items.length){toast('No se encontraron ítems en los adjuntos','orange');return;}
-    var lista=items.map(function(it,i){return (i+1)+'. '+String(it.nombre||'').trim()+' — '+(parseInt(it.cantidad)||1)+' un.';}).join('\n');
+    var lista=items.map(function(it){return String(it.nombre||'').trim();}).join('\n');
     if(chat){
-      chat.innerHTML+='<div class="bia-bubble-bot"><div class="bia-avatar">B</div><div>'+parseMd('**Ítems y medidas encontrados ('+items.length+'):**\n\n'+lista)+'</div></div>';
+      chat.innerHTML+='<div class="bia-bubble-bot"><div class="bia-avatar">B</div><div>'+parseMd(lista)+'</div></div>';
       chat.scrollTop=chat.scrollHeight;
     }
     toast(items.length+' ítem'+(items.length!==1?'s':'')+' encontrado'+(items.length!==1?'s':''),'green');
