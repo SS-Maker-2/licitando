@@ -1028,6 +1028,39 @@ async function importarItemsDesdeBia(){
   }
 }
 
+async function mostrarItemsYMedidasBia(){
+  if(!_licNow){toast('Abre una licitación primero','orange');return;}
+  var btn=document.getElementById('bia-medidas-btn');
+  if(btn){btn.disabled=true;btn.textContent='⏳ Analizando exhaustivamente...';}
+  toast('Buscando ítems y medidas a fondo, puede tardar un minuto...','blue');
+  var licit={
+    codigo:_licNow.codigo,
+    nombre:_licNow.nombre,
+    organismo:_licNow.organismo,
+    monto:_licNow.monto,
+    items:_biaPanelDetalle&&_biaPanelDetalle.items?_biaPanelDetalle.items.map(function(it){return it.nombre+': '+(it.descripcion||'');}).join(' | '):''
+  };
+  var chat=document.getElementById('bia-panel-chat');
+  try{
+    var r=await fetch('/api/bia/items',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({adjunto_urls:_biaPanelSelectedAdjs.map(function(a){return a.url;}),licitacion:licit})});
+    if(!r.ok){toast('Error del servidor: '+r.status,'red');return;}
+    var d=await r.json();
+    if(d.error){toast('Error BIA: '+d.error,'red');return;}
+    var items=d.items||[];
+    if(!Array.isArray(items)||!items.length){toast('No se encontraron ítems en los adjuntos','orange');return;}
+    var lista=items.map(function(it,i){return (i+1)+'. '+String(it.nombre||'').trim()+' — '+(parseInt(it.cantidad)||1)+' un.';}).join('\n');
+    if(chat){
+      chat.innerHTML+='<div class="bia-bubble-bot"><div class="bia-avatar">B</div><div>'+parseMd('**Ítems y medidas encontrados ('+items.length+'):**\n\n'+lista)+'</div></div>';
+      chat.scrollTop=chat.scrollHeight;
+    }
+    toast(items.length+' ítem'+(items.length!==1?'s':'')+' encontrado'+(items.length!==1?'s':''),'green');
+  }catch(e){
+    toast('Error: '+e.message,'red');
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='📏 Ítems y medidas (descripción)';}
+  }
+}
+
 function switchDetPane(pane,el){
   document.querySelectorAll('.det-pane').forEach(function(p){p.classList.remove('active');});
   document.querySelectorAll('.dsn-item').forEach(function(i){i.classList.remove('active');});
