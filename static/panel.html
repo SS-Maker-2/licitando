@@ -384,7 +384,8 @@
       <button onclick="setPostDescuento(30,this)" class="post-desc-btn" style="padding:.22rem .45rem;border:1px solid var(--border);border-radius:5px;font-size:.65rem;cursor:pointer;font-family:var(--mono);background:var(--bg2);color:var(--text3)">30%</button>
       <button onclick="setPostDescuento(35,this)" class="post-desc-btn active-desc" style="padding:.22rem .45rem;border:1px solid var(--blue);border-radius:5px;font-size:.65rem;cursor:pointer;font-family:var(--mono);background:var(--blue);color:#fff">35%</button>
       <button onclick="setPostDescuento(40,this)" class="post-desc-btn" style="padding:.22rem .45rem;border:1px solid var(--border);border-radius:5px;font-size:.65rem;cursor:pointer;font-family:var(--mono);background:var(--bg2);color:var(--text3)">40%</button>
-      <input id="post-desc-custom" type="number" min="1" max="99" placeholder="%" oninput="setPostDescuentoCustom(this)" style="width:42px;padding:.22rem .3rem;border:1px solid var(--border);border-radius:5px;font-size:.65rem;font-family:var(--mono);background:var(--bg2);color:var(--text);text-align:center" title="Mayor % = precio más bajo">
+      <input id="post-desc-custom" type="number" min="1" max="99" placeholder="%" onkeydown="if(event.key==='Enter')setPostDescuentoCustom(this)" style="width:42px;padding:.22rem .3rem;border:1px solid var(--border);border-radius:5px;font-size:.65rem;font-family:var(--mono);background:var(--bg2);color:var(--text);text-align:center" title="Mayor % = precio más bajo. Presiona Enter o ✓ para aplicar">
+      <button onclick="setPostDescuentoCustom(document.getElementById('post-desc-custom'))" style="padding:.22rem .4rem;border:1px solid var(--border);border-radius:5px;font-size:.65rem;cursor:pointer;font-family:var(--mono);background:var(--bg2);color:var(--text3)" title="Aplicar % personalizado">✓</button>
       <span id="post-desc-tope" style="font-size:.58rem;color:var(--text3);font-family:var(--mono);white-space:nowrap"></span>
     </div>
     <button onclick="sugerirPreciosPost()" id="post-ai-btn" style="display:none;background:var(--bg2);border:1px solid var(--border);border-radius:7px;padding:.3rem .8rem;font-size:.7rem;cursor:pointer;font-family:inherit;color:var(--text);white-space:nowrap">↺ Regenerar</button>
@@ -526,6 +527,6 @@
   </div>
 </div>
 
-<script src="/static/panel.js?v=20260703"></script>
+<script src="/static/panel.js?v=20260707"></script>
 </body>
 </html>
