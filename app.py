@@ -652,37 +652,65 @@ def bia_extraer_items():
            f"Organismo: {licitacion.get('organismo','')}\n"
            f"Ítems base: {licitacion.get('items','')}")
 
-    prompt = (
-        f"{ctx}\n\n"
-        "Extrae TODOS los ítems/productos que se deben cotizar en esta licitación. "
-        "Usa los documentos adjuntos como fuente principal. "
-        "Responde ÚNICAMENTE con un JSON array, sin texto adicional, sin markdown, sin explicaciones:\n"
-        '[{"nombre":"descripción del ítem","cantidad":N}]\n'
-        "Si no hay adjuntos, usa los ítems base de la licitación. "
-        "La cantidad debe ser un número entero."
-    )
-    content_list.append({'type': 'text', 'text': prompt})
+    import json as _json
 
-    try:
+    def _pedir_items(items_previos):
+        if items_previos is None:
+            instruccion = (
+                "Extrae TODOS los ítems/productos que se deben cotizar en esta licitación, "
+                "revisando de forma exhaustiva cada documento adjunto (PDF, Excel/XLSX, imágenes) completo, "
+                "sin omitir tablas, anexos ni páginas."
+            )
+        else:
+            instruccion = (
+                "Ya extrajiste esta lista de ítems en una pasada anterior:\n"
+                f"{_json.dumps(items_previos, ensure_ascii=False)}\n\n"
+                "Revisa TODOS los documentos adjuntos otra vez, de forma exhaustiva, buscando ítems, "
+                "cantidades o medidas que falten o estén mal en esa lista (por ejemplo filas de tablas "
+                "que se hayan pasado por alto, o ítems repetidos con distinta redacción). "
+                "Devuelve la lista completa y corregida. Si ya está completa y correcta, devuélvela igual."
+            )
+        prompt = (
+            f"{ctx}\n\n{instruccion}\n\n"
+            "Para cada ítem incluye, si el documento lo especifica, las medidas/dimensiones dentro del "
+            "propio nombre (ej: 'Señal PARE 40x40cm', 'Poste galvanizado 3m'). "
+            "Responde ÚNICAMENTE con un JSON array, sin texto adicional, sin markdown, sin explicaciones:\n"
+            '[{"nombre":"descripción del ítem con medidas si aplica","cantidad":N}]\n'
+            "Si no hay adjuntos, usa los ítems base de la licitación. "
+            "La cantidad debe ser un número entero."
+        )
+        cl = content_list + [{'type': 'text', 'text': prompt}]
         r = requests.post(
             'https://api.anthropic.com/v1/messages',
             headers={'x-api-key': ANTHROPIC_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'},
             json={
-                'model': 'claude-haiku-4-5-20251001',
-                'max_tokens': 1024,
-                'messages': [{'role': 'user', 'content': content_list}]
+                'model': 'claude-sonnet-4-5',
+                'max_tokens': 4096,
+                'temperature': 0,
+                'messages': [{'role': 'user', 'content': cl}]
             },
-            timeout=45
+            timeout=60
         )
         text = r.json().get('content', [{}])[0].get('text', '[]').strip()
-        # Extraer solo el array JSON
         start = text.find('[')
         end   = text.rfind(']') + 1
         if start >= 0 and end > start:
-            import json as _json
-            items = _json.loads(text[start:end])
-            return jsonify({'items': items})
-        return jsonify({'items': [], 'raw': text})
+            return _json.loads(text[start:end])
+        return []
+
+    try:
+        items = _pedir_items(None)
+        pasadas_sin_cambio = 0
+        for _ in range(5):  # hasta 6 pasadas en total
+            nuevos = _pedir_items(items)
+            if nuevos == items:
+                pasadas_sin_cambio += 1
+                if pasadas_sin_cambio >= 1:
+                    break
+            else:
+                pasadas_sin_cambio = 0
+                items = nuevos
+        return jsonify({'items': items})
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 

@@ -999,8 +999,8 @@ function biaPanelPregunta(texto){
 async function importarItemsDesdeBia(){
   if(!_licNow){toast('Abre una licitación primero','orange');return;}
   var btn=document.getElementById('bia-importar-btn');
-  if(btn){btn.disabled=true;btn.textContent='⏳ Extrayendo ítems...';}
-  toast('Extrayendo ítems con BIA...','blue');
+  if(btn){btn.disabled=true;btn.textContent='⏳ Analizando exhaustivamente...';}
+  toast('Analizando documentos a fondo, puede tardar un minuto...','blue');
   var licit={
     codigo:_licNow.codigo,
     nombre:_licNow.nombre,
