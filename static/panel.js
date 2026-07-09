@@ -66,7 +66,7 @@ function renderDashMetrics(){
   var cEl=document.getElementById('d-cierran');if(cEl)cEl.textContent=lics.filter(function(l){return l.cierre&&new Date(l.cierre)>ahora&&new Date(l.cierre)<=en3d;}).length||'0';
 }
 function renderDashLics(){
-  var lics=filterByPeriod(allLics,_dashPeriod);
+  var lics=filterByPeriod(allLics,_dashPeriod).filter(function(l){return !esCerrada(l);});
   if(_dashTab==='agil')lics=lics.filter(function(l){return (l.tipo||'').includes('agil');});
   else lics=lics.filter(function(l){return !(l.tipo||'').includes('agil');});
   var el=document.getElementById('dash-lics');
@@ -91,6 +91,7 @@ function topSearch(val){
   ir('licitaciones',document.getElementById('nav-licitaciones'));
   renderLics();
 }
+function esCerrada(l){return !!(l.cierre&&new Date(l.cierre)<new Date());}
 function toggleFDiaRango(){
   const esRango=document.getElementById('f-dia').value==='custom';
   ['f-dia-desde','f-dia-sep','f-dia-hasta'].forEach(function(id){
@@ -102,8 +103,12 @@ function renderLics(){
   const dia=document.getElementById('f-dia').value;
   let lics=[...allLics];
   if(q)lics=lics.filter(l=>(l.nombre||'').toLowerCase().includes(q)||(l.organismo||'').toLowerCase().includes(q)||(l.codigo||'').toLowerCase().includes(q));
-  if(filtro==='relevantes')lics=lics.filter(l=>l.es_relevante);
-  if(filtro==='agil')lics=lics.filter(l=>(l.tipo||'').includes('agil'));
+  if(filtro==='archivadas'){lics=lics.filter(esCerrada);}
+  else{
+    lics=lics.filter(l=>!esCerrada(l));
+    if(filtro==='relevantes')lics=lics.filter(l=>l.es_relevante);
+    if(filtro==='agil')lics=lics.filter(l=>(l.tipo||'').includes('agil'));
+  }
   if(dia==='custom'){
     const desdeV=document.getElementById('f-dia-desde').value;
     const hastaV=document.getElementById('f-dia-hasta').value;
@@ -116,7 +121,7 @@ function renderLics(){
 function renderNuevas(){const hoy=new Date();hoy.setHours(0,0,0,0);const lics=allLics.filter(l=>new Date(l.fecha_scraping)>=hoy);document.getElementById('lista-nuevas').innerHTML=lics.length?lics.map(lic).join(''):empty('Sin licitaciones nuevas hoy');}
 function renderCierres(){const ahora=new Date();const lics=allLics.filter(l=>l.cierre&&new Date(l.cierre)>ahora).sort((a,b)=>new Date(a.cierre)-new Date(b.cierre)).slice(0,15);if(!lics.length){document.getElementById('lista-cierres').innerHTML=empty('Sin licitaciones próximas a cerrar');return;}document.getElementById('lista-cierres').innerHTML=lics.map(l=>{const d=Math.ceil((new Date(l.cierre)-ahora)/(1000*60*60*24));const c=d<=1?'u':d<=3?'p':'n';const lb=d<=0?'HOY':d+'d';return '<div class="ci"><div class="cd '+c+'">'+lb+'</div><div style="flex:1;min-width:0"><div style="font-size:0.78rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(l.nombre||'Sin nombre')+'</div><div style="font-size:0.65rem;color:var(--text2);margin-top:1px">'+(l.organismo||'—')+'</div><div style="font-family:var(--mono);font-size:0.65rem;color:var(--green);margin-top:2px">'+(l.monto||'N/E')+'</div></div><a href="'+(l.link||'#')+'" target="_blank" class="btn p" style="font-size:0.68rem;text-decoration:none">Ver →</a></div>';}).join('');}
 function renderAlertas(){const lics=allLics.filter(l=>l.alerta_enviada);document.getElementById('lista-alertas').innerHTML=lics.length?lics.map(l=>'<div style="padding:0.85rem 1.3rem;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:0.7rem"><div style="width:30px;height:30px;border-radius:7px;background:rgba(16,185,129,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0">✅</div><div><div style="font-size:0.78rem;font-weight:500">'+(l.nombre||'Sin nombre')+'<span style="font-size:0.58rem;padding:0.1rem 0.38rem;border-radius:4px;background:rgba(37,211,102,0.1);color:#25d366;margin-left:0.4rem">📱 WhatsApp</span></div><div style="font-size:0.65rem;color:var(--text2);margin-top:2px;font-family:var(--mono)">'+new Date(l.fecha_scraping).toLocaleString('es-CL')+' · '+(l.organismo||'—')+'</div></div></div>').join(''):empty('Aún no se han enviado alertas');}
-function setF(f,el){filtro=f;['todas','rel','agil'].forEach(x=>{const b=document.getElementById('f-'+x);if(b)b.className='btn';});el.className='btn p';renderLics();}
+function setF(f,el){filtro=f;['todas','rel','agil','arch'].forEach(x=>{const b=document.getElementById('f-'+x);if(b)b.className='btn';});el.className='btn p';renderLics();}
 
 const T={dashboard:['Dashboard','Datos en tiempo real'],detalle:['Detalle licitación','Información completa y seguimiento'],calendario:['Calendario','Cierres por mes'],gestion:['Mis postulaciones','Seguimiento y resultados'],inteligencia:['Inteligencia','Análisis del mercado'],keywords:['Keywords','Gestiona las palabras clave'],licitaciones:['Licitaciones','Todas las detectadas por el scraper'],nuevas:['Nuevas hoy','Últimas 24 horas'],cierres:['Próximos cierres','Ordenados por urgencia'],alertas:['Alertas WhatsApp','Historial de mensajes'],estado:['Estado sistema','Conexiones y estadísticas'],admin:['Panel Admin','Gestión de usuarios y roles']};
 
