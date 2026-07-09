@@ -478,6 +478,7 @@ class _RoundedHeaderRow(Flowable):
     def __init__(self, col_widths, labels, height=0.85*cm, radius=0.14*cm,
                  bg=None, fg=None, font_size=7.2, aligns=None):
         Flowable.__init__(self)
+        self.hAlign = 'LEFT'
         self.col_widths = col_widths
         self.labels = labels
         self.height = height
@@ -531,6 +532,7 @@ class _RoundedCard(Flowable):
     (aunque tenga varias franjas de color) queda con el mismo borde redondeado."""
     def __init__(self, inner_table, bands, radius=0.16*cm):
         Flowable.__init__(self)
+        self.hAlign = 'LEFT'
         self.inner_table = inner_table
         self.bands = bands  # lista de (n_filas, color) de arriba hacia abajo
         self.radius = radius
@@ -605,6 +607,7 @@ def generar_cotizacion_rojo(numero, fecha, municipalidad, descripcion, items, ub
         colWidths=[9.4*cm, 8*cm]
     )
     tit_row.setStyle(TableStyle([('VALIGN', (0,0), (-1,-1), 'BOTTOM')]))
+    tit_row.hAlign = 'LEFT'
     story.append(tit_row)
     story.append(Spacer(1, 0.4*cm))
 
@@ -663,6 +666,7 @@ def generar_cotizacion_rojo(numero, fecha, municipalidad, descripcion, items, ub
         if i % 2 == 0:
             ts.append(('BACKGROUND', (0, i), (-1, i), ROSA_CLARO))
     tabla.setStyle(TableStyle(ts))
+    tabla.hAlign = 'LEFT'
     story.append(tabla)
     story.append(Spacer(1, 0.5*cm))
 
@@ -702,6 +706,7 @@ def generar_cotizacion_rojo(numero, fecha, municipalidad, descripcion, items, ub
 
     combo = Table([[plazo_card, tot_card]], colWidths=[7.8*cm, 9.6*cm])
     combo.setStyle(TableStyle([('VALIGN', (0,0), (-1,-1), 'TOP'), ('LEFTPADDING',(0,0),(-1,-1),0), ('RIGHTPADDING',(0,0),(-1,-1),0)]))
+    combo.hAlign = 'LEFT'
     story.append(combo)
 
     # ══════════════════════ PÁGINA 2 — PORTAFOLIO ══════════════════════
@@ -731,6 +736,7 @@ def generar_cotizacion_rojo(numero, fecha, municipalidad, descripcion, items, ub
         ('TOPPADDING', (0,0), (-1,-1), 8), ('BOTTOMPADDING', (0,0), (-1,-1), 8),
         ('LEFTPADDING', (0,0), (-1,-1), 4), ('RIGHTPADDING', (0,0), (-1,-1), 4),
     ]))
+    grid.hAlign = 'LEFT'
     story.append(grid)
 
     # ══════════════════════ PÁGINA 3 — IDENTIFICACIÓN ══════════════════════
@@ -790,6 +796,7 @@ def generar_cotizacion_rojo(numero, fecha, municipalidad, descripcion, items, ub
         ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
         ('TOPPADDING', (0,0), (-1,-1), 2), ('BOTTOMPADDING', (0,0), (-1,-1), 2),
     ]))
+    firma_tbl.hAlign = 'LEFT'
     story.append(firma_tbl)
 
     doc.build(story, onFirstPage=_pagina_rojo, onLaterPages=_pagina_rojo)

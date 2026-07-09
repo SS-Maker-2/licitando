@@ -1187,6 +1187,20 @@ def cotizacion_pdf():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+@app.route('/api/_debug_pdf_rojo')
+def _debug_pdf_rojo():
+    if request.args.get('t') != API_TICKET:
+        return jsonify({'error': 'no'}), 403
+    from datetime import date
+    MESES_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']
+    _hoy = date.today()
+    fecha = f'{_hoy.day:02d} de {MESES_ES[_hoy.month-1]} de {_hoy.year}'
+    nombre_item = "Letrero en vinilo adhesivo con impresión digital a todo color, montado sobre sustrato de zinc liso de 0,35 mm, dimensiones 60x45 cm, con texto 'PROPIEDAD FISCAL - PROHIBIDA LA OCUPACIÓN'"
+    intro = "De acuerdo a lo solicitado por Ud. tengo el agrado de cotizar lo siguiente. " + nombre_item + " según diseño adjunto, apto para condiciones climáticas de la zona (sin soporte ni mástil)."
+    items = [{'nombre': nombre_item, 'cantidad': 20, 'precio_unitario': 12605}]
+    buf = generar_cotizacion_rojo(90, fecha, 'SECRETARIA REGIONAL MINISTERIAL DE BIENES NACIONALES XI REGION', '', items, '', intro=intro)
+    return send_file(buf, mimetype='application/pdf', as_attachment=False, download_name='debug.pdf')
+
 # ─────────────────────────────────────────────────────────────────────────────
 # EXTENSIÓN CHROME
 # ─────────────────────────────────────────────────────────────────────────────
