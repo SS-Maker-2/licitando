@@ -448,9 +448,9 @@ def pdf_proxy():
 
 
 def _extraer_docx(content: bytes) -> str:
-    """Extrae texto de un DOCX usando solo zipfile + lxml (sin python-docx)."""
+    """Extrae texto de un DOCX usando solo zipfile + xml.etree (sin python-docx ni lxml)."""
     import zipfile, io
-    from lxml import etree
+    import xml.etree.ElementTree as etree
     ns = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
     try:
         with zipfile.ZipFile(io.BytesIO(content)) as z:
