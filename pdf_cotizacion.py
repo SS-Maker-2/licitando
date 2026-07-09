@@ -594,7 +594,7 @@ def generar_cotizacion_rojo(numero, fecha, municipalidad, descripcion, items, ub
         [[Paragraph('TOTAL NETO', sTotLbl), Paragraph(fmt_clp(total_neto), sR)],
          [Paragraph('IVA (19%)', sTotLbl), Paragraph(fmt_clp(iva), sR)],
          [Paragraph('TOTAL OFERTA', sTotLblW), Paragraph(fmt_clp(total_fin), sValW)]],
-        colWidths=[4.9*cm, 4.9*cm]
+        colWidths=[4.8*cm, 4.8*cm]
     )
     tot_box.setStyle(TableStyle([
         ('BACKGROUND', (0,0), (-1,0), BLANCO),
