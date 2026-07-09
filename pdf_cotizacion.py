@@ -4,7 +4,7 @@ from reportlab.lib import colors
 from reportlab.lib.units import cm
 from reportlab.platypus import (SimpleDocTemplate, Table, TableStyle,
                                  Paragraph, Spacer, HRFlowable,
-                                 PageBreak, Image)
+                                 PageBreak, Image, Flowable)
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from io import BytesIO
@@ -461,6 +461,55 @@ def _pagina_rojo(c, doc):
     _banner_rojo(c, _SUBTITULOS_ROJO.get(pagina, ''))
     _footer_rojo(c)
 
+def _rounded_top_rect(c, x, y, w, h, r, color):
+    """Rectángulo con solo las esquinas superiores redondeadas (composición de rects + wedges)."""
+    c.saveState()
+    c.setFillColor(color)
+    c.setStrokeColor(color)
+    c.rect(x + r, y, w - 2*r, h, stroke=0, fill=1)
+    c.rect(x, y, r, h - r, stroke=0, fill=1)
+    c.rect(x + w - r, y, r, h - r, stroke=0, fill=1)
+    c.wedge(x, y + h - 2*r, x + 2*r, y + h, 90, 90, stroke=0, fill=1)
+    c.wedge(x + w - 2*r, y + h - 2*r, x + w, y + h, 0, 90, stroke=0, fill=1)
+    c.restoreState()
+
+class _RoundedHeaderRow(Flowable):
+    """Fila de encabezado con esquinas superiores redondeadas, dibujada a mano (Platypus Table no soporta esto)."""
+    def __init__(self, col_widths, labels, height=0.85*cm, radius=0.14*cm,
+                 bg=None, fg=None, font_size=7.2, aligns=None):
+        Flowable.__init__(self)
+        self.col_widths = col_widths
+        self.labels = labels
+        self.height = height
+        self.radius = radius
+        self.bg = bg or ROJO
+        self.fg = fg or BLANCO
+        self.font_size = font_size
+        self.aligns = aligns or (['left'] + ['center'] * (len(labels) - 1))
+        self.width = sum(col_widths)
+
+    def wrap(self, availWidth, availHeight):
+        return (self.width, self.height)
+
+    def draw(self):
+        c = self.canv
+        _rounded_top_rect(c, 0, 0, self.width, self.height, self.radius, self.bg)
+        c.setFillColor(self.fg)
+        c.setFont('Helvetica-Bold', self.font_size)
+        y_text = self.height/2 - self.font_size*0.35
+        cx = 0
+        pad = 8
+        for i, label in enumerate(self.labels):
+            cw = self.col_widths[i]
+            align = self.aligns[i]
+            if align == 'left':
+                c.drawString(cx + pad, y_text, label)
+            elif align == 'right':
+                c.drawRightString(cx + cw - pad, y_text, label)
+            else:
+                c.drawCentredString(cx + cw/2, y_text, label)
+            cx += cw
+
 def _titulo_seccion_rojo(story, texto):
     story.append(Paragraph(texto, _st('sTS', bold=True, size=14, textColor=ROJO)))
     story.append(Spacer(1, 0.08*cm))
@@ -535,12 +584,12 @@ def generar_cotizacion_rojo(numero, fecha, municipalidad, descripcion, items, ub
     story.append(Paragraph(texto_intro, sN))
     story.append(Spacer(1, 0.45*cm))
 
-    thead = [[
-        Paragraph('PRODUCTOS', sCBW),
-        Paragraph('CANT.', sCBW),
-        Paragraph('VALOR NETO UNITARIO', sCBW),
-        Paragraph('VALOR NETO TOTAL', sCBW),
-    ]]
+    col_w = [9*cm, 1.6*cm, 3.3*cm, 3.5*cm]
+    story.append(_RoundedHeaderRow(
+        col_w, ['PRODUCTOS', 'CANT.', 'VALOR NETO UNITARIO', 'VALOR NETO TOTAL'],
+        aligns=['left', 'center', 'center', 'center']
+    ))
+
     trows = []
     for it in items:
         cant = int(it.get('cantidad', 0))
@@ -552,21 +601,17 @@ def generar_cotizacion_rojo(numero, fecha, municipalidad, descripcion, items, ub
             Paragraph(fmt_clp(cant*pu), sRB),
         ])
 
-    tdata = thead + trows
-    tabla = Table(tdata, colWidths=[9*cm, 1.6*cm, 3.3*cm, 3.5*cm])
+    tabla = Table(trows, colWidths=col_w)
     ts = [
-        ('BACKGROUND', (0,0), (-1,0), ROJO),
         ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
-        ('TOPPADDING', (0,0), (-1,0), 7),
-        ('BOTTOMPADDING', (0,0), (-1,0), 7),
-        ('TOPPADDING', (0,1), (-1,-1), 8),
-        ('BOTTOMPADDING', (0,1), (-1,-1), 8),
+        ('TOPPADDING', (0,0), (-1,-1), 8),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 8),
         ('LEFTPADDING', (0,0), (-1,-1), 8),
         ('RIGHTPADDING', (0,0), (-1,-1), 8),
     ]
     for i in range(len(trows)):
         if i % 2 == 1:
-            ts.append(('BACKGROUND', (0, i+1), (-1, i+1), ROSA_CLARO))
+            ts.append(('BACKGROUND', (0, i), (-1, i), ROSA_CLARO))
     tabla.setStyle(TableStyle(ts))
     story.append(tabla)
     story.append(Spacer(1, 0.5*cm))
