@@ -353,6 +353,19 @@ def adjunto_preview():
 @require_auth
 def get_keywords():
     try:
+        _ensure_config_table()
+        db = get_db()
+        res = db.table('app_config').select('palabras_clave,palabras_excluir').eq('id', 1).execute()
+        if res.data:
+            row = res.data[0]
+            return jsonify({
+                'palabras_clave': row.get('palabras_clave') or [],
+                'palabras_excluir': row.get('palabras_excluir') or []
+            })
+    except Exception as e:
+        app.logger.error(f'Error leyendo keywords de Supabase: {e}')
+    # Fallback si Supabase no responde
+    try:
         with open('config.json', 'r', encoding='utf-8') as f:
             import json
             config = json.load(f)
@@ -368,17 +381,16 @@ def get_keywords():
 def save_keywords():
     if session.get('rol') != 'admin':
         return jsonify({'error': 'Sin permisos'}), 403
-    import json
     data = request.json or {}
     try:
-        with open('config.json', 'r', encoding='utf-8') as f:
-            config = json.load(f)
+        _ensure_config_table()
+        payload = {'id': 1}
         if 'palabras_clave' in data:
-            config['palabras_clave'] = data['palabras_clave']
+            payload['palabras_clave'] = data['palabras_clave']
         if 'palabras_excluir' in data:
-            config['palabras_excluir'] = data['palabras_excluir']
-        with open('config.json', 'w', encoding='utf-8') as f:
-            json.dump(config, f, ensure_ascii=False, indent=2)
+            payload['palabras_excluir'] = data['palabras_excluir']
+        db = get_admin_db()
+        db.table('app_config').upsert(payload).execute()
         return jsonify({'ok': True})
     except Exception as e:
         return jsonify({'error': str(e)}), 500
@@ -1060,6 +1072,48 @@ def extraer_precios():
         return jsonify({'items': items})
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
+def _ensure_config_table():
+    """Crea la tabla app_config (keywords compartidas web+worker) si no existe."""
+    try:
+        svc = SUPA_SERVICE_KEY
+        url = SUPA_URL
+        if not svc or not url:
+            return
+        import json as _json
+        seed_incluir = _json.dumps(
+            ['señaletica', 'señalética', 'señaleticas', 'señaléticas',
+             'letrero', 'letreros', 'señalizacion', 'señalización'],
+            ensure_ascii=False)
+        seed_excluir = _json.dumps(
+            ['software', 'capacitacion', 'consultoria', 'reloj', 'cuaderno',
+             'computador', 'notebook', 'impresora', 'farmacia', 'medicamento',
+             'alimento', 'aseo', 'limpieza', 'transporte escolar', 'combustible',
+             'compactador', 'compactadora'],
+            ensure_ascii=False)
+        sql = f"""
+        CREATE TABLE IF NOT EXISTS app_config (
+            id INTEGER PRIMARY KEY DEFAULT 1,
+            palabras_clave JSONB DEFAULT '[]'::jsonb,
+            palabras_excluir JSONB DEFAULT '[]'::jsonb,
+            updated_at TIMESTAMPTZ DEFAULT NOW()
+        );
+        ALTER TABLE app_config ENABLE ROW LEVEL SECURITY;
+        DROP POLICY IF EXISTS "service_role full access" ON app_config;
+        CREATE POLICY "service_role full access" ON app_config USING (true) WITH CHECK (true);
+        INSERT INTO app_config (id, palabras_clave, palabras_excluir)
+        VALUES (1, '{seed_incluir}'::jsonb, '{seed_excluir}'::jsonb)
+        ON CONFLICT (id) DO NOTHING;
+        """
+        requests.post(
+            f'{url}/rest/v1/rpc/exec_sql',
+            headers={'apikey': svc, 'Authorization': f'Bearer {svc}',
+                     'Content-Type': 'application/json'},
+            json={'sql': sql},
+            timeout=10
+        )
+    except Exception:
+        pass
 
 # ── Generador de PDF cotización ─────────────────────────────────────────────
 

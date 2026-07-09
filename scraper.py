@@ -38,6 +38,29 @@ def get_intervalo_dinamico():
     else:
         return 60 * 60
 
+def obtener_keywords_remotas(config):
+    """Lee palabras_clave/palabras_excluir desde Supabase (compartido con el panel web).
+    Si falla, usa las del config.json local como respaldo."""
+    try:
+        url = config.get('supabase_url')
+        key = config.get('supabase_key')
+        if url and key:
+            r = requests.get(
+                f'{url}/rest/v1/app_config',
+                params={'id': 'eq.1', 'select': 'palabras_clave,palabras_excluir'},
+                headers={'apikey': key, 'Authorization': f'Bearer {key}'},
+                timeout=10
+            )
+            if r.ok:
+                data = r.json()
+                if data:
+                    incluir = data[0].get('palabras_clave') or config.get('palabras_clave', [])
+                    excluir = data[0].get('palabras_excluir') or config.get('palabras_excluir', [])
+                    return incluir, excluir
+    except Exception as e:
+        logger.error(f"Error obteniendo keywords de Supabase: {e}")
+    return config.get('palabras_clave', []), config.get('palabras_excluir', [])
+
 def get_compras_agiles(palabras):
     """Obtiene Compras Ágiles publicadas hoy desde el buscador oficial"""
     try:
@@ -167,7 +190,9 @@ def run_monitor():
             # Re-leer config cada ciclo para capturar cambios del panel
             with open('config.json', 'r', encoding='utf-8') as f:
                 config = json.load(f)
-            palabras = config.get('palabras_clave', [])
+            palabras, palabras_excluir = obtener_keywords_remotas(config)
+            config['palabras_clave'] = palabras
+            config['palabras_excluir'] = palabras_excluir
             ahora = hora_chile()
             logger.info(f"Hora Chile: {ahora.strftime('%H:%M')} — Activo: {es_horario_activo()} — Keywords: {palabras}")
             if es_horario_activo():

@@ -4,6 +4,8 @@ logger = logging.getLogger(__name__)
 PALABRAS_INCLUIR = [
     "señaletica",
     "señalética",
+    "señaleticas",
+    "señaléticas",
     "letrero",
     "letreros",
     "señalizacion",
