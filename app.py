@@ -1187,23 +1187,6 @@ def cotizacion_pdf():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
-@app.route('/api/_debug_pdf_rojo')
-def _debug_pdf_rojo():
-    if request.args.get('t') != API_TICKET:
-        return jsonify({'error': 'no'}), 403
-    from datetime import date
-    MESES_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']
-    _hoy = date.today()
-    fecha = f'{_hoy.day:02d} de {MESES_ES[_hoy.month-1]} de {_hoy.year}'
-    items = [
-        {'nombre': 'Letrero CNC madera terciado 200x80cm 18mm de grosor', 'cantidad': 1, 'precio_unitario': 185000},
-        {'nombre': 'Placa informativa acrílico y madera 200x40cm 18mm de grosor', 'cantidad': 1, 'precio_unitario': 125000},
-        {'nombre': 'Letrero CNC madera terciado removible 180x40cm 15mm de grosor', 'cantidad': 1, 'precio_unitario': 95000},
-        {'nombre': 'Instalación de soporte y letreros (excavación, hormigonado pilares 6x6 de 3,20m, provisión e instalación de pilar y letreros)', 'cantidad': 1, 'precio_unitario': 166429},
-    ]
-    buf = generar_cotizacion_rojo(73, fecha, 'I. MUNICIPALIDAD DE CONCÓN', '', items, 'Región Metropolitana')
-    return send_file(buf, mimetype='application/pdf', as_attachment=False, download_name='debug.pdf')
-
 # ─────────────────────────────────────────────────────────────────────────────
 # EXTENSIÓN CHROME
 # ─────────────────────────────────────────────────────────────────────────────
