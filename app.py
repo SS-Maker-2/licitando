@@ -1165,7 +1165,10 @@ def cotizacion_pdf():
             pass
 
         from datetime import date
-        fecha     = data.get('fecha') or date.today().strftime('%d de %B de %Y')
+        MESES_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+                    'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+        _hoy = date.today()
+        fecha = data.get('fecha') or f'{_hoy.day:02d} de {MESES_ES[_hoy.month-1]} de {_hoy.year}'
         municipalidad = data.get('municipalidad', '')
         descripcion   = data.get('descripcion', '')
         items         = data.get('items', [])

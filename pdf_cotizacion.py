@@ -510,6 +510,53 @@ class _RoundedHeaderRow(Flowable):
                 c.drawCentredString(cx + cw/2, y_text, label)
             cx += cw
 
+def _rounded_rect_path(c, x, y, w, h, r):
+    """Path de rectángulo con las 4 esquinas redondeadas (para usar como máscara de recorte)."""
+    p = c.beginPath()
+    p.moveTo(x + r, y)
+    p.lineTo(x + w - r, y)
+    p.arcTo(x + w - 2*r, y, x + w, y + 2*r, startAng=270, extent=90)
+    p.lineTo(x + w, y + h - r)
+    p.arcTo(x + w - 2*r, y + h - 2*r, x + w, y + h, startAng=0, extent=90)
+    p.lineTo(x + r, y + h)
+    p.arcTo(x, y + h - 2*r, x + 2*r, y + h, startAng=90, extent=90)
+    p.lineTo(x, y + r)
+    p.arcTo(x, y, x + 2*r, y + 2*r, startAng=180, extent=90)
+    p.close()
+    return p
+
+class _RoundedCard(Flowable):
+    """Envuelve una Table (sin fondos propios) y le dibuja detrás bandas de color
+    recortadas a un rectángulo de 4 esquinas redondeadas — así toda la tarjeta
+    (aunque tenga varias franjas de color) queda con el mismo borde redondeado."""
+    def __init__(self, inner_table, bands, radius=0.16*cm):
+        Flowable.__init__(self)
+        self.inner_table = inner_table
+        self.bands = bands  # lista de (n_filas, color) de arriba hacia abajo
+        self.radius = radius
+
+    def wrap(self, availWidth, availHeight):
+        w, h = self.inner_table.wrap(availWidth, availHeight)
+        self.width, self.height = w, h
+        return (w, h)
+
+    def draw(self):
+        c = self.canv
+        row_heights = self.inner_table._rowHeights
+        c.saveState()
+        path = _rounded_rect_path(c, 0, 0, self.width, self.height, self.radius)
+        c.clipPath(path, stroke=0, fill=0)
+        y = self.height
+        idx = 0
+        for n_filas, color in self.bands:
+            band_h = sum(row_heights[idx:idx + n_filas])
+            c.setFillColor(color)
+            c.rect(0, y - band_h, self.width, band_h, stroke=0, fill=1)
+            y -= band_h
+            idx += n_filas
+        c.restoreState()
+        self.inner_table.drawOn(c, 0, 0)
+
 def _titulo_seccion_rojo(story, texto):
     story.append(Paragraph(texto, _st('sTS', bold=True, size=14, textColor=ROJO)))
     story.append(Spacer(1, 0.08*cm))
@@ -567,7 +614,6 @@ def generar_cotizacion_rojo(numero, fecha, municipalidad, descripcion, items, ub
         colWidths=[17.4*cm]
     )
     senor_box.setStyle(TableStyle([
-        ('BACKGROUND', (0,0), (-1,-1), ROSA_CLARO),
         ('LEFTPADDING', (0,0), (-1,-1), 10),
         ('RIGHTPADDING', (0,0), (-1,-1), 10),
         ('TOPPADDING', (0,0), (0,0), 7),
@@ -575,12 +621,16 @@ def generar_cotizacion_rojo(numero, fecha, municipalidad, descripcion, items, ub
         ('TOPPADDING', (0,1), (0,1), 1),
         ('BOTTOMPADDING', (0,1), (0,1), 7),
     ]))
-    story.append(senor_box)
+    story.append(_RoundedCard(senor_box, [(2, ROSA_CLARO)]))
     story.append(Spacer(1, 0.35*cm))
 
     intro_txt = (intro or INTRO_DEFAULT).strip().rstrip('.')
+    es_intro_default = intro_txt == INTRO_DEFAULT.strip().rstrip('.')
     nombres = ' · '.join(it.get('nombre', '') for it in items if it.get('nombre'))
-    texto_intro = f'<b>De nuestra consideración:</b> {intro_txt}: {nombres}.' if nombres else f'<b>De nuestra consideración:</b> {intro_txt}.'
+    if es_intro_default and nombres:
+        texto_intro = f'<b>De nuestra consideración:</b> {intro_txt}: {nombres}.'
+    else:
+        texto_intro = f'<b>De nuestra consideración:</b> {intro_txt}.'
     story.append(Paragraph(texto_intro, sN))
     story.append(Spacer(1, 0.45*cm))
 
@@ -626,7 +676,6 @@ def generar_cotizacion_rojo(numero, fecha, municipalidad, descripcion, items, ub
         colWidths=[7.6*cm]
     )
     plazo_box.setStyle(TableStyle([
-        ('BACKGROUND', (0,0), (-1,-1), ROSA_CLARO),
         ('LEFTPADDING', (0,0), (-1,-1), 10),
         ('RIGHTPADDING', (0,0), (-1,-1), 10),
         ('TOPPADDING', (0,0), (-1,-1), 1),
@@ -634,6 +683,7 @@ def generar_cotizacion_rojo(numero, fecha, municipalidad, descripcion, items, ub
         ('TOPPADDING', (0,0), (0,0), 8),
         ('BOTTOMPADDING', (0,-1), (0,-1), 8),
     ]))
+    plazo_card = _RoundedCard(plazo_box, [(6, ROSA_CLARO)])
 
     tot_box = Table(
         [[Paragraph('TOTAL NETO', sTotLbl), Paragraph(fmt_clp(total_neto), sR)],
@@ -642,17 +692,15 @@ def generar_cotizacion_rojo(numero, fecha, municipalidad, descripcion, items, ub
         colWidths=[4.8*cm, 4.8*cm]
     )
     tot_box.setStyle(TableStyle([
-        ('BACKGROUND', (0,0), (-1,0), BLANCO),
-        ('BACKGROUND', (0,1), (-1,1), ROSA_CLARO),
-        ('BACKGROUND', (0,2), (-1,2), ROJO),
         ('LEFTPADDING', (0,0), (-1,-1), 10),
         ('RIGHTPADDING', (0,0), (-1,-1), 10),
         ('TOPPADDING', (0,0), (-1,-1), 8),
         ('BOTTOMPADDING', (0,0), (-1,-1), 8),
         ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
     ]))
+    tot_card = _RoundedCard(tot_box, [(1, BLANCO), (1, ROSA_CLARO), (1, ROJO)])
 
-    combo = Table([[plazo_box, tot_box]], colWidths=[7.8*cm, 9.6*cm])
+    combo = Table([[plazo_card, tot_card]], colWidths=[7.8*cm, 9.6*cm])
     combo.setStyle(TableStyle([('VALIGN', (0,0), (-1,-1), 'TOP'), ('LEFTPADDING',(0,0),(-1,-1),0), ('RIGHTPADDING',(0,0),(-1,-1),0)]))
     story.append(combo)
 
@@ -690,34 +738,24 @@ def generar_cotizacion_rojo(numero, fecha, municipalidad, descripcion, items, ub
     E = EMPRESA
     _titulo_seccion_rojo(story, 'IDENTIFICACIÓN DEL PROPONENTE')
 
-    def barra_roja(texto):
-        t = Table([[Paragraph(texto, sTotLblW)]], colWidths=[17.4*cm])
-        t.setStyle(TableStyle([
-            ('BACKGROUND', (0,0), (-1,-1), ROJO),
-            ('LEFTPADDING', (0,0), (-1,-1), 10), ('RIGHTPADDING', (0,0), (-1,-1), 10),
-            ('TOPPADDING', (0,0), (-1,-1), 6), ('BOTTOMPADDING', (0,0), (-1,-1), 6),
-        ]))
-        return t
-
-    def caja_campos(pares):
-        rows = []
+    def tarjeta_datos(titulo, pares):
+        rows = [[Paragraph(titulo, sTotLblW)]]
         for lbl, val in pares:
             rows.append([Paragraph(lbl, sLbl)])
             rows.append([Paragraph(val or '—', sVal)])
         t = Table(rows, colWidths=[17.4*cm])
         style = [
-            ('BACKGROUND', (0,0), (-1,-1), ROSA_CLARO),
             ('LEFTPADDING', (0,0), (-1,-1), 10), ('RIGHTPADDING', (0,0), (-1,-1), 10),
             ('TOPPADDING', (0,0), (-1,-1), 0), ('BOTTOMPADDING', (0,0), (-1,-1), 1),
+            ('TOPPADDING', (0,0), (0,0), 6), ('BOTTOMPADDING', (0,0), (0,0), 6),
         ]
-        for i in range(0, len(rows), 2):
+        for i in range(1, len(rows), 2):
             style.append(('TOPPADDING', (0,i), (0,i), 7))
         style.append(('BOTTOMPADDING', (0, len(rows)-1), (0, len(rows)-1), 7))
         t.setStyle(TableStyle(style))
-        return t
+        return _RoundedCard(t, [(1, ROJO), (len(rows) - 1, ROSA_CLARO)])
 
-    story.append(barra_roja('DATOS DEL OFERENTE'))
-    story.append(caja_campos([
+    story.append(tarjeta_datos('DATOS DEL OFERENTE', [
         ('NOMBRE DEL OFERENTE (RAZÓN SOCIAL)', E['nombre']),
         ('R.U.T.', E['rut']),
         ('DIRECCIÓN', 'CHAMIZA # 8790'),
@@ -727,8 +765,7 @@ def generar_cotizacion_rojo(numero, fecha, municipalidad, descripcion, items, ub
     ]))
     story.append(Spacer(1, 0.4*cm))
 
-    story.append(barra_roja('DATOS BANCARIOS'))
-    story.append(caja_campos([
+    story.append(tarjeta_datos('DATOS BANCARIOS', [
         ('BANCO', E['banco']),
         ('N° DE CUENTA', E['cuenta']),
         ('TIPO DE CUENTA', E['tipo_cuenta']),
