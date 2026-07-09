@@ -660,7 +660,7 @@ def generar_cotizacion_rojo(numero, fecha, municipalidad, descripcion, items, ub
         ('RIGHTPADDING', (0,0), (-1,-1), 8),
     ]
     for i in range(len(trows)):
-        if i % 2 == 1:
+        if i % 2 == 0:
             ts.append(('BACKGROUND', (0, i), (-1, i), ROSA_CLARO))
     tabla.setStyle(TableStyle(ts))
     story.append(tabla)
