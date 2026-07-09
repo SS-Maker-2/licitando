@@ -375,3 +375,341 @@ def generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicaci
     doc.build(story, onFirstPage=_marca_agua, onLaterPages=_borde)
     buf.seek(0)
     return buf
+
+# ═════════════════════════════════════════════════════════════════════════
+# MODELO 2 — "ROJO VIAL" (replica cotizacion_modelo3_rojo_vial.pdf)
+# ═════════════════════════════════════════════════════════════════════════
+
+ROJO        = colors.HexColor('#A6192E')
+ROJO_OSC    = colors.HexColor('#7D1128')
+ROSA_CLARO  = colors.HexColor('#FBEAEC')
+GRIS_LBL    = colors.HexColor('#999999')
+GRIS_TXT    = colors.HexColor('#595959')
+GRIS_LINEA  = colors.HexColor('#CCCCCC')
+
+PAGE_W, PAGE_H = A4
+BANNER_H = 2.5 * cm
+
+_SUBTITULOS_ROJO = {
+    1: 'Cotización · Señalética y Rotulación',
+    2: 'Portafolio de trabajos',
+    3: 'Identificación del proponente',
+}
+
+def _banner_rojo(c, subtitulo):
+    c.saveState()
+    c.setFillColor(ROJO)
+    c.rect(0, PAGE_H - BANNER_H, PAGE_W, BANNER_H, stroke=0, fill=1)
+
+    cut_x1, cut_x2 = 10.8 * cm, 12.6 * cm
+    p = c.beginPath()
+    p.moveTo(cut_x1, PAGE_H)
+    p.lineTo(PAGE_W, PAGE_H)
+    p.lineTo(PAGE_W, PAGE_H - BANNER_H)
+    p.lineTo(cut_x2, PAGE_H - BANNER_H)
+    p.close()
+    c.setFillColor(BLANCO)
+    c.drawPath(p, stroke=0, fill=1)
+
+    accent_w = 0.3 * cm
+    p2 = c.beginPath()
+    p2.moveTo(cut_x1 - accent_w, PAGE_H)
+    p2.lineTo(cut_x1, PAGE_H)
+    p2.lineTo(cut_x2, PAGE_H - BANNER_H)
+    p2.lineTo(cut_x2 - accent_w, PAGE_H - BANNER_H)
+    p2.close()
+    c.setFillColor(ROJO_OSC)
+    c.drawPath(p2, stroke=0, fill=1)
+
+    if os.path.exists(IMG_WM):
+        c.saveState()
+        c.setFillAlpha(0.55)
+        c.drawImage(IMG_WM, PAGE_W - 6.8*cm, PAGE_H - BANNER_H - 0.2*cm,
+                    width=6*cm, height=6*cm, preserveAspectRatio=True, mask='auto')
+        c.restoreState()
+
+    if os.path.exists(IMG_PARE):
+        s = 1.5 * cm
+        c.drawImage(IMG_PARE, PAGE_W - 2.5*cm, PAGE_H - BANNER_H/2 - s/2,
+                    width=s, height=s, preserveAspectRatio=True, mask='auto')
+
+    c.setFillColor(BLANCO)
+    c.setFont('Helvetica-Bold', 15)
+    c.drawString(1.3*cm, PAGE_H - 1.05*cm, 'SERVICIOS PUBLICITARIOS')
+    c.drawString(1.3*cm, PAGE_H - 1.6*cm, 'Y ESTRUCTURAS METALICAS')
+    c.setFont('Helvetica', 8.5)
+    c.drawString(1.3*cm, PAGE_H - 2.1*cm, subtitulo)
+    c.restoreState()
+
+def _footer_rojo(c):
+    c.saveState()
+    y = 1.5 * cm
+    c.setStrokeColor(GRIS_LINEA)
+    c.setLineWidth(0.5)
+    c.line(1.8*cm, y, PAGE_W - 1.8*cm, y)
+    E = EMPRESA
+    c.setFillColor(GRIS_TXT)
+    c.setFont('Helvetica-Bold', 7)
+    c.drawCentredString(PAGE_W/2, y - 0.35*cm, E['nombre'])
+    c.setFont('Helvetica', 7)
+    c.drawCentredString(PAGE_W/2, y - 0.65*cm, f"RUT {E['rut']}  ·  {E['direccion']}")
+    c.drawCentredString(PAGE_W/2, y - 0.95*cm, f"FONO: {E['fono']}  ·  GMAIL: {E['email']}")
+    c.restoreState()
+
+def _pagina_rojo(c, doc):
+    pagina = c.getPageNumber()
+    _banner_rojo(c, _SUBTITULOS_ROJO.get(pagina, ''))
+    _footer_rojo(c)
+
+def _titulo_seccion_rojo(story, texto):
+    story.append(Paragraph(texto, _st('sTS', bold=True, size=14, textColor=ROJO)))
+    story.append(Spacer(1, 0.08*cm))
+    bar = Table([['']], colWidths=[3*cm], rowHeights=[0.09*cm])
+    bar.setStyle(TableStyle([('BACKGROUND', (0,0), (-1,-1), ROJO)]))
+    story.append(bar)
+    story.append(Spacer(1, 0.4*cm))
+
+def generar_cotizacion_rojo(numero, fecha, municipalidad, descripcion, items, ubicacion, intro=None):
+    """Genera el PDF modelo 'rojo vial' (3 páginas), replicando cotizacion_modelo3_rojo_vial.pdf."""
+    buf = BytesIO()
+    doc = SimpleDocTemplate(
+        buf, pagesize=A4,
+        leftMargin=1.8*cm, rightMargin=1.8*cm,
+        topMargin=BANNER_H + 0.7*cm, bottomMargin=2.3*cm
+    )
+
+    sTituloCot = _st('sTC', bold=True, size=16, textColor=ROJO)
+    sFecha     = _st('sFe', size=9, align=TA_RIGHT, textColor=GRIS_TXT)
+    sSenorLbl  = _st('sSL', size=7.5, textColor=GRIS_LBL)
+    sSenorVal  = _st('sSV', bold=True, size=11)
+    sN         = _st('sN2')
+    sCBW       = _st('sCBW', bold=True, size=8, align=TA_CENTER, textColor=BLANCO)
+    sC         = _st('sC2', align=TA_CENTER, size=9)
+    sR         = _st('sR2', align=TA_RIGHT, size=9)
+    sRB        = _st('sRB2', bold=True, align=TA_RIGHT, size=9)
+    sLbl       = _st('sLb', size=7.5, textColor=GRIS_LBL)
+    sVal       = _st('sVa', bold=True, size=9.5)
+    sValW      = _st('sVaW', bold=True, size=9.5, textColor=BLANCO)
+    sLblW      = _st('sLbW', size=7.5, textColor=colors.HexColor('#FFE5E9'))
+    sTotLbl    = _st('sTL', bold=True, size=9)
+    sTotLblW   = _st('sTLW', bold=True, size=9.5, textColor=BLANCO)
+    sGray      = _st('sGr', size=8.5, textColor=GRIS_TXT)
+    sCap       = _st('sCap', font='Helvetica-Oblique', size=8, textColor=GRIS_TXT)
+
+    total_neto = sum(int(i.get('cantidad', 0)) * int(i.get('precio_unitario', 0)) for i in items)
+    iva = round(total_neto * 0.19)
+    total_fin = total_neto + iva
+
+    story = []
+
+    # ══════════════════════ PÁGINA 1 — COTIZACIÓN ══════════════════════
+    tit_row = Table(
+        [[Paragraph(f'COTIZACIÓN N.° {numero:04d}', sTituloCot),
+          Paragraph(f'Santiago, {fecha}', sFecha)]],
+        colWidths=[9.4*cm, 8*cm]
+    )
+    tit_row.setStyle(TableStyle([('VALIGN', (0,0), (-1,-1), 'BOTTOM')]))
+    story.append(tit_row)
+    story.append(Spacer(1, 0.4*cm))
+
+    senor_box = Table(
+        [[Paragraph('SEÑOR(ES)', sSenorLbl)],
+         [Paragraph(municipalidad or '—', sSenorVal)]],
+        colWidths=[17.4*cm]
+    )
+    senor_box.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,-1), ROSA_CLARO),
+        ('LEFTPADDING', (0,0), (-1,-1), 10),
+        ('RIGHTPADDING', (0,0), (-1,-1), 10),
+        ('TOPPADDING', (0,0), (0,0), 7),
+        ('BOTTOMPADDING', (0,0), (0,0), 1),
+        ('TOPPADDING', (0,1), (0,1), 1),
+        ('BOTTOMPADDING', (0,1), (0,1), 7),
+    ]))
+    story.append(senor_box)
+    story.append(Spacer(1, 0.35*cm))
+
+    intro_txt = (intro or INTRO_DEFAULT).strip().rstrip('.')
+    nombres = ' · '.join(it.get('nombre', '') for it in items if it.get('nombre'))
+    texto_intro = f'<b>De nuestra consideración:</b> {intro_txt}: {nombres}.' if nombres else f'<b>De nuestra consideración:</b> {intro_txt}.'
+    story.append(Paragraph(texto_intro, sN))
+    story.append(Spacer(1, 0.45*cm))
+
+    thead = [[
+        Paragraph('PRODUCTOS', sCBW),
+        Paragraph('CANT.', sCBW),
+        Paragraph('VALOR NETO UNITARIO', sCBW),
+        Paragraph('VALOR NETO TOTAL', sCBW),
+    ]]
+    trows = []
+    for it in items:
+        cant = int(it.get('cantidad', 0))
+        pu = int(it.get('precio_unitario', 0))
+        trows.append([
+            Paragraph(it.get('nombre', ''), sN),
+            Paragraph(str(cant), sC),
+            Paragraph(fmt_clp(pu), sR),
+            Paragraph(fmt_clp(cant*pu), sRB),
+        ])
+
+    tdata = thead + trows
+    tabla = Table(tdata, colWidths=[9*cm, 1.6*cm, 3.3*cm, 3.5*cm])
+    ts = [
+        ('BACKGROUND', (0,0), (-1,0), ROJO),
+        ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+        ('TOPPADDING', (0,0), (-1,0), 7),
+        ('BOTTOMPADDING', (0,0), (-1,0), 7),
+        ('TOPPADDING', (0,1), (-1,-1), 8),
+        ('BOTTOMPADDING', (0,1), (-1,-1), 8),
+        ('LEFTPADDING', (0,0), (-1,-1), 8),
+        ('RIGHTPADDING', (0,0), (-1,-1), 8),
+    ]
+    for i in range(len(trows)):
+        if i % 2 == 1:
+            ts.append(('BACKGROUND', (0, i+1), (-1, i+1), ROSA_CLARO))
+    tabla.setStyle(TableStyle(ts))
+    story.append(tabla)
+    story.append(Spacer(1, 0.5*cm))
+
+    plazo_box = Table(
+        [[Paragraph('PLAZO DE ENTREGA', sLbl)],
+         [Paragraph('5 días hábiles', sVal)],
+         [Paragraph('VALIDEZ DE LA OFERTA', sLbl)],
+         [Paragraph('20 días', sVal)],
+         [Paragraph('GARANTÍA', sLbl)],
+         [Paragraph('12 meses', sVal)]],
+        colWidths=[7.6*cm]
+    )
+    plazo_box.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,-1), ROSA_CLARO),
+        ('LEFTPADDING', (0,0), (-1,-1), 10),
+        ('RIGHTPADDING', (0,0), (-1,-1), 10),
+        ('TOPPADDING', (0,0), (-1,-1), 1),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 1),
+        ('TOPPADDING', (0,0), (0,0), 8),
+        ('BOTTOMPADDING', (0,-1), (0,-1), 8),
+    ]))
+
+    tot_box = Table(
+        [[Paragraph('TOTAL NETO', sTotLbl), Paragraph(fmt_clp(total_neto), sR)],
+         [Paragraph('IVA (19%)', sTotLbl), Paragraph(fmt_clp(iva), sR)],
+         [Paragraph('TOTAL OFERTA', sTotLblW), Paragraph(fmt_clp(total_fin), sValW)]],
+        colWidths=[4.9*cm, 4.9*cm]
+    )
+    tot_box.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,0), BLANCO),
+        ('BACKGROUND', (0,1), (-1,1), ROSA_CLARO),
+        ('BACKGROUND', (0,2), (-1,2), ROJO),
+        ('LEFTPADDING', (0,0), (-1,-1), 10),
+        ('RIGHTPADDING', (0,0), (-1,-1), 10),
+        ('TOPPADDING', (0,0), (-1,-1), 8),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 8),
+        ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+    ]))
+
+    combo = Table([[plazo_box, tot_box]], colWidths=[7.8*cm, 9.6*cm])
+    combo.setStyle(TableStyle([('VALIGN', (0,0), (-1,-1), 'TOP'), ('LEFTPADDING',(0,0),(-1,-1),0), ('RIGHTPADDING',(0,0),(-1,-1),0)]))
+    story.append(combo)
+
+    # ══════════════════════ PÁGINA 2 — PORTAFOLIO ══════════════════════
+    story.append(PageBreak())
+    _titulo_seccion_rojo(story, 'TRABAJOS REALIZADOS')
+    story.append(Paragraph('Señalética vial, letreros corporativos y estructuras instaladas para municipalidades y empresas.', sGray))
+    story.append(Spacer(1, 0.5*cm))
+
+    def foto_cell(path, caption):
+        img = Image(path, width=7.6*cm, height=6.4*cm) if os.path.exists(path) else Spacer(1, 6.4*cm)
+        t = Table([[img], [Paragraph(caption, sCap)]], colWidths=[7.6*cm])
+        t.setStyle(TableStyle([
+            ('TOPPADDING', (0,0), (-1,-1), 3), ('BOTTOMPADDING', (0,0), (-1,-1), 3),
+            ('LEFTPADDING', (0,0), (-1,-1), 0), ('RIGHTPADDING', (0,0), (-1,-1), 0),
+        ]))
+        return t
+
+    fotos = [
+        foto_cell(IMG_F1, 'Señalética direccional'),
+        foto_cell(IMG_F2, 'Señales viales PARE'),
+        foto_cell(IMG_F3, 'Tótem Dirección de Tránsito'),
+        foto_cell(IMG_F4, 'Letrero luminoso Farmacia Municipal'),
+    ]
+    grid = Table([[fotos[0], fotos[1]], [fotos[2], fotos[3]]], colWidths=[8.4*cm, 8.4*cm])
+    grid.setStyle(TableStyle([
+        ('VALIGN', (0,0), (-1,-1), 'TOP'),
+        ('TOPPADDING', (0,0), (-1,-1), 8), ('BOTTOMPADDING', (0,0), (-1,-1), 8),
+        ('LEFTPADDING', (0,0), (-1,-1), 4), ('RIGHTPADDING', (0,0), (-1,-1), 4),
+    ]))
+    story.append(grid)
+
+    # ══════════════════════ PÁGINA 3 — IDENTIFICACIÓN ══════════════════════
+    story.append(PageBreak())
+    E = EMPRESA
+    _titulo_seccion_rojo(story, 'IDENTIFICACIÓN DEL PROPONENTE')
+
+    def barra_roja(texto):
+        t = Table([[Paragraph(texto, sTotLblW)]], colWidths=[17.4*cm])
+        t.setStyle(TableStyle([
+            ('BACKGROUND', (0,0), (-1,-1), ROJO),
+            ('LEFTPADDING', (0,0), (-1,-1), 10), ('RIGHTPADDING', (0,0), (-1,-1), 10),
+            ('TOPPADDING', (0,0), (-1,-1), 6), ('BOTTOMPADDING', (0,0), (-1,-1), 6),
+        ]))
+        return t
+
+    def caja_campos(pares):
+        rows = []
+        for lbl, val in pares:
+            rows.append([Paragraph(lbl, sLbl)])
+            rows.append([Paragraph(val or '—', sVal)])
+        t = Table(rows, colWidths=[17.4*cm])
+        style = [
+            ('BACKGROUND', (0,0), (-1,-1), ROSA_CLARO),
+            ('LEFTPADDING', (0,0), (-1,-1), 10), ('RIGHTPADDING', (0,0), (-1,-1), 10),
+            ('TOPPADDING', (0,0), (-1,-1), 0), ('BOTTOMPADDING', (0,0), (-1,-1), 1),
+        ]
+        for i in range(0, len(rows), 2):
+            style.append(('TOPPADDING', (0,i), (0,i), 7))
+        style.append(('BOTTOMPADDING', (0, len(rows)-1), (0, len(rows)-1), 7))
+        t.setStyle(TableStyle(style))
+        return t
+
+    story.append(barra_roja('DATOS DEL OFERENTE'))
+    story.append(caja_campos([
+        ('NOMBRE DEL OFERENTE (RAZÓN SOCIAL)', E['nombre']),
+        ('R.U.T.', E['rut']),
+        ('DIRECCIÓN', 'CHAMIZA # 8790'),
+        ('COMUNA', 'LA GRANJA'),
+        ('CIUDAD', 'SANTIAGO'),
+        ('TELÉFONO', '945442930 / 225431249'),
+    ]))
+    story.append(Spacer(1, 0.4*cm))
+
+    story.append(barra_roja('DATOS BANCARIOS'))
+    story.append(caja_campos([
+        ('BANCO', E['banco']),
+        ('N° DE CUENTA', E['cuenta']),
+        ('TIPO DE CUENTA', E['tipo_cuenta']),
+        ('CORREO ELECTRÓNICO', E['email']),
+    ]))
+    story.append(Spacer(1, 1.4*cm))
+
+    sNm = _st('sNm2', size=10, align=TA_CENTER)
+    sRut = _st('sRut2', size=9, align=TA_CENTER)
+    sFL = _st('sFL3', bold=True, size=10, align=TA_CENTER)
+    firma_img = Image(IMG_FIRMA, width=5*cm, height=2.8*cm) if os.path.exists(IMG_FIRMA) else Spacer(1, 2.8*cm)
+    firma_tbl = Table(
+        [[firma_img],
+         [Paragraph(E['representante'], sNm)],
+         [HRFlowable(width='80%', thickness=0.5, color=NEGRO)],
+         [Paragraph(E['rut_rep'], sRut)],
+         [Paragraph('<b>FIRMA REPRESENTANTE LEGAL</b>', sFL)]],
+        colWidths=[17.4*cm]
+    )
+    firma_tbl.setStyle(TableStyle([
+        ('ALIGN', (0,0), (-1,-1), 'CENTER'),
+        ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+        ('TOPPADDING', (0,0), (-1,-1), 2), ('BOTTOMPADDING', (0,0), (-1,-1), 2),
+    ]))
+    story.append(firma_tbl)
+
+    doc.build(story, onFirstPage=_pagina_rojo, onLaterPages=_pagina_rojo)
+    buf.seek(0)
+    return buf

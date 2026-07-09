@@ -458,6 +458,7 @@ async function abrirPostPanel(lic, itemsOverride){
   document.getElementById('post-overlay').style.display='block';
   document.getElementById('post-items-list').innerHTML='';
   document.getElementById('post-docs-list').innerHTML='';
+  var postPl=document.getElementById('post-plantilla-pdf');if(postPl)postPl.value=localStorage.getItem('pdf_plantilla')||'clasica';
 
   // Restaurar campos generales desde localStorage
   var saved=JSON.parse(localStorage.getItem('post_meta_'+lic.codigo)||'{}');
@@ -624,7 +625,8 @@ async function generarPDFPost(){
       cotizador:meta.cotizador,
       fecha_vigencia:meta.fvigencia,
       fecha_limite:meta.flimite,
-      despacho:despacho
+      despacho:despacho,
+      plantilla:localStorage.getItem('pdf_plantilla')||'clasica'
     };
     var r=await fetch('/api/cotizacion-pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     if(!r.ok){toast('Error generando PDF','red');return;}
@@ -697,6 +699,7 @@ async function descargarPDF(){
   renderPdfItems();
   // Si hay borrador guardado, sobreescribir con esos datos
   cargarBorradorPDF();
+  var pdfPl=document.getElementById('pdf-modal-plantilla');if(pdfPl)pdfPl.value=localStorage.getItem('pdf_plantilla')||'clasica';
   document.getElementById('modal-pdf').style.display='flex';
 }
 
@@ -809,7 +812,8 @@ async function generarPDFDesdeModal(){
     municipalidad:municipalidad,
     descripcion:descripcion,
     items:_pdfItems.filter(function(it){return it.nombre.trim();}),
-    ubicacion:ubicacion
+    ubicacion:ubicacion,
+    plantilla:localStorage.getItem('pdf_plantilla')||'clasica'
   };
   try{
     var r=await fetch('/api/cotizacion-pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});

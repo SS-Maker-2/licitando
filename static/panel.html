@@ -358,7 +358,11 @@
     </div>
     <div class="cot-footer">
       <button class="btn-guardar-cot" onclick="guardarBorradorPDF()" style="gap:.4rem;display:flex;align-items:center">💾 Guardar borrador</button>
-      <div style="display:flex;gap:.75rem">
+      <div style="display:flex;gap:.75rem;align-items:center">
+        <select id="pdf-modal-plantilla" onchange="localStorage.setItem('pdf_plantilla',this.value)" style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:.4rem .5rem;font-size:.7rem;font-family:inherit;color:var(--text2)" title="Modelo de PDF">
+          <option value="clasica">Modelo clásico</option>
+          <option value="rojo">Modelo rojo vial</option>
+        </select>
         <button class="btn-guardar-cot" onclick="cerrarModalPDF()">Cancelar</button>
         <button class="btn-postular" style="background:var(--blue)" onclick="generarPDFDesdeModal()">↓ Generar PDF</button>
       </div>
@@ -443,6 +447,10 @@
 
   <div style="padding:.8rem 1.2rem;border-top:1px solid var(--border);display:flex;gap:.5rem;align-items:center;flex-shrink:0;background:var(--bg2)">
     <button onclick="guardarBorradorPost()" style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:.45rem .85rem;font-size:.72rem;cursor:pointer;font-family:inherit;color:var(--text2);white-space:nowrap">💾 Guardar</button>
+    <select id="post-plantilla-pdf" onchange="localStorage.setItem('pdf_plantilla',this.value)" style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:.4rem .5rem;font-size:.7rem;font-family:inherit;color:var(--text2)" title="Modelo de PDF">
+      <option value="clasica">Modelo clásico</option>
+      <option value="rojo">Modelo rojo vial</option>
+    </select>
     <button onclick="generarPDFPost()" style="background:var(--bg3);border:1px solid rgba(37,99,235,.35);border-radius:8px;padding:.45rem .85rem;font-size:.72rem;cursor:pointer;font-family:inherit;color:var(--blue);white-space:nowrap">↓ PDF</button>
     <div style="flex:1"></div>
     <button onclick="postularEnMP()" id="post-btn-mp" style="background:var(--bg3);border:1px solid rgba(37,99,235,.4);border-radius:8px;padding:.45rem .9rem;font-size:.72rem;font-weight:600;cursor:pointer;font-family:inherit;color:var(--blue);white-space:nowrap">⚡ Solo MP</button>
@@ -532,6 +540,6 @@
   </div>
 </div>
 
-<script src="/static/panel.js?v=20260709"></script>
+<script src="/static/panel.js?v=20260709b"></script>
 </body>
 </html>

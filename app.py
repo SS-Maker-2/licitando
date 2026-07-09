@@ -6,7 +6,7 @@ from flask import Flask, request, jsonify, send_from_directory, session, Respons
 from werkzeug.middleware.proxy_fix import ProxyFix
 from supabase import create_client
 from functools import wraps
-from pdf_cotizacion import generar_cotizacion
+from pdf_cotizacion import generar_cotizacion, generar_cotizacion_rojo
 
 # Cola en memoria para cotizaciones pendientes (user_id → datos)
 _ext_queue = {}
@@ -1117,8 +1117,10 @@ def cotizacion_pdf():
         items         = data.get('items', [])
         ubicacion     = data.get('ubicacion', '')
         intro         = data.get('intro', '')
+        plantilla     = data.get('plantilla', 'clasica')
 
-        buf = generar_cotizacion(numero, fecha, municipalidad, descripcion, items, ubicacion, intro=intro)
+        gen = generar_cotizacion_rojo if plantilla == 'rojo' else generar_cotizacion
+        buf = gen(numero, fecha, municipalidad, descripcion, items, ubicacion, intro=intro)
         return send_file(
             buf,
             mimetype='application/pdf',
