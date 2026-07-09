@@ -94,12 +94,16 @@
  <button class="btn p" onclick="setF('todas',this)" id="f-todas">Todas</button>
  <button class="btn" onclick="setF('relevantes',this)" id="f-rel">Relevantes</button>
  <button class="btn" onclick="setF('agil',this)" id="f-agil">Compra Ágil</button>
- <select class="fil-sel" id="f-dia" onchange="renderLics()">
+ <select class="fil-sel" id="f-dia" onchange="toggleFDiaRango();renderLics()">
  <option value="">Todos los días</option>
  <option value="0">Hoy</option>
  <option value="1">Ayer</option>
  <option value="7">Últimos 7 días</option>
+ <option value="custom">Rango de fechas...</option>
  </select>
+ <input type="date" id="f-dia-desde" onchange="renderLics()" style="display:none;background:var(--bg3);border:1px solid var(--border2);border-radius:7px;padding:0.35rem 0.5rem;color:var(--text);font-family:var(--body);font-size:0.75rem">
+ <span id="f-dia-sep" style="display:none;color:var(--text3);font-size:0.75rem">al</span>
+ <input type="date" id="f-dia-hasta" onchange="renderLics()" style="display:none;background:var(--bg3);border:1px solid var(--border2);border-radius:7px;padding:0.35rem 0.5rem;color:var(--text);font-family:var(--body);font-size:0.75rem">
  </div>
  <div class="li-header"><div>Oportunidad / ID</div><div>Organismo</div><div>Monto</div><div>Cierre</div></div>
  <div class="ll" id="lista-lics"><div style="padding:2rem;text-align:center"><div class="spinner"></div></div></div>
@@ -527,6 +531,6 @@
   </div>
 </div>
 
-<script src="/static/panel.js?v=20260707d"></script>
+<script src="/static/panel.js?v=20260708"></script>
 </body>
 </html>

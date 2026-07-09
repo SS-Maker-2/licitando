@@ -91,6 +91,12 @@ function topSearch(val){
   ir('licitaciones',document.getElementById('nav-licitaciones'));
   renderLics();
 }
+function toggleFDiaRango(){
+  const esRango=document.getElementById('f-dia').value==='custom';
+  ['f-dia-desde','f-dia-sep','f-dia-hasta'].forEach(function(id){
+    const el=document.getElementById(id);if(el)el.style.display=esRango?(id==='f-dia-sep'?'inline':'inline-block'):'none';
+  });
+}
 function renderLics(){
   const q=document.getElementById('search-input').value.toLowerCase();
   const dia=document.getElementById('f-dia').value;
@@ -98,7 +104,13 @@ function renderLics(){
   if(q)lics=lics.filter(l=>(l.nombre||'').toLowerCase().includes(q)||(l.organismo||'').toLowerCase().includes(q)||(l.codigo||'').toLowerCase().includes(q));
   if(filtro==='relevantes')lics=lics.filter(l=>l.es_relevante);
   if(filtro==='agil')lics=lics.filter(l=>(l.tipo||'').includes('agil'));
-  if(dia!==''){const ahora=new Date();const dNum=parseInt(dia);lics=lics.filter(l=>{if(!l.fecha_scraping)return false;const fs=new Date(l.fecha_scraping);const diffDias=(ahora-fs)/(864e5);if(dNum===0)return diffDias<1;if(dNum===1)return diffDias>=1&&diffDias<2;return diffDias<dNum;});}
+  if(dia==='custom'){
+    const desdeV=document.getElementById('f-dia-desde').value;
+    const hastaV=document.getElementById('f-dia-hasta').value;
+    const desde=desdeV?new Date(desdeV+'T00:00:00'):null;
+    const hasta=hastaV?new Date(hastaV+'T23:59:59'):null;
+    lics=lics.filter(l=>{if(!l.fecha_scraping)return false;const fs=new Date(l.fecha_scraping);if(desde&&fs<desde)return false;if(hasta&&fs>hasta)return false;return true;});
+  }else if(dia!==''){const ahora=new Date();const dNum=parseInt(dia);lics=lics.filter(l=>{if(!l.fecha_scraping)return false;const fs=new Date(l.fecha_scraping);const diffDias=(ahora-fs)/(864e5);if(dNum===0)return diffDias<1;if(dNum===1)return diffDias>=1&&diffDias<2;return diffDias<dNum;});}
   document.getElementById('lista-lics').innerHTML=lics.length?lics.map(lic).join(''):empty('Sin resultados');
 }
 function renderNuevas(){const hoy=new Date();hoy.setHours(0,0,0,0);const lics=allLics.filter(l=>new Date(l.fecha_scraping)>=hoy);document.getElementById('lista-nuevas').innerHTML=lics.length?lics.map(lic).join(''):empty('Sin licitaciones nuevas hoy');}
