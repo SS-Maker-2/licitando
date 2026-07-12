@@ -13,6 +13,71 @@ logger = logging.getLogger(__name__)
 CHILE_TZ = timezone(timedelta(hours=-3))
 API_BASE = "https://api.buscador.mercadopublico.cl/compra-agil"
 
+# Mercado Público no entrega la región ni en la búsqueda ni en la ficha detallada.
+# Se infiere desde el nombre de la comuna (dirección de entrega / organismo).
+REGIONES_NUM = {
+    'i': 'Tarapacá', 'ii': 'Antofagasta', 'iii': 'Atacama', 'iv': 'Coquimbo',
+    'v': 'Valparaíso', 'vi': "O'Higgins", 'vii': 'Maule', 'viii': 'Biobío',
+    'ix': 'La Araucanía', 'x': 'Los Lagos', 'xi': 'Aysén', 'xii': 'Magallanes',
+    'xiv': 'Los Ríos', 'xv': 'Arica y Parinacota', 'xvi': 'Ñuble',
+}
+COMUNA_REGION = {
+    'arica':'Arica y Parinacota','camarones':'Arica y Parinacota','putre':'Arica y Parinacota','general lagos':'Arica y Parinacota',
+    'iquique':'Tarapacá','alto hospicio':'Tarapacá','pozo almonte':'Tarapacá','camina':'Tarapacá','colchane':'Tarapacá','huara':'Tarapacá','pica':'Tarapacá',
+    'antofagasta':'Antofagasta','mejillones':'Antofagasta','sierra gorda':'Antofagasta','taltal':'Antofagasta','calama':'Antofagasta','ollague':'Antofagasta','san pedro de atacama':'Antofagasta','tocopilla':'Antofagasta','maria elena':'Antofagasta',
+    'copiapo':'Atacama','caldera':'Atacama','tierra amarilla':'Atacama','chanaral':'Atacama','diego de almagro':'Atacama','vallenar':'Atacama','alto del carmen':'Atacama','freirina':'Atacama','huasco':'Atacama',
+    'la serena':'Coquimbo','coquimbo':'Coquimbo','andacollo':'Coquimbo','la higuera':'Coquimbo','paihuano':'Coquimbo','vicuna':'Coquimbo','illapel':'Coquimbo','canela':'Coquimbo','los vilos':'Coquimbo','salamanca':'Coquimbo','ovalle':'Coquimbo','combarbala':'Coquimbo','monte patria':'Coquimbo','punitaqui':'Coquimbo','rio hurtado':'Coquimbo',
+    'valparaiso':'Valparaíso','vina del mar':'Valparaíso','concon':'Valparaíso','quintero':'Valparaíso','puchuncavi':'Valparaíso','casablanca':'Valparaíso','juan fernandez':'Valparaíso','isla de pascua':'Valparaíso','los andes':'Valparaíso','san esteban':'Valparaíso','calle larga':'Valparaíso','rinconada':'Valparaíso','quillota':'Valparaíso','la cruz':'Valparaíso','la calera':'Valparaíso','nogales':'Valparaíso','hijuelas':'Valparaíso','olmue':'Valparaíso','limache':'Valparaíso','san antonio':'Valparaíso','cartagena':'Valparaíso','el tabo':'Valparaíso','el quisco':'Valparaíso','algarrobo':'Valparaíso','santo domingo':'Valparaíso','san felipe':'Valparaíso','llaillay':'Valparaíso','catemu':'Valparaíso','panquehue':'Valparaíso','putaendo':'Valparaíso','santa maria':'Valparaíso','quilpue':'Valparaíso','villa alemana':'Valparaíso',
+    'santiago':'Región Metropolitana','providencia':'Región Metropolitana','las condes':'Región Metropolitana','nunoa':'Región Metropolitana','la reina':'Región Metropolitana','vitacura':'Región Metropolitana','maipu':'Región Metropolitana','pudahuel':'Región Metropolitana','cerro navia':'Región Metropolitana','quinta normal':'Región Metropolitana','lo prado':'Región Metropolitana','estacion central':'Región Metropolitana','recoleta':'Región Metropolitana','independencia':'Región Metropolitana','conchali':'Región Metropolitana','huechuraba':'Región Metropolitana','quilicura':'Región Metropolitana','renca':'Región Metropolitana','san miguel':'Región Metropolitana','la cisterna':'Región Metropolitana','el bosque':'Región Metropolitana','pedro aguirre cerda':'Región Metropolitana','lo espejo':'Región Metropolitana','san joaquin':'Región Metropolitana','la granja':'Región Metropolitana','la pintana':'Región Metropolitana','san ramon':'Región Metropolitana','la florida':'Región Metropolitana','puente alto':'Región Metropolitana','pirque':'Región Metropolitana','san jose de maipo':'Región Metropolitana','cerrillos':'Región Metropolitana','lo barnechea':'Región Metropolitana','macul':'Región Metropolitana','penalolen':'Región Metropolitana','san bernardo':'Región Metropolitana','calera de tango':'Región Metropolitana','buin':'Región Metropolitana','paine':'Región Metropolitana','colina':'Región Metropolitana','lampa':'Región Metropolitana','til til':'Región Metropolitana','melipilla':'Región Metropolitana','alhue':'Región Metropolitana','curacavi':'Región Metropolitana','maria pinto':'Región Metropolitana','san pedro':'Región Metropolitana','talagante':'Región Metropolitana','el monte':'Región Metropolitana','isla de maipo':'Región Metropolitana','padre hurtado':'Región Metropolitana','pena flor':'Región Metropolitana',
+    'rancagua':"O'Higgins",'machali':"O'Higgins",'graneros':"O'Higgins",'mostazal':"O'Higgins",'codegua':"O'Higgins",'requinoa':"O'Higgins",'rengo':"O'Higgins",'olivar':"O'Higgins",'doñihue':"O'Higgins",'coinco':"O'Higgins",'coltauco':"O'Higgins",'quinta de tilcoco':"O'Higgins",'malloa':"O'Higgins",'san vicente':"O'Higgins",'pichidegua':"O'Higgins",'peumo':"O'Higgins",'las cabras':"O'Higgins",'san fernando':"O'Higgins",'chimbarongo':"O'Higgins",'placilla':"O'Higgins",'nancagua':"O'Higgins",'chepica':"O'Higgins",'santa cruz':"O'Higgins",'lolol':"O'Higgins",'pumanque':"O'Higgins",'palmilla':"O'Higgins",'peralillo':"O'Higgins",'pichilemu':"O'Higgins",'la estrella':"O'Higgins",'litueche':"O'Higgins",'marchihue':"O'Higgins",'navidad':"O'Higgins",'paredones':"O'Higgins",
+    'talca':'Maule','pelarco':'Maule','pencahue':'Maule','maule':'Maule','san clemente':'Maule','rio claro':'Maule','san rafael':'Maule','curico':'Maule','teno':'Maule','romeral':'Maule','molina':'Maule','sagrada familia':'Maule','hualane':'Maule','licanten':'Maule','vichuquen':'Maule','rauco':'Maule','linares':'Maule','yerbas buenas':'Maule','colbun':'Maule','longavi':'Maule','parral':'Maule','retiro':'Maule','villa alegre':'Maule','san javier':'Maule','constitucion':'Maule','empedrado':'Maule','curepto':'Maule',
+    'chillan':'Ñuble','chillan viejo':'Ñuble','pinto':'Ñuble','san ignacio':'Ñuble','el carmen':'Ñuble','pemuco':'Ñuble','yungay':'Ñuble','bulnes':'Ñuble','quillon':'Ñuble','san carlos':'Ñuble','coihueco':'Ñuble','ninhue':'Ñuble','quirihue':'Ñuble','cobquecura':'Ñuble','trehuaco':'Ñuble','san nicolas':'Ñuble','ranquil':'Ñuble','portezuelo':'Ñuble',
+    'concepcion':'Biobío','talcahuano':'Biobío','hualpen':'Biobío','chiguayante':'Biobío','san pedro de la paz':'Biobío','coronel':'Biobío','lota':'Biobío','penco':'Biobío','tome':'Biobío','hualqui':'Biobío','florida':'Biobío','santa juana':'Biobío','los angeles':'Biobío','laja':'Biobío','san rosendo':'Biobío','yumbel':'Biobío','cabrero':'Biobío','tucapel':'Biobío','antuco':'Biobío','quilleco':'Biobío','santa barbara':'Biobío','quilaco':'Biobío','mulchen':'Biobío','negrete':'Biobío','nacimiento':'Biobío','san rafael':'Biobío','lebu':'Biobío','arauco':'Biobío','curanilahue':'Biobío','los alamos':'Biobío','canete':'Biobío','contulmo':'Biobío','tirua':'Biobío',
+    'temuco':'La Araucanía','padre las casas':'La Araucanía','vilcun':'La Araucanía','cunco':'La Araucanía','melipeuco':'La Araucanía','curarrehue':'La Araucanía','pucon':'La Araucanía','villarrica':'La Araucanía','freire':'La Araucanía','pitrufquen':'La Araucanía','gorbea':'La Araucanía','toltén':'La Araucanía','loncoche':'La Araucanía','angol':'La Araucanía','renaico':'La Araucanía','collipulli':'La Araucanía','lonquimay':'La Araucanía','curacautin':'La Araucanía','victoria':'La Araucanía','traiguen':'La Araucanía','lumaco':'La Araucanía','purén':'La Araucanía','los sauces':'La Araucanía','ercilla':'La Araucanía','carahue':'La Araucanía','nueva imperial':'La Araucanía','saavedra':'La Araucanía','teodoro schmidt':'La Araucanía','cholchol':'La Araucanía','galvarino':'La Araucanía','lautaro':'La Araucanía','perquenco':'La Araucanía',
+    'valdivia':'Los Ríos','mariquina':'Los Ríos','lanco':'Los Ríos','los lagos':'Los Ríos','futrono':'Los Ríos','panguipulli':'Los Ríos','la union':'Los Ríos','rio bueno':'Los Ríos','paillaco':'Los Ríos','corral':'Los Ríos',
+    'puerto montt':'Los Lagos','puerto varas':'Los Lagos','cochamo':'Los Lagos','calbuco':'Los Lagos','maullin':'Los Lagos','los muermos':'Los Lagos','fresia':'Los Lagos','frutillar':'Los Lagos','llanquihue':'Los Lagos','osorno':'Los Lagos','san pablo':'Los Lagos','purranque':'Los Lagos','rio negro':'Los Lagos','puyehue':'Los Lagos','puerto octay':'Los Lagos','san juan de la costa':'Los Lagos','castro':'Los Lagos','ancud':'Los Lagos','quemchi':'Los Lagos','dalcahue':'Los Lagos','curaco de velez':'Los Lagos','quinchao':'Los Lagos','puqueldon':'Los Lagos','chonchi':'Los Lagos','queilen':'Los Lagos','quellon':'Los Lagos','chaiten':'Los Lagos','futaleufu':'Los Lagos','hualaihue':'Los Lagos','palena':'Los Lagos',
+    'coyhaique':'Aysén','lago verde':'Aysén','aysen':'Aysén','cisnes':'Aysén','guaitecas':'Aysén','cochrane':'Aysén','ohiggins':'Aysén','tortel':'Aysén','chile chico':'Aysén','rio ibañez':'Aysén',
+    'punta arenas':'Magallanes','laguna blanca':'Magallanes','rio verde':'Magallanes','san gregorio':'Magallanes','porvenir':'Magallanes','primavera':'Magallanes','timaukel':'Magallanes','natales':'Magallanes','torres del paine':'Magallanes','cabo de hornos':'Magallanes','antartica':'Magallanes',
+}
+
+def _inferir_region(direccion_entrega, division_organismo, organismo=''):
+    """Deriva la región desde datos indirectos, ya que Mercado Público no la
+    entrega directamente. Prioriza señales confiables (mención explícita de
+    región, o "MUNICIPALIDAD DE <comuna>" en el organismo comprador) antes de
+    intentar adivinar por dirección, para no confundir nombres de calles con
+    comunas homónimas de otra región (ej: calle "Constitución" vs la comuna)."""
+    import re
+    texto_completo = f'{division_organismo or ""} | {organismo or ""} | {direccion_entrega or ""}'.lower()
+
+    m = re.search(r'\b(x[iv]{0,3}|i{1,3}|iv|v|vi{1,3}|ix)\s+regi[oó]n\b', texto_completo)
+    if m:
+        numeral = m.group(1).replace('í', 'i')
+        if numeral in REGIONES_NUM:
+            return REGIONES_NUM[numeral]
+    if 'metropolitana' in texto_completo or re.search(r'\brm\b', texto_completo):
+        return 'Región Metropolitana'
+
+    # 1) "I. MUNICIPALIDAD DE <comuna>" / "MUNICIPIO DE <comuna>" en el organismo:
+    #    la señal más confiable, porque el nombre de la comuna viene explícito.
+    m = re.search(r'municipal(?:idad)?\s+de\s+([a-záéíóúñü]+(?:\s+[a-záéíóúñü]+){0,3})', texto_completo)
+    if m:
+        candidato = m.group(1).strip()
+        palabras_cand = candidato.split(' ')
+        for n in (len(palabras_cand), 3, 2, 1):
+            frase = ' '.join(palabras_cand[:n])
+            if frase in COMUNA_REGION:
+                return COMUNA_REGION[frase]
+
+    # 2) Palabras finales de la dirección de entrega (ahí suele ir la comuna/ciudad)
+    direccion_norm = (direccion_entrega or '').lower()
+    palabras_dir = re.findall(r'[a-záéíóúñü]+', direccion_norm)
+    for n in (3, 2, 1):
+        if len(palabras_dir) >= n:
+            frase = ' '.join(palabras_dir[-n:])
+            if frase in COMUNA_REGION:
+                return COMUNA_REGION[frase]
+    return ''
+
 
 def hora_chile():
     return datetime.now(CHILE_TZ)
@@ -152,6 +217,19 @@ def parsear_compra_agil(item):
 def _rut_normalizado(rut):
     return ''.join(ch for ch in (rut or '') if ch.isalnum()).upper()
 
+def _ya_cerro(cierre_raw):
+    """True si la fecha de cierre ya pasó (o no se pudo interpretar, para no
+    perder el chequeo por un formato de fecha raro)."""
+    if not cierre_raw:
+        return True
+    try:
+        dt = datetime.fromisoformat(cierre_raw.replace('Z', '+00:00'))
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(CHILE_TZ).replace(tzinfo=None)
+        return dt <= hora_chile().replace(tzinfo=None)
+    except ValueError:
+        return True
+
 def verificar_postulaciones(config):
     """Revisa en Mercado Público las licitaciones marcadas 'postulado' y detecta
     automáticamente si ya se resolvieron (ganamos o adjudicaron a otro proveedor)."""
@@ -178,7 +256,12 @@ def verificar_postulaciones(config):
 
     if not pendientes:
         return
-    logger.info(f"Verificando resultado de {len(pendientes)} postulacion(es)...")
+
+    pendientes = [p for p in pendientes if _ya_cerro(p.get('cierre'))]
+    if not pendientes:
+        logger.info("Postulaciones pendientes: ninguna ha cerrado todavía, nada que revisar")
+        return
+    logger.info(f"Verificando resultado de {len(pendientes)} postulacion(es) ya cerradas...")
 
     headers = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36',
@@ -259,6 +342,30 @@ def verificar_postulaciones(config):
             logger.error(f"Error verificando postulacion {codigo}: {e}")
             continue
 
+_BUSCADOR_HEADERS = {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36',
+    'Origin': 'https://buscador.mercadopublico.cl',
+    'Referer': 'https://buscador.mercadopublico.cl/',
+    'x-api-key': 'e93089e4-437c-4723-b343-4fa20045e3bc',
+}
+
+def _obtener_region(codigo):
+    """Consulta la ficha de la licitación para inferir la región (no viene en
+    el listado de búsqueda). Solo se llama para licitaciones nuevas y relevantes."""
+    try:
+        r = requests.get(API_BASE, params={'action': 'ficha', 'code': codigo}, headers=_BUSCADOR_HEADERS, timeout=15)
+        if not r.ok:
+            return ''
+        payload = r.json().get('payload', {}) or {}
+        direccion = payload.get('direccion_entrega', '')
+        info_inst = payload.get('informacion_institucion') or {}
+        division = info_inst.get('division', '')
+        organismo = info_inst.get('organismo_comprador', '')
+        return _inferir_region(direccion, division, organismo)
+    except Exception as e:
+        logger.error(f"Error obteniendo región de {codigo}: {e}")
+        return ''
+
 def procesar_licitaciones(listado, config, db):
     nuevas = 0
     alertas_enviadas = 0
@@ -274,11 +381,12 @@ def procesar_licitaciones(listado, config, db):
         lic = parsear_compra_agil(item)
         if not licitacion_es_relevante(lic, config):
             continue
+        lic['region'] = _obtener_region(codigo)
         db.guardar_licitacion(lic)
         nuevas += 1
         logger.info(f"Nueva Compra Ágil: {lic['nombre'][:60]}")
 
-        if config.get('twilio_sid') and config.get('mi_whatsapp'):
+        if config.get('mi_whatsapp'):
             exito = enviar_alerta_whatsapp(lic, config)
             if exito:
                 alertas_enviadas += 1
