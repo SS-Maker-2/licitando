@@ -336,7 +336,6 @@ function renderGestion(){
   document.getElementById('g-total-gan').textContent=fmtMonto(mGan);
   document.getElementById('g-tasa').textContent=tasa+'%';
   document.getElementById('g-prom').textContent=fmtMonto(prom);
-  var estMap={postulado:'✅ Postulado',adjudicado:'🏆 Adjudicado',no_adj:'❌ No adjudicado',revisando:'👁 Revisando'};
   var vistos=_postulacionesVistas();
   lics=lics.slice().sort(function(a,b){
     var aNuevo=a.mi_estado_auto&&(a.mi_estado==='adjudicado'||a.mi_estado==='no_adj')&&!vistos.includes(a.codigo);
@@ -347,9 +346,11 @@ function renderGestion(){
     var est=l.mi_estado||'';
     var nota=localStorage.getItem('n_'+l.codigo)||'';
     var esNuevo=l.mi_estado_auto&&(est==='adjudicado'||est==='no_adj')&&!vistos.includes(l.codigo);
-    var cs='';if(l.cierre){var dv=(new Date(l.cierre)-new Date())/864e5;cs=dv<1?'lcl u':dv<3?'lcl p':'lcl';}
-    var ganadorInfo=(est==='no_adj'&&l.mi_estado_auto&&l.ganador)?'<div style="font-size:0.7rem;color:var(--red);margin-top:0.2rem">Ganador: '+l.ganador+(l.precio_ganador?' ($'+Number(l.precio_ganador).toLocaleString('es-CL')+')':'')+'</div>':'';
-    return '<div class="li" onclick="abrirDetalle(\''+l.codigo+'\')"'+(esNuevo?' style="border-left:3px solid var(--red)"':'')+'><div class="prio '+(est==='adjudicado'?'b':est==='postulado'?'m':'a')+'"></div><div><div class="lc">'+l.codigo+'</div><div class="ln">'+(esNuevo?'🆕 ':'')+l.nombre+'</div><div class="lo">🏛 '+l.organismo+'</div><div class="ltags"><span class="estado-badge '+est+'">'+(estMap[est]||est)+'</span>'+(nota?'<span class="tag pb">📝 Notas</span>':'')+'</div>'+ganadorInfo+(nota?'<div style="font-size:0.7rem;color:var(--text2);margin-top:0.2rem;font-style:italic">'+nota.substring(0,70)+(nota.length>70?'...':'')+'</div>':'')+'</div><div class="lr"><div class="lm">'+l.monto+'</div>'+(l.cierre?'<div class="'+cs+'">'+new Date(l.cierre).toLocaleDateString('es-CL')+'</div>':'')+'</div></div>';
+    var ganadorInfo=(est==='no_adj'&&l.mi_estado_auto&&l.ganador)?'<div style="font-size:.7rem;color:var(--red)">Ganador: '+l.ganador+(l.precio_ganador?' ($'+Number(l.precio_ganador).toLocaleString('es-CL')+')':'')+'</div>':'';
+    var notaHtml=nota?'<div style="font-size:.7rem;color:var(--text2);font-style:italic">📝 '+nota.substring(0,120)+(nota.length>120?'...':'')+'</div>':'';
+    var extra=(ganadorInfo||notaHtml)?'<div style="padding:0 1.25rem .65rem 1.25rem;margin-top:-.5rem;background:var(--bg2)">'+ganadorInfo+notaHtml+'</div>':'';
+    var nuevoBanner=esNuevo?'<div style="padding:.35rem 1.25rem;font-size:.65rem;font-weight:700;color:var(--red);background:rgba(220,38,38,.06)">🆕 RESULTADO NUEVO</div>':'';
+    return '<div>'+nuevoBanner+lic(l)+extra+'</div>';
   }).join(''):'<div style="padding:2rem;text-align:center;color:var(--text3);font-size:0.75rem">Sin licitaciones con ese filtro</div>';
   var ahora=new Date();
   var prox=all.filter(function(l){return l.mi_estado==='postulado'&&l.cierre&&new Date(l.cierre)>ahora;}).sort(function(a,b){return new Date(a.cierre)-new Date(b.cierre);}).slice(0,5);
