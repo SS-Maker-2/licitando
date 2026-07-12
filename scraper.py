@@ -4,7 +4,7 @@ import time
 import logging
 from datetime import datetime, timezone, timedelta
 from db import Database
-from alertas import enviar_alerta_whatsapp
+from alertas import enviar_alerta_whatsapp, enviar_alerta_resultado
 from filtros import licitacion_es_relevante
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -149,6 +149,116 @@ def parsear_compra_agil(item):
         'precio_ganador': None,
     }
 
+def _rut_normalizado(rut):
+    return ''.join(ch for ch in (rut or '') if ch.isalnum()).upper()
+
+def verificar_postulaciones(config):
+    """Revisa en Mercado Público las licitaciones marcadas 'postulado' y detecta
+    automáticamente si ya se resolvieron (ganamos o adjudicaron a otro proveedor)."""
+    url = config.get('supabase_url')
+    key = config.get('supabase_key')
+    if not url or not key:
+        return
+    rut_empresa = _rut_normalizado(config.get('rut_empresa', ''))
+
+    try:
+        r = requests.get(
+            f'{url}/rest/v1/licitaciones',
+            params={'mi_estado': 'eq.postulado', 'tipo': 'eq.compra_agil',
+                    'select': 'codigo,nombre,organismo,monto,cierre,link'},
+            headers={'apikey': key, 'Authorization': f'Bearer {key}'},
+            timeout=15
+        )
+        if not r.ok:
+            return
+        pendientes = r.json() or []
+    except Exception as e:
+        logger.error(f"Error consultando postulaciones pendientes: {e}")
+        return
+
+    if not pendientes:
+        return
+    logger.info(f"Verificando resultado de {len(pendientes)} postulacion(es)...")
+
+    headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36',
+        'Origin': 'https://buscador.mercadopublico.cl',
+        'Referer': 'https://buscador.mercadopublico.cl/',
+        'x-api-key': 'e93089e4-437c-4723-b343-4fa20045e3bc',
+    }
+
+    for lic in pendientes:
+        codigo = lic.get('codigo')
+        if not codigo:
+            continue
+        try:
+            fr = requests.get(API_BASE, params={'action': 'ficha', 'code': codigo}, headers=headers, timeout=15)
+            if not fr.ok:
+                continue
+            payload = fr.json().get('payload', {}) or {}
+            proveedores = payload.get('proveedores_cotizando') or []
+            seleccionado = next((p for p in proveedores if p.get('proveedor_seleccionado') == 1), None)
+
+            resuelto = False
+            ganamos = False
+            ganador_nombre = None
+            ganador_monto = None
+
+            if seleccionado:
+                resuelto = True
+                rut_sel = _rut_normalizado(seleccionado.get('rut_proveedor', ''))
+                ganamos = bool(rut_empresa) and rut_sel == rut_empresa
+                ganador_nombre = seleccionado.get('razon_social', '')
+                ganador_monto = seleccionado.get('monto_total')
+            else:
+                estado_txt = (payload.get('estado') or '').lower()
+                if any(k in estado_txt for k in ('desierta', 'cancelada', 'revocada')):
+                    resuelto = True
+
+            if not resuelto:
+                continue
+
+            nuevo_estado = 'adjudicado' if ganamos else 'no_adj'
+            update = {
+                'mi_estado': nuevo_estado,
+                'mi_estado_auto': True,
+                'resultado_verificado_at': datetime.now(timezone.utc).isoformat(),
+                'ganador': ganador_nombre,
+                'precio_ganador': ganador_monto,
+            }
+            try:
+                requests.patch(
+                    f'{url}/rest/v1/licitaciones',
+                    params={'codigo': f'eq.{codigo}'},
+                    headers={'apikey': key, 'Authorization': f'Bearer {key}',
+                             'Content-Type': 'application/json', 'Prefer': 'return=minimal'},
+                    json=update, timeout=15
+                )
+            except Exception as e:
+                logger.error(f"Error actualizando resultado de {codigo}: {e}")
+                continue
+
+            logger.info(f"Resultado detectado {codigo}: {'GANAMOS' if ganamos else 'perdimos'} ({ganador_nombre or 'desierta/cancelada'})")
+
+            if config.get('twilio_sid') and config.get('mi_whatsapp'):
+                enviado = enviar_alerta_resultado(lic, ganamos, ganador_nombre, ganador_monto, config)
+                if enviado:
+                    try:
+                        requests.patch(
+                            f'{url}/rest/v1/licitaciones',
+                            params={'codigo': f'eq.{codigo}'},
+                            headers={'apikey': key, 'Authorization': f'Bearer {key}',
+                                     'Content-Type': 'application/json', 'Prefer': 'return=minimal'},
+                            json={'notificado_resultado': True}, timeout=15
+                        )
+                    except Exception:
+                        pass
+
+            time.sleep(0.5)
+        except Exception as e:
+            logger.error(f"Error verificando postulacion {codigo}: {e}")
+            continue
+
 def procesar_licitaciones(listado, config, db):
     nuevas = 0
     alertas_enviadas = 0
@@ -195,6 +305,7 @@ def run_monitor():
             config['palabras_excluir'] = palabras_excluir
             ahora = hora_chile()
             logger.info(f"Hora Chile: {ahora.strftime('%H:%M')} — Activo: {es_horario_activo()} — Keywords: {palabras}")
+            verificar_postulaciones(config)
             if es_horario_activo():
                 logger.info("Consultando Compras Ágiles...")
                 listado = get_compras_agiles(palabras)

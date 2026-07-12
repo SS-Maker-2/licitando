@@ -70,6 +70,58 @@ def enviar_alerta_whatsapp(licitacion, config):
         logger.error(f"❌ Error enviando WhatsApp: {e}")
         return False
 
+def enviar_alerta_resultado(licitacion, ganamos, ganador_nombre, ganador_monto, config):
+    """Alerta prioritaria: se resolvió una licitación donde postulamos."""
+    try:
+        account_sid = config.get('twilio_sid')
+        auth_token = config.get('twilio_token')
+        from_number = config.get('twilio_numero', '+14155238886')
+        to_number = config.get('mi_whatsapp')
+
+        if not all([account_sid, auth_token, to_number]):
+            logger.warning("Twilio no configurado, saltando alerta de resultado")
+            return False
+
+        nombre = licitacion.get('nombre', 'Sin nombre')[:80]
+        organismo = licitacion.get('organismo', 'Desconocido')[:60]
+        codigo = licitacion.get('codigo', '')
+        link_panel = f"{PANEL_URL}/detalle/{codigo}"
+
+        if ganamos:
+            titulo = "🏆 *¡GANASTE UNA LICITACIÓN!*"
+            detalle = "¡Felicitaciones! Fuiste seleccionado como proveedor."
+        else:
+            titulo = "❌ *Licitación adjudicada a otro proveedor*"
+            detalle = f"Ganador: *{ganador_nombre or 'No informado'}*"
+            if ganador_monto:
+                detalle += f"\nMonto: ${int(ganador_monto):,.0f}".replace(',', '.')
+
+        mensaje = f"""{titulo}
+
+📋 *{nombre}*
+
+🏛️ {organismo}
+🔢 {codigo}
+
+{detalle}
+
+🖥️ *Ver en panel:*
+{link_panel}
+
+_Licitando — Monitor ChileCompra_"""
+
+        client = Client(account_sid, auth_token)
+        message = client.messages.create(
+            body=mensaje,
+            from_=f'whatsapp:{from_number}',
+            to=f'whatsapp:{to_number}'
+        )
+        logger.info(f"✅ Alerta de resultado enviada: {message.sid} para {codigo} (ganamos={ganamos})")
+        return True
+    except Exception as e:
+        logger.error(f"❌ Error enviando alerta de resultado: {e}")
+        return False
+
 def enviar_resumen_diario(licitaciones_nuevas, config):
     if not licitaciones_nuevas:
         return

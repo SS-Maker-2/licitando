@@ -1115,6 +1115,55 @@ def _ensure_config_table():
     except Exception:
         pass
 
+def _ensure_postulacion_columns():
+    """Agrega a licitaciones las columnas para trackear mis postulaciones
+    (compartidas web+worker, reemplaza el estado que antes vivía solo en localStorage)."""
+    try:
+        svc = SUPA_SERVICE_KEY
+        url = SUPA_URL
+        if not svc or not url:
+            return
+        sql = """
+        ALTER TABLE licitaciones ADD COLUMN IF NOT EXISTS mi_estado TEXT;
+        ALTER TABLE licitaciones ADD COLUMN IF NOT EXISTS mi_estado_auto BOOLEAN DEFAULT FALSE;
+        ALTER TABLE licitaciones ADD COLUMN IF NOT EXISTS resultado_verificado_at TIMESTAMPTZ;
+        ALTER TABLE licitaciones ADD COLUMN IF NOT EXISTS notificado_resultado BOOLEAN DEFAULT FALSE;
+        """
+        requests.post(
+            f'{url}/rest/v1/rpc/exec_sql',
+            headers={'apikey': svc, 'Authorization': f'Bearer {svc}',
+                     'Content-Type': 'application/json'},
+            json={'sql': sql},
+            timeout=10
+        )
+    except Exception:
+        pass
+
+@app.route('/api/mi-estado', methods=['POST'])
+@require_auth
+def set_mi_estado():
+    data = request.json or {}
+    codigo = data.get('codigo', '').strip()
+    estado = data.get('estado', '').strip()
+    if not codigo:
+        return jsonify({'error': 'Falta código'}), 400
+    if estado not in ('', 'postulado', 'adjudicado', 'no_adj', 'revisando'):
+        return jsonify({'error': 'Estado inválido'}), 400
+    try:
+        _ensure_postulacion_columns()
+        payload = {'mi_estado': estado or None, 'mi_estado_auto': False}
+        if estado == 'postulado':
+            # Nueva postulación: reinicia el tracking de resultado para que el worker la vuelva a chequear
+            payload['resultado_verificado_at'] = None
+            payload['notificado_resultado'] = False
+            payload['ganador'] = None
+            payload['precio_ganador'] = None
+        db = get_admin_db()
+        db.table('licitaciones').update(payload).eq('codigo', codigo).execute()
+        return jsonify({'ok': True})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 # ── Generador de PDF cotización ─────────────────────────────────────────────
 
 def _ensure_cotizaciones_table():
