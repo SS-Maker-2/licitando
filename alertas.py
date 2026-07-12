@@ -108,7 +108,7 @@ def enviar_alerta_whatsapp(licitacion, config):
     codigo = licitacion.get('codigo', '')
 
     # 1) Meta WhatsApp Cloud API (plantilla aprobada, no depende de sandbox ni de ventana de 24h)
-    if _enviar_meta_template(to_number, 'nueva_licitacion_v1', [nombre, organismo, monto, cierre, codigo], button_param=codigo):
+    if _enviar_meta_template(to_number, 'nueva_licitacion_v2', [nombre, organismo, monto, cierre, codigo], button_param=codigo):
         return True
 
     # 2) Fallback: Twilio sandbox
@@ -149,11 +149,11 @@ def enviar_alerta_resultado(licitacion, ganamos, ganador_nombre, ganador_monto, 
 
     # 1) Meta WhatsApp Cloud API (plantilla aprobada)
     if ganamos:
-        if _enviar_meta_template(to_number, 'resultado_ganado_v1', [nombre, organismo, codigo], button_param=codigo):
+        if _enviar_meta_template(to_number, 'resultado_ganado_v2', [nombre, organismo, codigo], button_param=codigo):
             return True
     else:
         monto_fmt = f"${int(ganador_monto):,.0f}".replace(',', '.') if ganador_monto else 'No informado'
-        if _enviar_meta_template(to_number, 'resultado_perdido_v1', [nombre, organismo, codigo, ganador_nombre or 'No informado', monto_fmt], button_param=codigo):
+        if _enviar_meta_template(to_number, 'resultado_perdido_v2', [nombre, organismo, codigo, ganador_nombre or 'No informado', monto_fmt], button_param=codigo):
             return True
 
     # 2) Fallback: Twilio sandbox
