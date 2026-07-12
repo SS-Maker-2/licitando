@@ -206,7 +206,7 @@ def get_stats():
 @app.route('/api/detalle/<codigo>')
 @require_auth
 def get_detalle(codigo):
-    resultado = {'codigo': codigo, 'descripcion': '', 'items': [], 'adjuntos': []}
+    resultado = {'codigo': codigo, 'descripcion': '', 'items': [], 'adjuntos': [], 'cotizaciones': []}
 
     try:
         r = requests.get(
@@ -226,6 +226,17 @@ def get_detalle(codigo):
             resultado['fecha_cierre_2do'] = payload.get('fecha_cierre_segundo_llamado', '')
             resultado['criterio_seleccion'] = payload.get('criterio_seleccion', '')
             resultado['organismo_rut'] = payload.get('informacion_institucion', {}).get('rut_organismo_comprador', '')
+            for prov in payload.get('proveedores_cotizando', []) or []:
+                resultado['cotizaciones'].append({
+                    'razon_social': prov.get('razon_social', ''),
+                    'rut_proveedor': prov.get('rut_proveedor', ''),
+                    'valor_neto': prov.get('valor_neto', 0),
+                    'monto_total': prov.get('monto_total', 0),
+                    'seleccionado': bool(prov.get('proveedor_seleccionado')),
+                    'fecha_creacion': prov.get('fecha_creacion', ''),
+                })
+            if resultado.get('cotizaciones'):
+                resultado['cotizaciones'].sort(key=lambda c: c.get('monto_total') or 0)
             for prod in payload.get('productos_solicitados', []):
                 resultado['items'].append({
                     'descripcion': prod.get('descripcion', prod.get('nombre', '')),

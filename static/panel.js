@@ -204,6 +204,7 @@ async function cargarDet(cod){
   document.getElementById('d-desc').textContent='Cargando...';
   document.getElementById('d-items').innerHTML='<div style="padding:1rem 0;text-align:center"><div class="spinner"></div></div>';
   document.getElementById('d-adj').innerHTML='<div style="padding:1rem 0;text-align:center"><div class="spinner"></div></div>';
+  var cardCotizReset=document.getElementById('card-cotizaciones');if(cardCotizReset)cardCotizReset.style.display='none';
   var cfEl=document.getElementById('d-cierre-f');if(cfEl&&_licNow&&_licNow.cierre)cfEl.textContent=new Date(_licNow.cierre).toLocaleString('es-CL');
   var ffEl=document.getElementById('d-fecha-f');if(ffEl&&_licNow&&_licNow.fecha_scraping)ffEl.textContent=new Date(_licNow.fecha_scraping).toLocaleString('es-CL');
   try{
@@ -228,6 +229,29 @@ async function cargarDet(cod){
     var adjs=d.adjuntos||[];
     document.getElementById('d-adj-n').textContent=adjs.length+' archivo'+(adjs.length!==1?'s':'');
     _adjsList=adjs;document.getElementById('d-adj').innerHTML=adjs.length?adjs.map(function(a,i){return '<div class="adj-row"><span style="font-size:0.85rem;color:var(--text3)">📄</span><span class="adj-name" title="'+a.nombre+'">'+a.nombre+'</span><div style="display:flex;gap:0.3rem;flex-shrink:0">'+(ROL==='admin'||ROL==='socio'?'<button class="ab adj-bia-btn" onclick="abrirBiaIdx('+i+',event)" style="background:var(--green-bg);border-color:#a7f3d0;color:var(--green)">IA</button>':'')+'<a href="'+a.url+'" target="_blank" class="ab p">Ver</a><a href="'+a.url+'" download class="ab">↓</a></div></div>';}).join(''):'<div style="color:var(--text3);font-size:0.75rem;padding:0.5rem 0">Sin adjuntos disponibles</div>';
+    var cotiz=d.cotizaciones||[];
+    var cardCotiz=document.getElementById('card-cotizaciones');
+    if(cardCotiz){
+      if(cotiz.length){
+        cardCotiz.style.display='';
+        document.getElementById('d-cotiz-n').textContent=cotiz.length+' proveedor'+(cotiz.length!==1?'es':'');
+        document.getElementById('d-cotiz').innerHTML=cotiz.map(function(c){
+          var sel=c.seleccionado;
+          return '<div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.5rem 0;border-bottom:1px solid var(--border)'+(sel?';background:var(--green-bg);margin:0 -1.3rem;padding-left:1.3rem;padding-right:1.3rem':'')+'">'
+            +'<div style="min-width:0;flex:1">'
+              +'<div style="font-size:.75rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:'+(sel?'var(--green)':'var(--text)')+'">'+(sel?'🏆 ':'')+(c.razon_social||'—')+'</div>'
+              +'<div style="font-size:.62rem;color:var(--text3);font-family:var(--mono)">'+(c.rut_proveedor||'')+'</div>'
+            +'</div>'
+            +'<div style="text-align:right;flex-shrink:0">'
+              +'<div style="font-size:.78rem;font-weight:700;font-family:var(--mono)">$'+Number(c.monto_total||0).toLocaleString('es-CL')+'</div>'
+              +'<div style="font-size:.6rem;color:var(--text3)">neto $'+Number(c.valor_neto||0).toLocaleString('es-CL')+'</div>'
+            +'</div>'
+          +'</div>';
+        }).join('');
+      }else{
+        cardCotiz.style.display='none';
+      }
+    }
   }catch(e){
     document.getElementById('d-desc').textContent='No se pudo cargar el detalle.';
     document.getElementById('d-items').innerHTML='<div style="color:var(--text3);font-size:0.75rem">Error</div>';
