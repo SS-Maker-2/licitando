@@ -1524,13 +1524,13 @@ async function confirmarEliminar(id,email){
 
 // ── INICIO ──────────────────────────────────────────────────────────────────
 setInterval(cargarTodo,5*60*1000);
-cargarUsuario();
 cargarKW();
 checkRedirect();
 cargarTodo();
 
-// Restaurar sección al hacer F5
-(function(){
+// Restaurar sección al hacer F5 (espera a que ROL esté cargado, si no las
+// secciones con permisos como "Mis postulaciones" fallan con "Sin acceso")
+cargarUsuario().then(function(){
   const secciones=['dashboard','licitaciones','nuevas','cierres','alertas','calendario','gestion','precios','inteligencia','keywords','estado','admin'];
   const hash=location.hash.replace('#','');
   if(!hash)return;
@@ -1548,4 +1548,4 @@ cargarTodo();
     var btn=document.querySelector('[onclick*="ir(\''+hash+'\'"]');
     ir(hash,btn);
   }
-})();
+});
