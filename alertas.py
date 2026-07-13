@@ -8,6 +8,18 @@ PANEL_URL = "https://licitando-production.up.railway.app"
 META_WA_API = "https://graph.facebook.com/v21.0"
 
 
+def _destinatarios(config):
+    """Todos los números a los que se debe avisar: el principal + adicionales."""
+    nums = []
+    principal = config.get('mi_whatsapp')
+    if principal:
+        nums.append(principal)
+    for n in (config.get('mi_whatsapp_adicionales') or []):
+        if n and n not in nums:
+            nums.append(n)
+    return nums
+
+
 def _formatear_cierre(cierre_raw):
     try:
         from datetime import datetime
@@ -97,8 +109,8 @@ _Licitando — Monitor ChileCompra_"""
     return mensaje
 
 def enviar_alerta_whatsapp(licitacion, config):
-    to_number = config.get('mi_whatsapp')
-    if not to_number:
+    destinatarios = _destinatarios(config)
+    if not destinatarios:
         return False
 
     nombre = licitacion.get('nombre', 'Sin nombre')[:80]
@@ -107,76 +119,84 @@ def enviar_alerta_whatsapp(licitacion, config):
     cierre = _formatear_cierre(licitacion.get('cierre', ''))
     codigo = licitacion.get('codigo', '')
 
-    # 1) Meta WhatsApp Cloud API (plantilla aprobada, no depende de sandbox ni de ventana de 24h)
-    if _enviar_meta_template(to_number, 'nueva_licitacion_v2', [nombre, organismo, monto, cierre, codigo], button_param=codigo):
-        return True
+    exito_alguno = False
+    for to_number in destinatarios:
+        # 1) Meta WhatsApp Cloud API (plantilla aprobada, no depende de sandbox ni de ventana de 24h)
+        if _enviar_meta_template(to_number, 'nueva_licitacion_v2', [nombre, organismo, monto, cierre, codigo], button_param=codigo):
+            exito_alguno = True
+            continue
 
-    # 2) Fallback: Twilio sandbox
-    try:
-        account_sid = config.get('twilio_sid')
-        auth_token = config.get('twilio_token')
-        from_number = config.get('twilio_numero', '+14155238886')
+        # 2) Fallback: Twilio sandbox (solo funciona para el número principal conectado al sandbox)
+        try:
+            account_sid = config.get('twilio_sid')
+            auth_token = config.get('twilio_token')
+            from_number = config.get('twilio_numero', '+14155238886')
 
-        if not all([account_sid, auth_token, to_number]):
-            logger.warning("Twilio no configurado, saltando alerta WhatsApp")
-            return False
+            if not all([account_sid, auth_token]):
+                logger.warning("Twilio no configurado, saltando alerta WhatsApp")
+                continue
 
-        client = Client(account_sid, auth_token)
-        mensaje = formatear_mensaje(licitacion)
+            client = Client(account_sid, auth_token)
+            mensaje = formatear_mensaje(licitacion)
 
-        message = client.messages.create(
-            body=mensaje,
-            from_=f'whatsapp:{from_number}',
-            to=f'whatsapp:{to_number}'
-        )
+            message = client.messages.create(
+                body=mensaje,
+                from_=f'whatsapp:{from_number}',
+                to=f'whatsapp:{to_number}'
+            )
 
-        logger.info(f"✅ WhatsApp (Twilio fallback) enviado: {message.sid} para licitación {codigo}")
-        return True
+            logger.info(f"✅ WhatsApp (Twilio fallback) enviado: {message.sid} para licitación {codigo}")
+            exito_alguno = True
 
-    except Exception as e:
-        logger.error(f"❌ Error enviando WhatsApp: {e}")
-        return False
+        except Exception as e:
+            logger.error(f"❌ Error enviando WhatsApp a {to_number}: {e}")
+
+    return exito_alguno
 
 def enviar_alerta_resultado(licitacion, ganamos, ganador_nombre, ganador_monto, config):
     """Alerta prioritaria: se resolvió una licitación donde postulamos."""
-    to_number = config.get('mi_whatsapp')
-    if not to_number:
+    destinatarios = _destinatarios(config)
+    if not destinatarios:
         return False
 
     nombre = licitacion.get('nombre', 'Sin nombre')[:80]
     organismo = licitacion.get('organismo', 'Desconocido')[:60]
     codigo = licitacion.get('codigo', '')
+    monto_fmt = f"${int(ganador_monto):,.0f}".replace(',', '.') if ganador_monto else 'No informado'
 
-    # 1) Meta WhatsApp Cloud API (plantilla aprobada)
-    if ganamos:
-        if _enviar_meta_template(to_number, 'resultado_ganado_v2', [nombre, organismo, codigo], button_param=codigo):
-            return True
-    else:
-        monto_fmt = f"${int(ganador_monto):,.0f}".replace(',', '.') if ganador_monto else 'No informado'
-        if _enviar_meta_template(to_number, 'resultado_perdido_v2', [nombre, organismo, codigo, ganador_nombre or 'No informado', monto_fmt], button_param=codigo):
-            return True
-
-    # 2) Fallback: Twilio sandbox
-    try:
-        account_sid = config.get('twilio_sid')
-        auth_token = config.get('twilio_token')
-        from_number = config.get('twilio_numero', '+14155238886')
-
-        if not all([account_sid, auth_token, to_number]):
-            logger.warning("Twilio no configurado, saltando alerta de resultado")
-            return False
-
-        link_panel = f"{PANEL_URL}/detalle/{codigo}"
+    exito_alguno = False
+    for to_number in destinatarios:
+        # 1) Meta WhatsApp Cloud API (plantilla aprobada)
         if ganamos:
-            titulo = "🏆 *¡GANASTE UNA LICITACIÓN!*"
-            detalle = "¡Felicitaciones! Fuiste seleccionado como proveedor."
+            if _enviar_meta_template(to_number, 'resultado_ganado_v2', [nombre, organismo, codigo], button_param=codigo):
+                exito_alguno = True
+                continue
         else:
-            titulo = "❌ *Licitación adjudicada a otro proveedor*"
-            detalle = f"Ganador: *{ganador_nombre or 'No informado'}*"
-            if ganador_monto:
-                detalle += f"\nMonto: ${int(ganador_monto):,.0f}".replace(',', '.')
+            if _enviar_meta_template(to_number, 'resultado_perdido_v2', [nombre, organismo, codigo, ganador_nombre or 'No informado', monto_fmt], button_param=codigo):
+                exito_alguno = True
+                continue
 
-        mensaje = f"""{titulo}
+        # 2) Fallback: Twilio sandbox
+        try:
+            account_sid = config.get('twilio_sid')
+            auth_token = config.get('twilio_token')
+            from_number = config.get('twilio_numero', '+14155238886')
+
+            if not all([account_sid, auth_token]):
+                logger.warning("Twilio no configurado, saltando alerta de resultado")
+                continue
+
+            link_panel = f"{PANEL_URL}/detalle/{codigo}"
+            if ganamos:
+                titulo = "🏆 *¡GANASTE UNA LICITACIÓN!*"
+                detalle = "¡Felicitaciones! Fuiste seleccionado como proveedor."
+            else:
+                titulo = "❌ *Licitación adjudicada a otro proveedor*"
+                detalle = f"Ganador: *{ganador_nombre or 'No informado'}*"
+                if ganador_monto:
+                    detalle += f"\nMonto: ${int(ganador_monto):,.0f}".replace(',', '.')
+
+            mensaje = f"""{titulo}
 
 📋 *{nombre}*
 
@@ -190,54 +210,29 @@ def enviar_alerta_resultado(licitacion, ganamos, ganador_nombre, ganador_monto, 
 
 _Licitando — Monitor ChileCompra_"""
 
-        client = Client(account_sid, auth_token)
-        message = client.messages.create(
-            body=mensaje,
-            from_=f'whatsapp:{from_number}',
-            to=f'whatsapp:{to_number}'
-        )
-        logger.info(f"✅ Alerta de resultado (Twilio fallback) enviada: {message.sid} para {codigo} (ganamos={ganamos})")
-        return True
-    except Exception as e:
-        logger.error(f"❌ Error enviando alerta de resultado: {e}")
-        return False
+            client = Client(account_sid, auth_token)
+            message = client.messages.create(
+                body=mensaje,
+                from_=f'whatsapp:{from_number}',
+                to=f'whatsapp:{to_number}'
+            )
+            logger.info(f"✅ Alerta de resultado (Twilio fallback) enviada: {message.sid} para {codigo} (ganamos={ganamos})")
+            exito_alguno = True
+        except Exception as e:
+            logger.error(f"❌ Error enviando alerta de resultado a {to_number}: {e}")
 
-def enviar_resumen_diario(licitaciones_nuevas, config):
-    if not licitaciones_nuevas:
-        return
-    
-    try:
-        account_sid = config.get('twilio_sid')
-        auth_token = config.get('twilio_token')
-        from_number = config.get('twilio_numero', '+14155238886')
-        to_number = config.get('mi_whatsapp')
-        
-        if not all([account_sid, auth_token, to_number]):
-            return
-        
-        client = Client(account_sid, auth_token)
-        
-        resumen = f"📊 *Resumen del día — Licitando*\n\n"
-        resumen += f"Se encontraron *{len(licitaciones_nuevas)} licitaciones relevantes* hoy:\n\n"
-        
-        for i, lic in enumerate(licitaciones_nuevas[:5], 1):
-            codigo = lic.get('codigo', '')
-            resumen += f"{i}. {lic.get('nombre', '')[:50]}...\n"
-            resumen += f"   💰 {lic.get('monto', 'N/A')} | 📅 {lic.get('cierre', 'N/A')}\n"
-            resumen += f"   🖥️ {PANEL_URL}/detalle/{codigo}\n\n"
-        
-        if len(licitaciones_nuevas) > 5:
-            resumen += f"_...y {len(licitaciones_nuevas) - 5} más._\n"
-        
-        resumen += f"\n🖥️ Ver panel completo: {PANEL_URL}"
-        
-        client.messages.create(
-            body=resumen,
-            from_=f'whatsapp:{from_number}',
-            to=f'whatsapp:{to_number}'
-        )
-        
-        logger.info("✅ Resumen diario enviado")
-    
-    except Exception as e:
-        logger.error(f"❌ Error enviando resumen: {e}")
+    return exito_alguno
+
+def enviar_resumen_turno(fecha_str, nuevas_hoy, alertas_hoy, config):
+    """Mensaje de "fin de turno" que se manda de lunes a viernes cuando el
+    scraper deja de estar activo por el día (20:00)."""
+    destinatarios = _destinatarios(config)
+    if not destinatarios:
+        return False
+    exito_alguno = False
+    for to_number in destinatarios:
+        if _enviar_meta_template(to_number, 'fin_turno_licitaciones_v1', [fecha_str, str(nuevas_hoy), str(alertas_hoy)]):
+            exito_alguno = True
+        else:
+            logger.warning(f"No se pudo enviar el resumen de fin de turno a {to_number}")
+    return exito_alguno

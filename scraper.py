@@ -4,7 +4,7 @@ import time
 import logging
 from datetime import datetime, timezone, timedelta
 from db import Database
-from alertas import enviar_alerta_whatsapp, enviar_alerta_resultado
+from alertas import enviar_alerta_whatsapp, enviar_alerta_resultado, enviar_resumen_turno
 from filtros import licitacion_es_relevante
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -323,7 +323,7 @@ def verificar_postulaciones(config):
 
             logger.info(f"Resultado detectado {codigo}: {'GANAMOS' if ganamos else 'perdimos'} ({ganador_nombre or 'desierta/cancelada'})")
 
-            if config.get('twilio_sid') and config.get('mi_whatsapp'):
+            if config.get('mi_whatsapp'):
                 enviado = enviar_alerta_resultado(lic, ganamos, ganador_nombre, ganador_monto, config)
                 if enviado:
                     try:
@@ -393,7 +393,7 @@ def procesar_licitaciones(listado, config, db):
                 db.marcar_alerta_enviada(codigo)
 
     logger.info(f"Ciclo: {len(listado)} revisadas, {nuevas} nuevas, {alertas_enviadas} alertas")
-    return nuevas
+    return nuevas, alertas_enviadas
 
 def run_monitor():
     with open('config.json', 'r', encoding='utf-8') as f:
@@ -402,6 +402,8 @@ def run_monitor():
     db = Database(config.get('supabase_url'), config.get('supabase_key'))
     logger.info("Licitando iniciado — Buscador Compra Ágil")
     logger.info(f"Hora Chile: {hora_chile().strftime('%H:%M')} — Horario: 08:00-20:00 L-V")
+
+    contador_dia = {'fecha': None, 'nuevas': 0, 'alertas': 0, 'resumen_enviado': False}
 
     while True:
         try:
@@ -412,13 +414,19 @@ def run_monitor():
             config['palabras_clave'] = palabras
             config['palabras_excluir'] = palabras_excluir
             ahora = hora_chile()
+            hoy = ahora.date()
+            if contador_dia['fecha'] != hoy:
+                contador_dia = {'fecha': hoy, 'nuevas': 0, 'alertas': 0, 'resumen_enviado': False}
+
             logger.info(f"Hora Chile: {ahora.strftime('%H:%M')} — Activo: {es_horario_activo()} — Keywords: {palabras}")
             verificar_postulaciones(config)
             if es_horario_activo():
                 logger.info("Consultando Compras Ágiles...")
                 listado = get_compras_agiles(palabras)
                 if listado:
-                    procesar_licitaciones(listado, config, db)
+                    nuevas, alertas = procesar_licitaciones(listado, config, db)
+                    contador_dia['nuevas'] += nuevas
+                    contador_dia['alertas'] += alertas
                 else:
                     logger.warning("Sin resultados en este ciclo")
                 intervalo = get_intervalo_dinamico()
@@ -426,6 +434,12 @@ def run_monitor():
             else:
                 logger.info(f"Fuera de horario ({ahora.strftime('%H:%M')}) — durmiendo 1h")
                 intervalo = 60 * 60
+                # Fin de turno: lunes a viernes, después de las 20:00, una vez por día
+                if ahora.weekday() < 5 and ahora.hour >= 20 and not contador_dia['resumen_enviado']:
+                    fecha_str = ahora.strftime('%d-%m')
+                    if enviar_resumen_turno(fecha_str, contador_dia['nuevas'], contador_dia['alertas'], config):
+                        contador_dia['resumen_enviado'] = True
+                        logger.info(f"✅ Resumen de fin de turno enviado ({fecha_str})")
         except Exception as e:
             logger.error(f"Error: {e}")
             intervalo = 60 * 5

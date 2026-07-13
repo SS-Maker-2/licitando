@@ -33,9 +33,9 @@
   "twilio_token": "b75443b0a8dd9ef759e9ea45f2bcc64d",
   "twilio_numero": "+14155238886",
   "mi_whatsapp": "+56931121768",
+  "mi_whatsapp_adicionales": ["+56945442930"],
   "supabase_url": "https://iqytdmvkeuleisxwffeh.supabase.co",
   "supabase_key": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlxeXRkbXZrZXVsZWlzeHdmZmVoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ3NTY1ODYsImV4cCI6MjA5MDMzMjU4Nn0.su4wryKSygG35-ZTGNbAx1U8_HW1AV5Hr060QkmUHCI",
   "rut_empresa": "77510432-5",
-  "mi_whatsapp_grupo": "",
   "alertas_activas": true
 }
