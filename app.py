@@ -269,6 +269,18 @@ def get_detalle(codigo):
 
     return jsonify(resultado)
 
+def _content_disposition(nombre, inline):
+    """Arma un header Content-Disposition seguro para latin-1 (headers HTTP),
+    con fallback ASCII y filename* UTF-8 (RFC 5987/6266) para nombres con
+    tildes u otros caracteres no-ASCII (MP a veces entrega unicode NFD, p.ej.
+    'n' + tilde combinante en vez de 'ñ' precompuesta)."""
+    import unicodedata
+    from urllib.parse import quote
+    tipo = 'inline' if inline else 'attachment'
+    nombre_nfc = unicodedata.normalize('NFC', nombre)
+    ascii_name = nombre_nfc.encode('ascii', 'ignore').decode('ascii').strip() or 'archivo.pdf'
+    return f"{tipo}; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(nombre_nfc)}"
+
 @app.route('/api/adjunto/<codigo>/<file_id>/<nombre>')
 @require_auth
 def descargar_adjunto(codigo, file_id, nombre):
@@ -278,7 +290,7 @@ def descargar_adjunto(codigo, file_id, nombre):
         if r.ok:
             content_type = r.headers.get('Content-Type', 'application/octet-stream')
             is_pdf = nombre.lower().endswith('.pdf') or 'pdf' in content_type.lower()
-            disposition = f'inline; filename="{nombre}"' if is_pdf else f'attachment; filename="{nombre}"'
+            disposition = _content_disposition(nombre, inline=is_pdf)
             return Response(
                 r.iter_content(chunk_size=8192),
                 content_type='application/pdf' if is_pdf else content_type,
