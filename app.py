@@ -213,7 +213,7 @@ def get_detalle(codigo):
             'https://api.buscador.mercadopublico.cl/compra-agil',
             params={'action': 'ficha', 'code': codigo},
             headers=BUSCADOR_HEADERS,
-            timeout=15
+            timeout=8
         )
         if r.ok:
             payload = r.json().get('payload', {})
@@ -252,7 +252,7 @@ def get_detalle(codigo):
         r2 = requests.get(
             f'https://adjunto.mercadopublico.cl/adjunto-compra-agil/v1/adjuntos-compra-agil/listar/{codigo}',
             headers=ADJUNTO_HEADERS,
-            timeout=15
+            timeout=8
         )
         if r2.ok:
             files = r2.json().get('payload', {}).get('files', [])
